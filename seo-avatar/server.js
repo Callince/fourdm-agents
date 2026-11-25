@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { Readable } = require('stream');
 const { db, getSetting, setSetting } = require('./db');
 const discovery = require('./agents/discovery');
 const selection = require('./agents/selection');
@@ -42,24 +43,58 @@ const getKeywords = (pid, where = '') =>
 
 // ---- API routes --------------------------------------------------------------
 const routes = {
-  'GET /api/health': async () => ({ ok: true, dataforseo: dfs.hasCredentials() ? 'connected' : 'demo mode', claude: claude.hasKey() ? 'connected' : 'built-in engine' }),
+  'GET /api/health': async () => ({ ok: true, dataforseo: dfs.hasCredentials() ? 'connected' : 'demo mode', claude: claude.hasKey() ? 'connected' : 'no API key' }),
 
   'GET /api/settings': async () => ({
-    dfs_login: getSetting('dfs_login') || '',
     dfs_configured: dfs.hasCredentials(),
     claude_configured: claude.hasKey(),
-    anthropic_model: getSetting('anthropic_model') || 'claude-sonnet-5',
+    anthropic_model: await claude.getModel(),
     project_brain: getSetting('project_brain') || '',
-    brain_chars: claude.getBrain().length
+    brain_chars: (await claude.getBrain()).length
   }),
+  // Keys are env-only (.env): DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (or DATAFORSEO_API_KEY) / ANTHROPIC_API_KEY.
   'POST /api/settings': async (req) => {
     const b = await readBody(req);
-    if (b.dfs_login !== undefined) setSetting('dfs_login', b.dfs_login);
-    if (b.dfs_password) setSetting('dfs_password', b.dfs_password);
-    if (b.anthropic_key !== undefined) setSetting('anthropic_key', b.anthropic_key);
     if (b.anthropic_model !== undefined) setSetting('anthropic_model', b.anthropic_model);
     if (b.project_brain !== undefined) setSetting('project_brain', b.project_brain);
-    return { ok: true, dfs_configured: dfs.hasCredentials(), claude_configured: claude.hasKey(), model: claude.getModel(), brain_chars: claude.getBrain().length };
+    return { ok: true, dfs_configured: dfs.hasCredentials(), claude_configured: claude.hasKey(), model: await claude.getModel(), brain_chars: (await claude.getBrain()).length };
+  },
+
+  // ---- Project Brain documents (project_id NULL = shared base every project inherits) ----
+  'GET /api/brain': async (req, id, q) => {
+    const pid = q.get('project_id') ? Number(q.get('project_id')) : null;
+    const rows = pid
+      ? db.prepare('SELECT id,project_id,name,chars,created_at FROM brain_docs WHERE project_id IS NULL OR project_id = ? ORDER BY project_id IS NOT NULL, id').all(pid)
+      : db.prepare('SELECT id,project_id,name,chars,created_at FROM brain_docs WHERE project_id IS NULL ORDER BY id').all();
+    return {
+      docs: rows.map(r => ({ ...r, scope: r.project_id == null ? 'shared' : 'project' })),
+      total_chars: (await claude.getBrain(pid)).length,   // what the agents see, after layering and the 60k cap
+      pasted: getSetting('project_brain') || ''
+    };
+  },
+  'DELETE /api/brain': async (req) => {
+    const b = await readBody(req);
+    if (!b.id) throw new Error('Document id required');
+    db.prepare('DELETE FROM brain_docs WHERE id = ?').run(b.id);
+    return { ok: true };
+  },
+  // multipart/form-data; parsed with the built-in fetch Request. Only the extracted text is stored.
+  'POST /api/brain/upload': async (req) => {
+    if (Number(req.headers['content-length'] || 0) > 20 * 1048576) throw new Error('File is over 20 MB — split it or paste the text instead.');
+    const form = await new Request('http://local/', { method: 'POST', headers: req.headers, body: Readable.toWeb(req), duplex: 'half' }).formData();
+    const file = form.get('file');
+    if (!file || typeof file.arrayBuffer !== 'function') throw new Error('No file provided');
+    const raw = form.get('project_id');
+    const projectId = raw && raw !== 'shared' ? Number(raw) : null;
+    const name = String(file.name || 'document'), lower = name.toLowerCase();
+    const buf = Buffer.from(await file.arrayBuffer());
+    let text = '';
+    if (/\.(docx|pptx|xlsx)$/.test(lower)) text = claude.officeText(buf, lower);
+    else if (/\.(txt|md|markdown|csv|tsv|json|html?|xml|log|rtf)$/.test(lower)) text = buf.toString('utf8').trim();
+    else throw new Error(`Unsupported file type: ${name}. Use .docx, .pptx, .xlsx, .txt, .md, .csv, .json, .html or .xml. (PDFs are not supported — paste the text.)`);
+    if (!text || text.length < 20) throw new Error(`No readable text found in "${name}". If it is a scanned or image-only document, paste the text instead.`);
+    const r = db.prepare('INSERT INTO brain_docs(project_id,name,text,chars) VALUES(?,?,?,?)').run(projectId, name, text, text.length);
+    return { id: Number(r.lastInsertRowid), name, chars: text.length, scope: projectId == null ? 'shared' : 'project', total_chars: (await claude.getBrain(projectId)).length };
   },
 
   'POST /api/projects': async (req) => {
@@ -78,11 +113,13 @@ const routes = {
     const project = getProject(id);
     if (!project) throw new Error('Project not found');
     const jobId = startJob('discover', async (progress) => {
-      db.prepare('DELETE FROM keywords WHERE project_id = ?').run(id);
+      // Discover first: a failed live run (bad key, no credit) throws and leaves the old keywords in place.
       const { rows, mode } = await discovery.run(project, progress);
-      const ins = db.prepare(`INSERT INTO keywords(project_id,keyword,type,search_volume,difficulty,cpc,intent,brand_rank,optimization)
-                              VALUES(?,?,?,?,?,?,?,?,?)`);
-      for (const r of rows) ins.run(id, r.keyword, r.type, r.search_volume, r.difficulty, r.cpc, r.intent, r.brand_rank ?? null, r.optimization);
+      db.prepare('DELETE FROM keywords WHERE project_id = ?').run(id);
+      const ins = db.prepare(`INSERT INTO keywords(project_id,keyword,type,search_volume,difficulty,cpc,intent,brand_rank,competitor_rank,battleground,optimization,source)
+                              VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`);
+      for (const r of rows) ins.run(id, r.keyword, r.type, r.search_volume, r.difficulty, r.cpc, r.intent, r.brand_rank ?? null,
+                                    r.competitor_rank ?? null, r.battleground ?? null, r.optimization, r.source || 'demo');
       db.prepare("UPDATE projects SET stage = 'discovery' WHERE id = ?").run(id);
       return { count: rows.length, mode };
     });

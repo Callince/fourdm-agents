@@ -24,7 +24,7 @@ const { db, getSetting, setSetting } = require('../db');
 const { cred } = require('./creds');
 
 const PORT = process.env.PORT || 4950;
-const BASE = `http://localhost:${PORT}`;
+const BASE = process.env.APP_PUBLIC_URL || process.env.PUBLIC_URL || `http://localhost:${PORT}`;   // ponytail: set PUBLIC_URL when behind a proxy
 const REDIRECT = { google: `${BASE}/oauth/google/callback`, meta: `${BASE}/oauth/meta/callback` };
 const GOOGLE_SCOPES = ['openid', 'email',
   'https://www.googleapis.com/auth/analytics.readonly',

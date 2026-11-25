@@ -42,12 +42,25 @@
     <span class="pill" id="pill-windsor" title="Windsor.ai — ad-platform data, and GA4/GSC when no direct key is set"><span class="dot"></span><span id="pill-windsor-txt">Windsor.ai</span></span>
     <span class="pill" id="pill-apify" title="Apify — competitor ad libraries"><span class="dot"></span><span id="pill-apify-txt">Apify</span></span>
     <button class="iconbtn" id="btn-settings" title="Connections &amp; agent models" aria-label="Settings">⚙</button>
+
   </div>
 </header>
 
-<nav class="tabs hidden" id="tabs">
-  <button class="tab on" data-tab="brief">Brief &amp; agents</button>
-  <button class="tab" data-tab="dash">Dashboard<span class="count" id="dash-count"></span></button>
+<nav class="sidenav hidden" id="sidenav" aria-label="Audit stages">
+  <button class="snav on" type="button" data-tab="brief">
+    <span class="sn-n">1</span>
+    <span class="sn-t"><b>Brief</b><small>Brand, competitors, strategy</small></span>
+  </button>
+  <button class="snav" type="button" data-tab="run" disabled aria-disabled="true">
+    <span class="sn-n">2</span>
+    <span class="sn-t"><b>Run the chain</b><small>Eleven agents, in order</small></span>
+  </button>
+  <button class="snav" type="button" data-tab="dash" disabled aria-disabled="true">
+    <span class="sn-n">3</span>
+    <span class="sn-t"><b>Dashboard</b><small>Measured snapshot</small></span>
+    <span class="count" id="dash-count"></span>
+  </button>
+  <p class="sn-hint" id="sn-hint">Save a brief to unlock the chain.</p>
 </nav>
 
 <main class="hidden" id="app">
@@ -228,6 +241,10 @@
     </aside>
   </div>
 
+</main>
+
+<!-- ======= RUN THE CHAIN — its own view ======= -->
+<main class="hidden" id="run">
   <!-- ======= PIPELINE RUNNER ======= -->
   <section class="card runner hidden" id="runner">
     <div class="card-head">
@@ -422,7 +439,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="/app.js"></script>
 </body>
 </html>

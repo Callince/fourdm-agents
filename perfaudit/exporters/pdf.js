@@ -81,7 +81,7 @@ function pdf(blocks, theme) {
 
   const contentIds = pages.map(p => {
     const stream = p.join('\n');
-    return add(`<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`);
+    return add(`<< /Length ${Buffer.byteLength(stream, 'latin1')} >>\nstream\n${stream}\nendstream`);
   });
   const pagesId = objects.length + pages.length + 1;
   const pageIds = contentIds.map(cid =>
@@ -92,10 +92,14 @@ function pdf(blocks, theme) {
   let out = '%PDF-1.4\n';
   const offsets = [0];
   objects.forEach((o, i) => {
-    offsets.push(Buffer.byteLength(out));
+    offsets.push(Buffer.byteLength(out, 'latin1'));
     out += `${i + 1} 0 obj\n${o}\nendobj\n`;
   });
-  const xref = Buffer.byteLength(out);
+  // Offsets and lengths must be counted in the encoding the file is written in
+  // (latin1, below). Counted as UTF-8, every ₹ / → / — added phantom bytes: a real
+  // export declared startxref 1,459 bytes past the actual xref table, so every PDF
+  // this app produced needed repairing by the viewer.
+  const xref = Buffer.byteLength(out, 'latin1');
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   for (let i = 1; i <= objects.length; i++) out += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
   out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xref}\n%%EOF`;

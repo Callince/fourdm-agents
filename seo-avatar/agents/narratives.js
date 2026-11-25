@@ -97,6 +97,7 @@ async function run(project, clusters, progress) {
     const text = await claude.ask(
       'You are a content strategy director. For each cluster narrative, sharpen it. Return JSON [{"i":n,"narrative":"…","hooks":["…"],"ctas":["…"]}]. Keep hooks punchy and specific.',
       `Brand: ${project.brand} (${project.category}, ${project.country})\nObjective: ${project.objective}\nNarratives: ${JSON.stringify(brief).slice(0, 40000)}`
+      + await claude.brainBlock(project.id, 8000)
     );
     const adj = claude.parseJSON(text);
     if (Array.isArray(adj)) for (const a of adj) {

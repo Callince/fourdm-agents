@@ -94,6 +94,7 @@ async function run(project, keywords, progress) {
     const text = await claude.ask(
       'You are a senior SEO strategist. Improve cluster names and one-line strategic logic. Return JSON [{"i":n,"name":"…","logic":"…"}].',
       `Objective: ${project.objective}\nBrand: ${project.brand}\nClusters: ${JSON.stringify(brief).slice(0, 40000)}`
+      + await claude.brainBlock(project.id, 6000)
     );
     const adj = claude.parseJSON(text);
     if (Array.isArray(adj)) for (const a of adj) {

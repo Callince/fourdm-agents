@@ -7,7 +7,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { db, getSetting, setSetting } = require('./db');
+const { db, getSetting, setSetting, checkpoint } = require('./db');
 const llm = require('./agents/llm');
 const { AGENTS, OPTIONAL, isOptional, byKey } = require('./agents/pipeline');
 const models = require('./agents/models');
@@ -444,11 +444,7 @@ const routes = {
     const b = await readBody(req);
     const f = briefFields(b);
     if (!f.brand) throw new Error('Brand Name is required');
-    const cols = Object.keys(f);
-    const r = db.prepare(
-      `INSERT INTO projects(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`
-    ).run(...cols.map(c => f[c]));
-    return getProject(Number(r.lastInsertRowid));
+    return createProject(f);
   },
   'GET /api/projects': async () => db.prepare(
     'SELECT * FROM projects ORDER BY id DESC LIMIT 50').all().map(outProject),
@@ -459,10 +455,21 @@ const routes = {
     return p;
   },
   'PUT /api/projects/:id': async (req, id) => {
-    if (!getProject(id)) throw new Error('Brief not found');
+    const existing = getProject(id);
+    if (!existing) throw new Error('Brief not found');
     const b = await readBody(req);
     const f = briefFields(b);
     if (!f.brand) throw new Error('Brand Name is required');
+    // A brief IS its brand. Renaming one brand's brief into another's used to
+    // leave that brand's snapshot, agent runs and exports attached to the row —
+    // the next audit then read the previous brand's work as its own chain
+    // context. A different brand is a different brief, so make one.
+    const was = (existing.brand || '').trim().toLowerCase();
+    const now = (f.brand || '').trim().toLowerCase();
+    if (was && now && was !== now) {
+      const created = createProject(f);
+      return { ...created, brand_changed_from: existing.brand };
+    }
     const cols = Object.keys(f);
     db.prepare(
       `UPDATE projects SET ${cols.map(c => `${c} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`
@@ -475,9 +482,10 @@ const routes = {
     const rows = db.prepare(
       `SELECT r.id,r.agent,r.model,r.status,r.mode,r.summary,r.elapsed_ms,r.cost_usd,r.created_at
        FROM runs r
-       JOIN (SELECT agent, MAX(id) AS mid FROM runs WHERE project_id = ? GROUP BY agent) latest
+       JOIN (SELECT agent, MAX(id) AS mid FROM runs
+              WHERE project_id = ? AND ${SAME_BRAND} GROUP BY agent) latest
          ON latest.mid = r.id
-       WHERE r.project_id = ?`).all(id, id);
+       WHERE r.project_id = ?`).all(id, brandOf(id), id);
     const order = Object.fromEntries(RUN_ORDER.map((k, i) => [k, i]));
     return rows.sort((a, b) => (order[a.agent] ?? 99) - (order[b.agent] ?? 99));
   },
@@ -555,7 +563,7 @@ const routes = {
   // What this brief has actually cost so far, and what remains.
   'GET /api/projects/:id/spend': async (req, id) => {
     const rows = db.prepare(
-      `SELECT agent, model, elapsed_ms, cost_usd, tokens_in, tokens_out, mode FROM runs
+      `SELECT agent, model, elapsed_ms, cost_usd, tokens_in, tokens_out, mode, usage_estimated FROM runs
        WHERE project_id = ? AND status = 'done' AND mode = 'live'`).all(id);
     const spent = rows.reduce((s, r) => s + (Number(r.cost_usd) || 0), 0);
     const ms = rows.reduce((s, r) => s + (Number(r.elapsed_ms) || 0), 0);
@@ -574,11 +582,22 @@ const routes = {
 
 // ---- agent run helpers --------------------------------------------------------
 // Latest run per agent, parsed, in pipeline order — the context for downstream agents.
+// A project row can be edited from one brand to another. Every read of a
+// project's runs is scoped to the brand it CURRENTLY audits, so a previous
+// brand's outputs can never be served as this brand's work — including for rows
+// already in the database.
+function brandOf(projectId) {
+  const r = db.prepare('SELECT brand FROM projects WHERE id = ?').get(projectId);
+  return (r && r.brand || '').trim().toLowerCase();
+}
+const SAME_BRAND = "LOWER(TRIM(COALESCE(brand,''))) = ?";
+
 function priorRunsFor(projectId) {
   const rows = db.prepare(
     `SELECT r.agent, r.summary, r.data FROM runs r
-     JOIN (SELECT agent, MAX(id) AS mid FROM runs WHERE project_id = ? AND status = 'done' GROUP BY agent) latest
-       ON latest.mid = r.id`).all(projectId);
+     JOIN (SELECT agent, MAX(id) AS mid FROM runs
+            WHERE project_id = ? AND status = 'done' AND ${SAME_BRAND} GROUP BY agent) latest
+       ON latest.mid = r.id`).all(projectId, brandOf(projectId));
   const order = Object.fromEntries(RUN_ORDER.map((k, i) => [k, i]));
   return rows
     .sort((a, b) => (order[a.agent] ?? 99) - (order[b.agent] ?? 99))
@@ -593,8 +612,8 @@ function priorRunsFor(projectId) {
 // built on a hole.
 function completedAgents(projectId) {
   return new Set(db.prepare(
-    "SELECT DISTINCT agent FROM runs WHERE project_id = ? AND status = 'done' AND data <> '{}' AND data <> ''"
-  ).all(projectId).map(r => r.agent));
+    `SELECT DISTINCT agent FROM runs WHERE project_id = ? AND status = 'done' AND data <> '{}' AND data <> '' AND ${SAME_BRAND}`
+  ).all(projectId, brandOf(projectId)).map(r => r.agent));
 }
 function missingPredecessors(project, agentKey) {
   const order = enabledFor(project);
@@ -609,8 +628,9 @@ const agentName = key => (byKey[key] || {}).name || key;
 function orderedRuns(projectId) {
   const rows = db.prepare(
     `SELECT r.agent, r.model, r.mode, r.summary, r.data FROM runs r
-     JOIN (SELECT agent, MAX(id) AS mid FROM runs WHERE project_id = ? AND status = 'done' GROUP BY agent) latest
-       ON latest.mid = r.id`).all(projectId);
+     JOIN (SELECT agent, MAX(id) AS mid FROM runs
+            WHERE project_id = ? AND status = 'done' AND ${SAME_BRAND} GROUP BY agent) latest
+       ON latest.mid = r.id`).all(projectId, brandOf(projectId));
   const order = Object.fromEntries(RUN_ORDER.map((k, i) => [k, i]));
   return rows
     .sort((a, b) => (order[a.agent] ?? 99) - (order[b.agent] ?? 99))
@@ -640,6 +660,16 @@ function exportProject(projectId, format) {
 // attached context + Project Brain + the selected model. An identical fingerprint
 // means the stored output is still valid, so the agent is NOT re-run unless the
 // user explicitly asks for it.
+// Insert a brief and return it. Shared by POST (a new brief) and by PUT when the
+// brand changes, which forks rather than overwriting.
+function createProject(f) {
+  const cols = Object.keys(f);
+  const r = db.prepare(
+    `INSERT INTO projects(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`
+  ).run(...cols.map(c => f[c]));
+  return getProject(Number(r.lastInsertRowid));
+}
+
 function canonicalInputs(project) {
   const sort = a => Array.isArray(a) ? [...a].map(x => String(x).trim()).sort() : a;
   return {
@@ -720,7 +750,16 @@ async function executeAgent(projectId, agentKey, progress, opts = {}) {
     }
   }
 
-  const prior = priorRunsFor(projectId);
+  // Only the agents ABOVE this one. framework.js presents these to the model as
+  // "the complete work of all N agents that ran before you", and the cache key
+  // above already fingerprints exactly this slice — passing the whole table fed
+  // each agent the stale output of agents that come after it, which is how a
+  // re-run kept inheriting the previous pass's mistakes.
+  const here = RUN_ORDER.indexOf(agentKey);
+  const prior = priorRunsFor(projectId).filter(r => {
+    const at = RUN_ORDER.indexOf(r.agent);
+    return at !== -1 && at < here;
+  });
   const t0 = Date.now();
   let out, mode, summary;
   try { ({ data: out, mode, summary } = await mod.run(project, prior, progress)); }
@@ -736,10 +775,10 @@ async function executeAgent(projectId, agentKey, progress, opts = {}) {
   const elapsed = Date.now() - t0;
 
   const r = db.prepare(
-    `INSERT INTO runs(project_id,brand,agent,model,status,mode,summary,data,cache_key,elapsed_ms,tokens_in,tokens_out,cost_usd,updated_at)
-     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))`
+    `INSERT INTO runs(project_id,brand,agent,model,status,mode,summary,data,cache_key,elapsed_ms,tokens_in,tokens_out,cost_usd,usage_estimated,updated_at)
+     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))`
   ).run(projectId, project.brand, agentKey, model, 'done', mode, summary, JSON.stringify(out), key,
-    elapsed, usage.in, usage.out, cost);
+    elapsed, usage.in, usage.out, cost, usage.estimated ? 1 : 0);
   db.prepare("UPDATE projects SET stage = ?, updated_at = datetime('now') WHERE id = ?").run(agentKey, projectId);
   return {
     runId: Number(r.lastInsertRowid), agent: agentKey, model, mode, summary,
@@ -1081,7 +1120,8 @@ const server = http.createServer(async (req, res) => {
     mm = p.match(/^\/api\/projects\/(\d+)\/runs\/([a-z_]+)$/);
     if (mm && req.method === 'GET') {
       const row = db.prepare(
-        'SELECT * FROM runs WHERE project_id = ? AND agent = ? ORDER BY id DESC LIMIT 1').get(Number(mm[1]), mm[2]);
+        `SELECT * FROM runs WHERE project_id = ? AND agent = ? AND ${SAME_BRAND} ORDER BY id DESC LIMIT 1`)
+        .get(Number(mm[1]), mm[2], brandOf(Number(mm[1])));
       if (!row) return json(res, 404, { error: 'No run yet' });
       let d; try { d = JSON.parse(row.data); } catch { d = {}; }
       return json(res, 200, {
@@ -1108,7 +1148,18 @@ const server = http.createServer(async (req, res) => {
     // Buffered + EAGAIN-retrying: an evicted file must never hang a request.
     try {
       const buf = await fsx.readFile(file);
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'text/plain' });
+      // Static assets carried no cache headers at all, so browsers fell back to
+      // heuristic caching and kept serving yesterday's app.js and styles.css
+      // after a deploy. `no-cache` means revalidate every time, not "don't
+      // store" — with the ETag below that costs one 304, and a deploy is
+      // visible on the next reload instead of after a hard refresh.
+      const tag = `W/"${buf.length}-${crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16)}"`;
+      if (req.headers['if-none-match'] === tag) { res.writeHead(304, { ETag: tag, 'Cache-Control': 'no-cache' }); return res.end(); }
+      res.writeHead(200, {
+        'Content-Type': MIME[path.extname(file)] || 'text/plain',
+        'Cache-Control': 'no-cache',
+        ETag: tag
+      });
       return res.end(buf);
     } catch (e) {
       res.writeHead(503, { 'Content-Type': 'text/plain' });
@@ -1130,12 +1181,21 @@ if (require.main === module) {
     console.error('Server error:', e.message);
     process.exit(1);
   });
+  // systemd stops the service with SIGTERM. Flush the WAL into the main file and
+  // close cleanly first, so a deploy or reboot never strands committed writes.
+  for (const sig of ['SIGTERM', 'SIGINT']) {
+    process.on(sig, () => {
+      checkpoint('TRUNCATE');
+      try { db.close(); } catch { /* already closed */ }
+      process.exit(0);
+    });
+  }
   // Keep the process alive through transient errors instead of crashing.
   process.on('uncaughtException', (e) => console.error('Uncaught:', e && e.stack || e));
   process.on('unhandledRejection', (e) => console.error('Unhandled rejection:', e && e.stack || e));
   const warmed = fsx.warm(__dirname);
   if (warmed.failed) console.error(`[warm] ${warmed.failed} file(s) could not be read`);
-  server.listen(PORT, () => console.log(
+  server.listen(PORT, process.env.HOST || undefined, () => console.log(
     `[${new Date().toISOString()}] Performance Audit+ running at http://localhost:${PORT}  |  OpenRouter: ${llm.hasOpenRouter() ? 'connected' : 'no key'}  |  Anthropic: ${llm.hasAnthropic() ? 'connected' : 'no key'}`));
 }
 

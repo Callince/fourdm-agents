@@ -18,15 +18,15 @@ function table(title, cols, rows, limit = 25) {
 const TOPICS = {
   category:   ['provenance', 'headline', 'competitors_brief', 'search_brief', 'budget'],
   strategy:   ['provenance', 'headline', 'budget'],
-  audit:      ['provenance', 'headline', 'paid', 'site', 'search', 'funnel', 'budget', 'targets', 'definitions'],
+  audit:      ['provenance', 'headline', 'plan', 'paid', 'site', 'search', 'funnel', 'budget', 'targets', 'definitions'],
   competition:['provenance', 'headline', 'competitors', 'paid_brief', 'search_brief'],
   audience:   ['provenance', 'headline', 'paid', 'site', 'funnel', 'leads', 'search_brief'],
-  gaps:       ['provenance', 'headline', 'paid', 'site', 'search', 'funnel', 'budget', 'targets', 'competitors_brief', 'leads', 'influencer'],
-  efficiency: ['provenance', 'headline', 'paid', 'site', 'funnel', 'competitors_brief', 'leads', 'budget'],
-  kpi:        ['provenance', 'headline', 'paid', 'funnel', 'budget', 'targets', 'site', 'definitions'],
+  gaps:       ['provenance', 'headline', 'plan', 'paid', 'site', 'search', 'funnel', 'budget', 'targets', 'competitors_brief', 'leads', 'influencer'],
+  efficiency: ['provenance', 'headline', 'plan', 'paid', 'site', 'funnel', 'competitors_brief', 'leads', 'budget'],
+  kpi:        ['provenance', 'headline', 'plan', 'paid', 'funnel', 'budget', 'targets', 'site', 'definitions'],
   influencer: ['provenance', 'headline', 'influencer', 'site', 'leads'],
   leads:      ['provenance', 'headline', 'leads', 'paid', 'site', 'funnel'],
-  verify:     ['provenance', 'headline', 'paid', 'site', 'search', 'funnel', 'budget', 'targets', 'competitors', 'leads', 'influencer', 'definitions']
+  verify:     ['provenance', 'headline', 'plan', 'paid', 'site', 'search', 'funnel', 'budget', 'targets', 'competitors', 'leads', 'influencer', 'definitions']
 };
 
 const R = {
@@ -40,16 +40,40 @@ const R = {
   },
   headline(s) {
     const h = s.headline || {};
-    return `HEADLINE — audit window ${s.window.from} → ${s.window.to} (${s.window.days} days), all paid platforms combined:
+    const paid = s.paid || [];
+    const window = `audit window ${s.window.from} → ${s.window.to} (${s.window.days} days)`;
+    const site = `  site sessions ${fmt(h.sessions)} · engagement rate ${pc(h.engagement_rate)} · GA4 key events ${fmt(h.conversions)} · site CVR ${pc(h.site_cvr)} · organic search clicks ${fmt(h.organic_clicks)}`;
+    const name = { facebook: 'Meta Ads', google_ads: 'Google Ads', linkedin: 'LinkedIn Ads', tiktok: 'TikTok Ads', bing: 'Microsoft Ads' };
+    if (paid.length <= 1) {
+      return `HEADLINE — ${window}${paid[0] ? `, ${name[paid[0].platform] || paid[0].platform} only` : ''}:
   spend ${fmt(h.spend)} · impressions ${fmt(h.impressions)} · unique reach ${fmt(h.reach)} · link clicks ${fmt(h.clicks)} · platform outcomes (leads/conversions, type per campaign below) ${fmt(h.leads)}
   CTR ${pc(h.ctr)} · CPC ${fmt(h.cpc)} · CPM ${fmt(h.cpm)} · CPL ${fmt(h.cpl)} · click→lead ${pc(h.cvr)}
-  site sessions ${fmt(h.sessions)} · engagement rate ${pc(h.engagement_rate)} · GA4 key events ${fmt(h.conversions)} · site CVR ${pc(h.site_cvr)} · organic search clicks ${fmt(h.organic_clicks)}`;
+${site}`;
+    }
+    // Several platforms. The combined line used to read "impressions 11,00,021 ·
+    // unique reach 3,24,251 · link clicks 54,027": Meta's link clicks added to
+    // Google Ads' clicks and called link clicks, and Meta-only reach beside
+    // combined impressions. Every agent quoted it, and one compared a
+    // competitor's Meta impressions against it. Each platform now has its own
+    // line, and the combined line holds only what adds up across platforms.
+    const per = paid.map(p => {
+      const t = p.total;
+      const clicks = t.link_clicks ? `link clicks ${fmt(t.link_clicks)} · link CTR ${pc(t.link_ctr)}` : `clicks ${fmt(t.clicks)} · CTR ${pc(t.ctr)}`;
+      return `  ${name[p.platform] || p.platform}: spend ${fmt(t.spend)} · impressions ${fmt(t.impressions)} · ${t.reach ? `unique reach ${fmt(t.reach)} · ` : 'reach not reported · '}${clicks} · CPC ${fmt(t.cpc)} · CPM ${fmt(t.cpm)} · outcomes ${fmt(t.outcome)} · CPL ${fmt(t.cpl)}`;
+    }).join('\n');
+    return `HEADLINE — ${window}, ${paid.length} paid platforms.
+BY PLATFORM — quote these when writing about any one platform:
+${per}
+ALL PLATFORMS COMBINED — only totals that add up across platforms:
+  spend ${fmt(h.spend)} · impressions ${fmt(h.impressions)} · outcomes ${fmt(h.leads)} · CPM ${fmt(h.cpm)} · CPL ${fmt(h.cpl)}
+  RULES: combined impressions are NOT one platform's impressions — never compare them with a single platform or a competitor's Meta figures. Reach is not additive across platforms and is quoted per platform only. Platforms count clicks differently (Meta link clicks vs Google Ads clicks), so there is no combined link-click count, CTR, CPC or click→lead rate — use each platform's own.
+${site}`;
   },
   paid(s) {
     const out = [];
     for (const p of s.paid || []) {
       const t = p.total;
-      out.push(`PAID — ${p.platform.toUpperCase()} (${p.rows} rows): spend ${fmt(t.spend)} · impr ${fmt(t.impressions)} · reach ${fmt(t.reach)} · freq ${fmt(t.frequency)} · link clicks ${fmt(t.link_clicks || t.clicks)} · outcomes ${fmt(t.outcome)} · CTR ${pc(t.ctr)} · link CTR ${pc(t.link_ctr)} · CPC ${fmt(t.cpc)} · CPM ${fmt(t.cpm)} · cost/outcome ${fmt(t.cpl)} · CVR ${pc(t.cvr)}`);
+      out.push(`PAID — ${p.platform.toUpperCase()} (${p.rows} rows): spend ${fmt(t.spend)} · impr ${fmt(t.impressions)} · reach ${fmt(t.reach)} · freq ${fmt(t.frequency)} · ${t.link_clicks ? `link clicks ${fmt(t.link_clicks)}` : `clicks ${fmt(t.clicks)} (this platform reports no link clicks)`} · outcomes ${fmt(t.outcome)} · CTR ${pc(t.ctr)} · link CTR ${pc(t.link_ctr)} · CPC ${fmt(t.cpc)} · CPM ${fmt(t.cpm)} · cost/outcome ${fmt(t.cpl)} · CVR ${pc(t.cvr)}`);
       if (t.outcome_types && t.outcome_types.length) out.push(`  What counts as an outcome ("lead") here — resolved per campaign from the conversion actions it actually recorded: ${t.outcome_types.map(o => `${o.type} (${o.campaigns} campaign${o.campaigns === 1 ? '' : 's'})`).join('; ')}. Always say which type a CPL refers to.`);
       out.push(table('  Campaigns (by spend)', [['campaign', 'campaign'], ['objective', 'objective'], ['stage', 'stage'], ['audience', 'audience'], ['spend', 'spend'], ['share%', 'spend_share'], ['impr', 'impressions'], ['reach', 'reach'], ['freq', 'frequency'], ['link clk', 'link_clicks'], ['outcomes', 'outcome'], ['outcome type', 'outcome_type'], ['CTR%', 'ctr'], ['CPC', 'cpc'], ['CPM', 'cpm'], ['cost/outcome', 'cpl'], ['CVR%', 'cvr'], ['days', 'active_days'], ['first', 'first_date'], ['last', 'last_date']], p.campaigns, 30));
       out.push(table('  Ad sets / ad groups (top by spend)', [['campaign', 'campaign'], ['ad set', 'adset'], ['audience', 'audience'], ['spend', 'spend'], ['link clk', 'link_clicks'], ['leads', 'outcome'], ['CTR%', 'ctr'], ['CPC', 'cpc'], ['CPL', 'cpl'], ['CVR%', 'cvr']], p.adsets, 25));
@@ -84,6 +108,11 @@ const R = {
       table('  UTM campaigns', [['campaign', 'campaign'], ['channel', 'channel'], ['sessions', 'sessions'], ['engaged%', 'engagement_rate'], ['key events', 'conversions'], ['CVR%', 'cvr']], g.campaigns, 20),
       `  UTM hygiene: ${fmt(g.utm.paid_sessions_without_campaign)} of ${fmt(g.utm.paid_sessions)} paid sessions (${pc(g.utm.paid_not_set_pct)}) arrive with no campaign name.`,
       g.key_event_gap ? `  ⚠ TRACKING FINDING: ${g.key_event_gap}` : '',
+      ...(s.platform_compare && s.platform_compare.available ? [
+        '  GA4 vs META — the same visits and conversions counted by both platforms (computed in code; quote, do not recompute):',
+        ...s.platform_compare.rows.map(r =>
+          `    ${r.measure}: Meta ${r.meta_label} ${r.percent ? pc(r.meta) : fmt(r.meta)} | GA4 ${r.google_label} ${r.percent ? pc(r.google) : fmt(r.google)} | ${r.verdict.toUpperCase()} — ${r.note}`)
+      ] : []),
       table('  Conversion-signal events (by name)', [['event', 'event'], ['count', 'count']], g.conversion_signals, 15),
       g.conversion_proxy ? `  Site conversion PROXY: ${fmt(g.conversion_proxy.value)} (${g.conversion_proxy.basis}) — a labelled proxy, not a GA4 key-event count.` : '',
       table('  Event funnel', [['event', 'event'], ['count', 'count']], g.event_funnel),
@@ -106,12 +135,21 @@ const R = {
     const m = f.stages.media, st = f.stages.site;
     return [
       'FUNNEL (definitions below; computed in code):',
-      `  MEDIA: TOFL reach ${fmt(m.TOFL)} → MOFL link clicks ${fmt(m.MOFL)} → BOFL leads ${fmt(m.BOFL)} | TOFL→MOFL ${pc(m.TOFL_to_MOFL_pct)} · MOFL→BOFL ${pc(m.MOFL_to_BOFL_pct)}`,
+      ...((f.by_platform && f.by_platform.length ? f.by_platform : [{ name: 'Paid media', basis: 'reach → link clicks → outcomes', ...m }]).map(x =>
+        `  MEDIA — ${x.name} (${x.basis}): TOFL ${fmt(x.TOFL)} → MOFL ${fmt(x.MOFL)} → BOFL ${fmt(x.BOFL)} | TOFL→MOFL ${pc(x.TOFL_to_MOFL_pct)} · MOFL→BOFL ${pc(x.MOFL_to_BOFL_pct)}`)),
+      ...((f.by_platform || []).length > 1 ? ['  Each media funnel is one platform on its own counts. Never add one platform\'s clicks to another platform\'s reach, or quote a cross-platform TOFL→MOFL rate — the platforms count reach and clicks differently.'] : []),
       `  SITE:  TOFL sessions ${fmt(st.TOFL)} → MOFL engaged sessions ${fmt(st.MOFL)} → BOFL key events ${fmt(st.BOFL)} | TOFL→MOFL ${pc(st.TOFL_to_MOFL_pct)} (= engagement rate) · MOFL→BOFL ${pc(st.MOFL_to_BOFL_pct)}${f.site_proxy ? ` · conversion proxy ${fmt(f.site_proxy.value)} (${f.site_proxy.basis}) → proxy MOFL→BOFL ${pc(st.MOFL ? Math.round(f.site_proxy.value / st.MOFL * 10000) / 100 : null)}` : ''}`,
-      `  Rates: CTR ${pc(f.media_rates.ctr_to_click)} · click→session match ${pc(f.media_rates.click_to_session_match)} · click→lead ${pc(f.media_rates.click_to_lead)}`,
+      `  Rates${f.media_rates.platform ? ` (${f.media_rates.platform})` : ''}: CTR ${pc(f.media_rates.ctr_to_click)} · click→session match ${pc(f.media_rates.click_to_session_match)} · click→lead ${pc(f.media_rates.click_to_lead)}`,
       ...(f.consistency || []).map(c => `  ⚠ DATA CONSISTENCY: ${c}`),
       f.tracking ? `  Tracking: Meta leads ${fmt(f.tracking.meta_leads)} vs GA4 paid-social key events ${fmt(f.tracking.ga4_paid_social_conversions)} (gap ${pc(f.tracking.lead_capture_gap_pct)}). ${f.tracking.note}` : ''
     ].filter(Boolean).join('\n');
+  },
+  plan(s) {
+    const items = s.action_plan || [];
+    if (!items.length) return '';
+    return ['WHAT THE NUMBERS SAY — ranked by money at stake, computed in code. Quote these figures; build on them, do not recompute or contradict them. Items marked ESTIMATE are projections, not measurements.',
+      ...items.map(it => `  ${it.rank}. [${it.area}] ${it.headline}\n     Evidence: ${it.evidence}\n     Fix: ${it.fix}${it.impact ? `\n     Impact: ${it.impact.label} (${it.impact.basis})` : ''}`)
+    ].join('\n');
   },
   budget(s) {
     const b = s.budget || {};

@@ -11,7 +11,12 @@ const fs = require('fs');
 const DATA_DIR = path.join(__dirname, 'data');
 try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch { /* exists */ }
 
-const db = new DatabaseSync(path.join(DATA_DIR, 'perfaudit.sqlite'));
+// PERFAUDIT_DB lets a test point at a scratch database. Unset — always, in
+// normal use — this is the real one, unchanged.
+const DB_FILE = process.env.PERFAUDIT_DB || path.join(DATA_DIR, 'perfaudit.sqlite');
+try { fs.mkdirSync(path.dirname(DB_FILE), { recursive: true }); } catch { /* exists */ }
+
+const db = new DatabaseSync(DB_FILE);
 
 db.exec(`
   PRAGMA journal_mode = WAL;
@@ -122,9 +127,29 @@ db.exec(`
 `);
 
 // Migrations for databases created before a column existed.
-for (const [table, col, def] of [['projects', 'meta_ad_accounts', "TEXT DEFAULT '[]'"]]) {
+for (const [table, col, def] of [
+  ['projects', 'meta_ad_accounts', "TEXT DEFAULT '[]'"],
+  // A snapshot belongs to a BRAND, not just to a project row. Without this, a
+  // brief edited from one brand to another served the previous brand's measured
+  // numbers under the new brand's name.
+  ['snapshots', 'brand', "TEXT DEFAULT ''"],
+  // 1 when the provider sent no usage frame and the tokens were estimated from
+  // the text, so a guessed cost is never shown as a measured one.
+  ['runs', 'usage_estimated', 'INTEGER DEFAULT 0']
+]) {
   try { db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`); } catch { /* exists */ }
 }
+
+// Backfill snapshots.brand from the brand recorded inside each stored snapshot,
+// so rows written before the column existed stay findable by their own brand.
+try {
+  const stale = db.prepare("SELECT id, data FROM snapshots WHERE brand IS NULL OR brand = ''").all();
+  const set = db.prepare('UPDATE snapshots SET brand = ? WHERE id = ?');
+  for (const r of stale) {
+    let b = ''; try { b = String(JSON.parse(r.data).brand || ''); } catch { /* unreadable */ }
+    if (b) set.run(b, r.id);
+  }
+} catch { /* nothing to backfill */ }
 
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
@@ -135,4 +160,22 @@ function setSetting(key, value) {
     .run(key, String(value ?? ''));
 }
 
-module.exports = { db, getSetting, setSetting };
+// ---- keep committed writes in the main database file ----------------------------
+// In WAL mode a write lands in perfaudit.sqlite-wal and reaches perfaudit.sqlite
+// only at a checkpoint, which SQLite runs on its own only once the WAL passes
+// ~1000 pages. On 2026-09-16 the live server's WAL was unlinked from disk while
+// the process still held it open: 21 agent runs, 3 snapshots and 3 exports existed
+// only in a deleted file, one restart away from gone. They were recovered from
+// /proc/<pid>/fd.
+//
+// A checkpoint writes into the main file, which stays on disk even if the WAL is
+// orphaned, so checkpointing on a timer bounds what any such event can cost.
+// PASSIVE never waits on a reader or writer. unref() so a test or one-off script
+// that loads this module still exits.
+//
+// ponytail: a 60-second exposure window. Checkpoint after each write if even a
+// minute of agent output is too much to risk.
+const checkpoint = (mode = 'PASSIVE') => { try { db.exec(`PRAGMA wal_checkpoint(${mode})`); } catch { /* busy: next tick */ } };
+setInterval(checkpoint, 60000).unref();
+
+module.exports = { db, getSetting, setSetting, checkpoint };

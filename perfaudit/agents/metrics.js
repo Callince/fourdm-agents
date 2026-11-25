@@ -277,9 +277,16 @@ function ga4(traffic, totals, events, landing) {
     users_note: t ? 'de-duplicated by GA4 for the period' : 'not available without the period-level pull (row sums would double-count)',
     engagement_rate: pct(engaged, sessions), site_cvr: pct(conv, sessions)
   };
+  // Shares divide by the sum of the rows being split, not by `sessions` above.
+  // That total is GA4's own de-duplicated period figure, while each breakdown is
+  // summed from date x source rows, and GA4 sessions do not add up exactly across
+  // those rows. Measured: channel shares totalled 99.24% (Wagg n Dine) and 101.3%
+  // (Komaki) against the period total. The total stays GA4's number; the shares
+  // now always sum to 100.
+  const rowSessions = sum(rows, 'sessions');
   const agg = (rs) => {
     const s = sum(rs, 'sessions'), e = sum(rs, 'engaged_sessions'), c = sum(rs, 'conversions');
-    return { sessions: s, engaged_sessions: e, conversions: c, engagement_rate: pct(e, s), cvr: pct(c, s), share: pct(s, sessions) };
+    return { sessions: s, engaged_sessions: e, conversions: c, engagement_rate: pct(e, s), cvr: pct(c, s), share: pct(s, rowSessions || sessions) };
   };
   const withCh = rows.map(r => ({ ...r, channel: channelOf(r.source, r.medium, r.campaign) }));
   const channels = [...groupBy(withCh, r => r.channel)].map(([k, rs]) => ({ channel: k, ...agg(rs) })).sort((a, b) => b.sessions - a.sessions);
@@ -366,28 +373,48 @@ function gsc(daily, queries, pages, brand) {
 // ---- the funnel -------------------------------------------------------------------
 function funnel(paid, site) {
   const meta = paid.find(p => p.platform === 'facebook');
-  const allPaid = paid.reduce((o, p) => {
-    o.spend += p.total.spend; o.impressions += p.total.impressions; o.clicks += (p.total.link_clicks || p.total.clicks); o.outcome += p.total.outcome;
-    if (p.total.reach) o.reach += p.total.reach;
-    return o;
-  }, { spend: 0, impressions: 0, clicks: 0, outcome: 0, reach: 0 });
 
-  // Every stage-to-stage rate must compare like with like. The media view runs
-  // on PEOPLE then ACTIONS (reach → link clicks → sessions → outcomes); impressions
-  // are left out of the bars because impressions → reach is just 1/frequency. The
-  // site view runs entirely on SESSIONS, so TOFL → MOFL is the engagement rate
-  // rather than engaged sessions divided by users, which mixed two units.
-  const media = [
-    allPaid.reach ? { stage: 'Unique reach (de-duplicated)', value: allPaid.reach } : { stage: 'Impressions (no de-duplicated reach)', value: allPaid.impressions },
-    { stage: 'Link clicks', value: allPaid.clicks },
-    { stage: 'Paid-social sessions (GA4)', value: site ? site.paid_social_sessions : null },
-    { stage: 'Platform outcomes', value: allPaid.outcome }
-  ];
-  const tofl = allPaid.reach || null, mofl = allPaid.clicks || null, bofl = allPaid.outcome || null;
+  // One media funnel PER PLATFORM. Summed across platforms, the old funnel read
+  // reach 3,24,251 (Meta only — Google Ads reports no reach) → clicks 54,027
+  // (Meta link clicks + Google Ads clicks) = "16.66%": Google Ads clicks divided
+  // by Meta reach, a rate of nothing. Meta alone is 12,637 / 3,24,251 = 3.90%.
+  // Each platform now runs on its own counts, from reach where it reports reach,
+  // from impressions where it does not; stage-to-stage rates never cross a
+  // platform. The site view runs entirely on SESSIONS, so its TOFL → MOFL is
+  // the engagement rate.
+  const NAME = { facebook: 'Meta Ads', google_ads: 'Google Ads', linkedin: 'LinkedIn Ads', tiktok: 'TikTok Ads', bing: 'Microsoft Ads' };
+  const GA4_CHANNEL = { facebook: 'Paid Social', tiktok: 'Paid Social', linkedin: 'Paid Social', google_ads: 'Paid Search', bing: 'Paid Search' };
+  const chSessions = name => {
+    const c = site && (site.channels || []).find(x => x.channel === name);
+    return c ? c.sessions : null;
+  };
+  const by_platform = paid.map(p => {
+    const t = p.total;
+    const hasReach = !!t.reach;
+    const top = hasReach ? t.reach : t.impressions;
+    const click = t.link_clicks || t.clicks;
+    const ch = GA4_CHANNEL[p.platform];
+    return {
+      platform: p.platform, name: NAME[p.platform] || p.platform,
+      basis: `${hasReach ? 'reach' : 'impressions'} → ${t.link_clicks ? 'link clicks' : 'clicks'} → outcomes`,
+      stages: [
+        { stage: hasReach ? 'Unique reach (de-duplicated)' : 'Impressions (no reach reported)', value: top },
+        { stage: t.link_clicks ? 'Link clicks' : 'Clicks', value: click },
+        ...(ch && site ? [{ stage: `${ch} sessions (GA4)`, value: chSessions(ch) }] : []),
+        { stage: 'Platform outcomes', value: t.outcome }
+      ].filter(x => x.value != null),
+      TOFL: top || null, MOFL: click || null, BOFL: t.outcome || null,
+      TOFL_to_MOFL_pct: pct(click, top), MOFL_to_BOFL_pct: pct(t.outcome, click)
+    };
+  });
+  // The primary funnel keeps the old single-funnel fields working: Meta when it
+  // is connected (the only platform with de-duplicated reach), else the first.
+  const primary = by_platform.find(f => f.platform === 'facebook') || by_platform[0] || null;
   const siteT = site ? site.total.sessions : null;
   const siteM = site ? site.total.engaged_sessions : null, siteB = site ? site.total.conversions : null;
   return {
-    media: media.filter(x => x.value != null),
+    media: primary ? primary.stages : [],
+    by_platform,
     site: site ? [
       { stage: 'Sessions', value: siteT },
       { stage: 'Engaged sessions', value: siteM },
@@ -395,12 +422,15 @@ function funnel(paid, site) {
     ] : [],
     site_proxy: site && site.conversion_proxy ? site.conversion_proxy : null,
     media_rates: {
-      ctr_to_click: pct(allPaid.clicks, allPaid.impressions),
+      platform: primary ? primary.name : null,
+      ctr_to_click: primary ? pct(primary.MOFL, paid.find(p => p.platform === primary.platform).total.impressions) : null,
       click_to_session_match: site && meta ? pct(site.paid_social_sessions, meta.total.link_clicks) : null,
-      click_to_lead: pct(allPaid.outcome, allPaid.clicks)
+      click_to_lead: primary ? primary.MOFL_to_BOFL_pct : null
     },
     stages: {
-      media: { TOFL: tofl, MOFL: mofl, BOFL: bofl, TOFL_to_MOFL_pct: pct(mofl, tofl), MOFL_to_BOFL_pct: pct(bofl, mofl) },
+      media: primary
+        ? { platform: primary.name, basis: primary.basis, TOFL: primary.TOFL, MOFL: primary.MOFL, BOFL: primary.BOFL, TOFL_to_MOFL_pct: primary.TOFL_to_MOFL_pct, MOFL_to_BOFL_pct: primary.MOFL_to_BOFL_pct }
+        : { TOFL: null, MOFL: null, BOFL: null, TOFL_to_MOFL_pct: null, MOFL_to_BOFL_pct: null },
       site: { TOFL: siteT, MOFL: siteM, BOFL: siteB, TOFL_to_MOFL_pct: pct(siteM, siteT), MOFL_to_BOFL_pct: pct(siteB, siteM) }
     },
     // Two sources can only be compared when they measure the same population.
@@ -528,4 +558,265 @@ function build({ datasets = {}, window, brand, plannedBudget, competitors = null
   };
 }
 
-module.exports = { build, kpis, rawKpis, audienceType, OUTCOME_TYPES, outcomeTypeFor, stageOf, isRetargeting, channelOf, parseMoney, compareTargets, DEFINITIONS, entryExit };
+// ---- Google vs Meta ------------------------------------------------------------
+// The same visit and the same conversion, counted twice: once by Meta when the ad
+// is clicked, once by GA4 when the visitor lands. The gap between the two is a
+// finding in itself — measured on real accounts:
+//   Wagg n Dine: 12,637 Meta link clicks, 39 GA4 Paid Social sessions, 5,782
+//     Organic Social sessions. Meta traffic arriving untagged.
+//   Komaki: 357,118 link clicks, 433,300 Paid Social sessions — GA4 counting
+//     more visits than Meta ever sent.
+// Neither was visible while Meta and GA4 figures sat in one unlabelled strip.
+//
+// Only like is compared with like: Meta link clicks against GA4 PAID SOCIAL
+// sessions (never total sessions, which include organic and direct), and Meta
+// outcomes against Paid Social key events.
+//
+// ponytail: the verdict bands are a heuristic — sessions normally land at
+// roughly 60–100% of link clicks. They label a gap; they do not diagnose it.
+// Tune CLICK_BANDS if a client's landing pages legitimately behave otherwise.
+const CLICK_BANDS = { broken: 0.30, lossy: 0.70, over: 1.15 };
+
+function comparePlatforms(s) {
+  const meta = (s.paid || []).find(p => p.platform === 'facebook');
+  const g = s.site;
+  if (!meta || !g) {
+    return { available: false,
+      reason: !meta ? 'Meta Ads is not connected for this brief.' : 'GA4 is not connected for this brief.' };
+  }
+  const ch = name => (g.channels || []).find(c => c.channel === name) || { sessions: 0, conversions: 0 };
+  const ratio = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 1000 : null);
+  const pct = (a, b) => (b > 0 ? Math.round((a / b) * 10000) / 100 : null);
+
+  const clicks = meta.total.link_clicks || 0;
+  const paidSocial = ch('Paid Social');
+  const organicSocial = ch('Organic Social');
+  const outcomes = meta.total.outcome || 0;
+  const keyEvents = paidSocial.conversions || 0;
+
+  const rows = [];
+
+  // 1. Clicks that became site visits.
+  const vr = ratio(paidSocial.sessions, clicks);
+  // Meta-sourced sessions GA4 filed as organic. On Wagg n Dine the ads WERE
+  // tagged — "ig / WnD-Traffic-Sec-Aud", "fb / WnD-Traffic-Sec-Aud" — but with
+  // the audience name as utm_medium instead of a paid medium, so GA4 read them as
+  // organic. Name the actual medium rather than guessing the tags are missing.
+  const misfiled = (g.source_medium || [])
+    .filter(r => r.channel === 'Organic Social')
+    .map(r => { const [src, ...m] = String(r.source_medium || '').split(' / '); return { src: src.trim(), medium: m.join(' / ').trim(), sessions: r.sessions || 0 }; })
+    .filter(r => /^(fb|ig|facebook|instagram|meta|an|msg)$/i.test(r.src) && r.medium && !/^(\(none\)|\(not set\)|referral|social)$/i.test(r.medium));
+  const misfiledSessions = misfiled.reduce((a, r) => a + r.sessions, 0);
+  const media = [...new Set(misfiled.map(r => r.medium))].slice(0, 2);
+
+  let visits;
+  if (!clicks) visits = { verdict: 'none', note: 'Meta recorded no link clicks in this window.' };
+  else if (vr < CLICK_BANDS.broken) {
+    visits = { verdict: 'broken',
+      note: `Only ${pct(paidSocial.sessions, clicks)}% of Meta link clicks arrive as Paid Social in GA4.` +
+        (misfiledSessions
+          ? ` ${misfiledSessions.toLocaleString('en-IN')} sessions from fb/ig arrive tagged utm_medium "${media.join('", "')}" — the audience name, not a paid medium such as "paid_social" or "cpc" — so GA4 files Meta ad traffic as Organic Social. The tags exist; the medium value is wrong.`
+          : organicSocial.sessions > clicks * 0.1
+            ? ` GA4 shows ${organicSocial.sessions.toLocaleString('en-IN')} Organic Social sessions — Meta traffic is likely arriving without a paid utm_medium and being filed as organic.`
+            : ' Check UTM tagging on the ads and whether the landing page loads before visitors leave.') };
+  } else if (vr < CLICK_BANDS.lossy) {
+    visits = { verdict: 'lossy', note: `${pct(paidSocial.sessions, clicks)}% of clicks become visits — more drop-off than usual between the click and the page loading.` };
+  } else if (vr <= CLICK_BANDS.over) {
+    visits = { verdict: 'aligned', note: `${pct(paidSocial.sessions, clicks)}% of clicks become visits — within the normal range.` };
+  } else {
+    visits = { verdict: 'over',
+      note: `GA4 records ${vr.toFixed(2)}× as many Paid Social sessions as Meta sent clicks. Traffic from other sources is being tagged as paid social, or several GA4 properties are being counted together — the two cannot be reconciled as-is.` };
+  }
+  rows.push({ key: 'visits', measure: 'Clicks → site visits',
+    meta_label: 'Link clicks', meta: clicks,
+    google_label: 'Paid Social sessions', google: paidSocial.sessions,
+    difference: paidSocial.sessions - clicks, ratio: vr, ...visits });
+
+  // 2. Conversions.
+  let conv;
+  if (!outcomes && !keyEvents) conv = { verdict: 'none', note: 'Neither platform recorded a conversion.' };
+  else if (!g.total.conversions) {
+    conv = { verdict: 'unmeasured',
+      note: 'GA4 key events read zero for the whole property, so GA4 cannot confirm any Meta conversion. See the tracking finding.' };
+  } else {
+    const cr = ratio(keyEvents, outcomes);
+    conv = { verdict: cr === null ? 'none' : (cr < 0.5 ? 'broken' : cr > 1.5 ? 'over' : 'aligned'),
+      note: cr === null ? 'Meta recorded no outcomes.'
+        : `GA4 confirms ${pct(keyEvents, outcomes)}% of the conversions Meta claims. Meta counts view-through and cross-device conversions GA4 cannot see, so some gap is expected.` };
+  }
+  rows.push({ key: 'conversions', measure: 'Conversions',
+    meta_label: 'Outcomes', meta: outcomes,
+    google_label: 'Paid Social key events', google: keyEvents,
+    difference: keyEvents - outcomes, ratio: ratio(keyEvents, outcomes), ...conv });
+
+  // 3. Conversion rate, each on its own base.
+  const metaCvr = meta.total.cvr;
+  const gaCvr = pct(keyEvents, paidSocial.sessions);
+  rows.push({ key: 'cvr', measure: 'Conversion rate',
+    meta_label: 'Outcomes ÷ clicks', meta: metaCvr,
+    google_label: 'Key events ÷ sessions', google: gaCvr,
+    difference: gaCvr === null || metaCvr == null ? null : Math.round((gaCvr - metaCvr) * 100) / 100,
+    ratio: null, percent: true,
+    verdict: conv.verdict === 'unmeasured' ? 'unmeasured' : 'info',
+    note: 'Different bases — a click is not a session — so compare the direction, not the digits.' });
+
+  // Google traffic Meta cannot see at all — context, not a comparison.
+  const google_only = [ch('Paid Search'), ch('Organic Search')]
+    .map((c, i) => ({ channel: i ? 'Organic Search' : 'Paid Search', sessions: c.sessions || 0, key_events: c.conversions || 0 }))
+    .filter(c => c.sessions);
+
+  return { available: true, rows, google_only,
+    worst: rows.find(r => r.verdict === 'broken' || r.verdict === 'over') || null };
+}
+
+// ---- What the numbers say: the ranked action plan ------------------------------
+// The dashboard had every number and explained none of them. On Wagg n Dine
+// (1–16 Sep) the top of the page showed two pale findings, while ₹1,98,189 of a
+// ₹2,50,000 plan sat unspent, Google Ads cost ₹5,157 an outcome against Meta's
+// ₹93.92, and one campaign produced 92% of Meta's leads — all in tables lower
+// down. Each item here is: the amount at stake, the evidence, the fix, and — only
+// where the arithmetic is defensible — an ESTIMATE of the effect, labelled so.
+//
+// Rules, not prose: every figure is computed here from the snapshot, so the
+// dashboard, the agents and the export quote the same numbers.
+//
+// ponytail: fixed thresholds (80% budget use, 3x cost gap, 5 outcomes to judge a
+// campaign). They decide what is worth surfacing, not what is true; tune here.
+const PLAN = { budgetUse: 80, costGap: 3, minOutcomes: 5 };
+const NAMES = { facebook: 'Meta Ads', google_ads: 'Google Ads', linkedin: 'LinkedIn Ads', tiktok: 'TikTok Ads', bing: 'Microsoft Ads' };
+// Traffic / awareness campaigns are bought for clicks or reach, not leads; judging
+// them on cost per lead would call every one of them a failure.
+const NOT_FOR_LEADS = /traffic|link_clicks|reach|awareness|video|youtube|engagement|brand|(^|[-_ ])BA[-_ ]/i;
+const isAwareness = c => /reach|awareness|video|youtube|brand|(^|[-_ ])BA[-_ ]/i.test(`${c.objective || ''} ${c.campaign || ''}`);
+const isTraffic = c => /traffic|link_clicks/i.test(`${c.objective || ''} ${c.campaign || ''}`);
+// Long campaign lists are unreadable as evidence: the top three by spend, then a count.
+const topThree = (cs, fmt) => {
+  const sorted = [...cs].sort((a, b) => (b.spend || 0) - (a.spend || 0));
+  return sorted.slice(0, 3).map(fmt).join(' · ') + (sorted.length > 3 ? ` · +${sorted.length - 3} more` : '');
+};
+
+function actionPlan(s) {
+  // Whole rupees for budgets, paise for unit costs — a ₹1.09 click is not "₹1".
+  const inr = v => '₹' + (Math.abs(v) < 100 ? Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(v).toLocaleString('en-IN'));
+  const share = (a, b2) => Math.round(pct(a, b2) || 0);
+  const num = v => Math.round(v).toLocaleString('en-IN');
+  const items = [];
+  const paid = s.paid || [];
+
+  // 1. Budget left unspent.
+  const b = s.budget || {};
+  if (b.planned && b.utilisation_pct != null && b.utilisation_pct < PLAN.budgetUse) {
+    const left = b.planned - b.spent;
+    const over = b.elapsed_days >= b.window_days;
+    items.push({ area: 'Budget', stake: left, severity: 'high',
+      headline: `${inr(left)} of the ${inr(b.planned)} plan ${over ? 'was never spent' : 'is unspent'}`,
+      evidence: `${inr(b.spent)} spent — ${b.utilisation_pct}% of plan — with ${b.elapsed_days} of ${b.window_days} days gone${over ? '. The window has closed.' : `; pacing ${b.pacing_pct}%.`}`,
+      fix: over ? 'Confirm whether the plan was cut or delivery failed; if the budget still stands, carry it into the next window on the best-performing campaign below.'
+                : 'Raise daily budgets on the campaign with the lowest cost per lead; the window will close under-delivered at this pace.' });
+  }
+
+  // 2. Platforms buying outcomes at very different prices.
+  const withOut = paid.filter(p => p.total.outcome >= 1 && p.total.spend > 0);
+  if (withOut.length > 1) {
+    const sorted = [...withOut].sort((a, b2) => a.total.cpl - b2.total.cpl);
+    const cheap = sorted[0], dear = sorted[sorted.length - 1];
+    const gap = dear.total.cpl / cheap.total.cpl;
+    if (gap >= PLAN.costGap) {
+      const est = Math.round(dear.total.spend / cheap.total.cpl);
+      items.push({ area: NAMES[dear.platform] || dear.platform, stake: dear.total.spend, severity: 'high',
+        headline: `${NAMES[dear.platform] || dear.platform} costs ${Math.round(gap)}× more per outcome than ${NAMES[cheap.platform] || cheap.platform}`,
+        evidence: `${NAMES[dear.platform] || dear.platform}: ${inr(dear.total.spend)} → ${num(dear.total.outcome)} outcomes (${inr(dear.total.cpl)} each). ${NAMES[cheap.platform] || cheap.platform}: ${inr(cheap.total.spend)} → ${num(cheap.total.outcome)} (${inr(cheap.total.cpl)} each).`,
+        fix: `Check that ${NAMES[dear.platform] || dear.platform} is counting real leads before judging it; then move budget from its zero-outcome lead campaigns to the ${NAMES[cheap.platform] || cheap.platform} lead campaigns.`,
+        impact: { value: est, label: `≈${num(est)} outcomes for the same ${inr(dear.total.spend)} at the ${NAMES[cheap.platform] || cheap.platform} cost per outcome`, basis: 'ESTIMATE — assumes that cost per outcome holds at higher spend; it usually rises.' } });
+    }
+  }
+
+  // 3. Lead campaigns that produced nothing; awareness spend reported on its own terms.
+  const ga4Prov = (s.provenance || []).find(x => x.source === 'GA4');
+  const ga4Auto = ga4Prov && /auto-matched/i.test(ga4Prov.detail || '');
+  for (const p of paid) {
+    const P = NAMES[p.platform] || p.platform;
+    const cs = (p.campaigns || []).filter(c => c.spend > 0 && !c.outcome);
+    const dead = cs.filter(c => !isAwareness(c) && !isTraffic(c));
+    const deadSpend = dead.reduce((a, c) => a + c.spend, 0);
+    // Material only: ₹360 on a ₹40-lakh account is not a problem worth ranking.
+    if (deadSpend >= 1000 && share(deadSpend, p.total.spend) >= 1) {
+      items.push({ area: P, stake: deadSpend, severity: 'high',
+        headline: `${inr(deadSpend)} on ${P} lead campaigns produced no outcome`,
+        evidence: topThree(dead, c => `${c.campaign}: ${inr(c.spend)}`) + ` — ${share(deadSpend, p.total.spend)}% of ${P} spend, 0 outcomes.`,
+        fix: 'Pause them, or check their conversion setup: a lead campaign with spend and no recorded lead is either failing or not reporting.' });
+    }
+    const aware = cs.filter(isAwareness);
+    const awareSpend = aware.reduce((a, c) => a + c.spend, 0);
+    if (awareSpend > 0 && share(awareSpend, p.total.spend) >= 10) {
+      const imp = aware.reduce((a, c) => a + (c.impressions || 0), 0);
+      items.push({ area: P, stake: awareSpend, severity: 'info',
+        headline: `${inr(awareSpend)} on ${P} awareness / video — not built for leads`,
+        evidence: topThree(aware, c => `${c.campaign}: ${inr(c.spend)}`) + ` — ${share(awareSpend, p.total.spend)}% of ${P} spend, ${num(imp)} impressions${imp ? ` at ${inr(awareSpend / imp * 1000)} CPM` : ''}, 0 leads (expected for this objective).`,
+        fix: 'Judge it on reach, view rate and CPM, not leads. If the goal is leads, move this budget to a lead campaign.' });
+    }
+  }
+
+  // 4. Where the results actually come from: scale the best, fix what cannot be seen.
+  for (const p of paid) {
+    const P = NAMES[p.platform] || p.platform;
+    const lead = (p.campaigns || []).filter(c => c.outcome >= PLAN.minOutcomes && c.spend > 0 && !isAwareness(c) && !isTraffic(c));
+    if (lead.length && p.total.outcome) {
+      const best = [...lead].sort((a, c) => a.cpl - c.cpl)[0];
+      const outShare = share(best.outcome, p.total.outcome), spendShare = share(best.spend, p.total.spend);
+      if (outShare >= spendShare + 20) {
+        items.push({ area: P, stake: best.spend, severity: 'opportunity',
+          headline: `${best.campaign} delivers ${outShare}% of ${P} results on ${spendShare}% of its spend`,
+          evidence: `${inr(best.spend)} → ${num(best.outcome)} outcomes at ${inr(best.cpl)} each, against ${inr(p.total.cpl)} for ${P} as a whole.`,
+          fix: 'Scale it in steps of 20–30% a week while its cost per outcome holds, funded from the campaigns flagged above.' });
+      }
+    }
+    // Traffic bought for clicks the site cannot see.
+    const traffic = (p.campaigns || []).filter(c => isTraffic(c) && c.spend > 0);
+    const cmp = s.platform_compare;
+    if (p.platform === 'facebook' && traffic.length && cmp && cmp.available) {
+      const v = cmp.rows.find(r => r.key === 'visits');
+      if (v && (v.verdict === 'broken' || v.verdict === 'lossy')) {
+        const t = traffic.reduce((a, c) => ({ spend: a.spend + c.spend, clicks: a.clicks + (c.link_clicks || 0) }), { spend: 0, clicks: 0 });
+        const utm = (v.note.match(/[\d,]+ sessions from fb\/ig arrive tagged utm_medium [^—]+/) || [])[0];
+        const nAcc = (s.windsor_accounts_used && (s.windsor_accounts_used.facebook || []).length) || 0;
+        items.push({ area: P, stake: t.spend, severity: 'high',
+          headline: `${inr(t.spend)} of traffic campaigns bought ${num(t.clicks)} clicks the site cannot attribute`,
+          evidence: `${traffic.length} traffic campaign${traffic.length > 1 ? 's' : ''} (${topThree(traffic, c => c.campaign)}): ${num(t.clicks)} link clicks at ${inr(t.spend / Math.max(t.clicks, 1))} each. GA4 shows ${num(v.google)} Paid Social sessions against ${num(v.meta)} Meta link clicks.` +
+            (utm ? ` ${utm.trim()} instead of a paid medium, so GA4 files them as Organic Social.` : '') +
+            (ga4Auto ? ` GA4 here is one auto-matched property against ${nAcc > 1 ? nAcc + ' ad accounts' : 'the ad account'}, so the size of the gap is uncertain — the utm_medium problem is not.` : ''),
+          fix: 'Set utm_medium=paid_social on every Meta ad (keep the audience name in utm_content), then judge these campaigns on the sessions and engagement they deliver.' });
+      }
+    }
+  }
+
+  // 5. Conversions happening but not counted.
+  const g = s.site;
+  if (g && g.key_event_gap && g.conversion_proxy) {
+    const ev = (g.conversion_signals || [])[0];
+    items.push({ area: 'Measurement', stake: null, severity: 'high',
+      headline: `${num(g.conversion_proxy.value)} form completions are not counted as conversions`,
+      evidence: `GA4 key events: 0. Conversion events that did fire: ${(g.conversion_signals || []).slice(0, 3).map(x => `${x.event} ${num(x.count)}`).join(', ')}.`,
+      fix: `In GA4 → Admin → Events, mark "${ev ? ev.event : 'the thank-you event'}" as a key event, then import it into Google Ads as a conversion so bidding optimises to real leads.`,
+      impact: { value: g.conversion_proxy.value, label: `${num(g.conversion_proxy.value)} conversions a window become visible to GA4 and to ad bidding`, basis: `MEASURED — ${g.conversion_proxy.basis}.` } });
+  }
+
+  // 6. What cannot be judged at all.
+  const blind = [];
+  if (!(s.search && s.search.total)) blind.push('organic search (Search Console not readable)');
+  if (!(s.leads && s.leads.ok)) blind.push('lead quality (no lead file attached)');
+  if (!(s.targets && s.targets.length)) blind.push('performance against plan (no KPI targets from a strategy document)');
+  if (blind.length) {
+    items.push({ area: 'Coverage', stake: null, severity: 'info',
+      headline: `${blind.length} part${blind.length > 1 ? 's' : ''} of the audit cannot be measured`,
+      evidence: blind.join(' · ') + '.',
+      fix: 'Connect Search Console with a Full user, attach the CRM lead export, and attach the strategy document so targets can be checked.' });
+  }
+
+  // Rank: high-severity by rupees at stake, then opportunities, then the rest.
+  const order = { high: 0, opportunity: 1, info: 2 };
+  items.sort((a, c) => (order[a.severity] - order[c.severity]) || ((c.stake || 0) - (a.stake || 0)));
+  return items.map((it, i) => ({ rank: i + 1, ...it }));
+}
+
+module.exports = { build, kpis, rawKpis, audienceType, OUTCOME_TYPES, outcomeTypeFor, stageOf, isRetargeting, channelOf, parseMoney, compareTargets, comparePlatforms, funnel, actionPlan, DEFINITIONS, entryExit };

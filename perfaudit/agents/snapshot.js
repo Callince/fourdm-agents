@@ -284,8 +284,8 @@ async function build(p, progress = () => {}) {
   snap.dataset_rows = Object.fromEntries(Object.entries(datasets).map(([k, v]) => [k, v.length]));
   snap.inputs_hash = dataInputsHash(p);
 
-  db.prepare(`INSERT INTO snapshots(project_id, window_from, window_to, data, built_at) VALUES(?,?,?,?, datetime('now'))`)
-    .run(p.id, window.from, window.to, JSON.stringify(snap));
+  db.prepare(`INSERT INTO snapshots(project_id, brand, window_from, window_to, data, built_at) VALUES(?,?,?,?,?, datetime('now'))`)
+    .run(p.id, (p.brand || '').trim(), window.from, window.to, JSON.stringify(snap));
   progress(100, 'Snapshot stored.');
   return snap;
 }
@@ -299,13 +299,46 @@ function buildOnce(p, progress) {
   return pr;
 }
 
-// Latest stored snapshot, with targets re-read (Agent 2 may have run since).
+// The brand a project currently audits. A project row can be edited from one
+// brand to another; every artefact must be matched to the brand it was built
+// for, never to the row alone.
+function brandOf(projectId) {
+  const r = db.prepare('SELECT brand FROM projects WHERE id = ?').get(projectId);
+  return (r && r.brand || '').trim().toLowerCase();
+}
+
+// Latest stored snapshot FOR THE BRAND THIS BRIEF NOW AUDITS, with targets
+// re-read (Agent 2 may have run since). Scoping by brand is what stops a brief
+// edited from Komaki to another brand serving Komaki's measured numbers.
 function latest(projectId) {
-  const row = db.prepare('SELECT * FROM snapshots WHERE project_id = ? ORDER BY id DESC LIMIT 1').get(projectId);
+  const row = db.prepare(
+    `SELECT * FROM snapshots
+      WHERE project_id = ? AND LOWER(TRIM(COALESCE(brand,''))) = ?
+      ORDER BY id DESC LIMIT 1`).get(projectId, brandOf(projectId));
   if (!row) return null;
   let s; try { s = JSON.parse(row.data); } catch { return null; }
   const t = targetsFromRuns(projectId);
   if (t) s.targets = metrics.compareTargets(t, s.actual_for_targets || {});
+  // Derived from the stored figures on read, as targets are, so snapshots built
+  // before the comparison existed get it too — no re-measure needed.
+  s.platform_compare = metrics.comparePlatforms(s);
+  // Rebuilt from the stored platform totals on read: snapshots measured before
+  // the per-platform funnel summed Meta reach with Google Ads clicks.
+  if (Array.isArray(s.paid)) s.funnel = metrics.funnel(s.paid, s.site);
+  // The ranked "what the numbers say" plan — derived on read like the rest, so
+  // every stored snapshot has it and dashboard, agents and export agree.
+  s.action_plan = metrics.actionPlan(s);
+  // Snapshots stored before the share fix in metrics.ga4() divided by GA4's
+  // de-duplicated total, so their shares summed to 99-101%. Every traffic row
+  // lands in exactly one channel, so the channel sum is the row total — the
+  // correct denominator for channels, source/medium and campaigns alike.
+  if (s.site && Array.isArray(s.site.channels)) {
+    const rowTotal = s.site.channels.reduce((a, c) => a + (Number(c.sessions) || 0), 0);
+    const share = v => (rowTotal ? Math.round((v / rowTotal) * 10000) / 100 : 0);
+    for (const k of ['channels', 'source_medium', 'campaigns']) {
+      for (const r of s.site[k] || []) r.share = share(Number(r.sessions) || 0);
+    }
+  }
   s.snapshot_id = row.id;
   s.stored_at = row.built_at;
   return s;

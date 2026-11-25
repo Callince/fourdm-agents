@@ -243,17 +243,35 @@
 <!-- ============ SETTINGS MODAL ============ -->
 <div class="modal-backdrop hidden" id="settings-modal">
   <div class="modal card" role="dialog" aria-label="Connections">
-    <h3>Connections</h3>
-    <p class="muted">Content is written <b>only by Claude</b> — an Anthropic API key is required to write any content (the strategy screens still run on the built-in engine and live DataForSEO when connected).</p>
-    <div class="field"><label>DataForSEO login (email)</label><input id="s-dfs-login" autocomplete="off" placeholder="login@company.com"></div>
-    <div class="field"><label>DataForSEO password / API key</label><input id="s-dfs-pass" type="password" autocomplete="off" placeholder="••••••••"></div>
-    <div class="field"><label>Anthropic API key <small>Claude writes every piece of content when set</small></label><input id="s-claude" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
-    <div class="field"><label>Model <small>valid IDs: claude-sonnet-5, claude-opus-4-8, claude-haiku-4-5-20251001</small></label><input id="s-model" autocomplete="off" placeholder="claude-sonnet-5"></div>
-    <div class="field"><label>Project Brain <small>paste brand knowledge; or drop files in the <code>brain/</code> folder on the server</small></label><textarea id="s-brain" rows="3" placeholder="Positioning, tone of voice, key products + product-page URLs, proof points, do's and don'ts…"></textarea></div>
+    <h3>Project Brain &amp; connections</h3>
+
+    <!-- Credentials are environment variables, not editable here. On a shared deployment
+         this screen is reachable by anyone, so a key stored through it would be a key
+         anyone could replace. The old inputs silently did nothing after that change. -->
+    <p class="muted" id="conn-status">Checking connections…</p>
+
+    <h4 style="margin:18px 0 8px">Brand documents</h4>
+    <p class="muted" style="margin:-4px 0 10px">Read by <b>every</b> AI action — keyword selection, clustering, narratives and all content. Text is extracted on upload; the file itself isn't stored.</p>
+
+    <div class="field">
+      <label>Add a document <small>.docx .pptx .xlsx .txt .md .csv .json .html — max 20 MB. PDFs aren't supported; paste the text below.</small></label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="b-scope" style="flex:0 0 auto">
+          <option value="shared">Shared — every project</option>
+          <option value="project">This project only</option>
+        </select>
+        <input type="file" id="b-file" style="flex:1 1 200px">
+      </div>
+    </div>
+    <p class="muted" id="b-upload-status" style="margin:-6px 0 10px"></p>
+    <div id="b-docs" style="margin:0 0 14px"></div>
+
+    <div class="field"><label>Pasted brand knowledge <small>shared across every project</small></label><textarea id="s-brain" rows="3" placeholder="Positioning, tone of voice, key products + product-page URLs, proof points, do's and don'ts…"></textarea></div>
     <p class="muted" id="brain-status" style="margin:-6px 0 10px">Project Brain: 0 characters loaded</p>
+
     <div class="form-actions">
-      <button class="btn ghost" id="s-cancel">Cancel</button>
-      <button class="btn primary" id="s-save">Save connections</button>
+      <button class="btn ghost" id="s-cancel">Close</button>
+      <button class="btn primary" id="s-save">Save</button>
     </div>
   </div>
 </div>

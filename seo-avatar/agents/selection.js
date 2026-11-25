@@ -86,6 +86,7 @@ async function run(project, keywords, progress) {
     const text = await claude.ask(
       'You are a senior SEO strategist. Given a campaign objective and scored keywords, return JSON {"select":[ids],"drop":[ids],"notes":"…"} adjusting the selection for maximum objective attainment. Be data-driven; respect volume/difficulty trade-offs and SERP intent.',
       `Objective: ${project.objective}\nBrand: ${project.brand} (${project.category}, ${project.country})\nCurrently selected ids: ${[...selected].join(',')}\nKeywords: ${JSON.stringify(sample).slice(0, 60000)}`
+      + await claude.brainBlock(project.id, 6000)
     );
     const adj = claude.parseJSON(text);
     if (adj) {

@@ -13,7 +13,7 @@ const api = {
   get: url => api.req('GET', url),
   post: (url, b) => api.req('POST', url, b),
   put: (url, b) => api.req('PUT', url, b),
-  del: url => api.req('DELETE', url)
+  del: (url, b) => api.req('DELETE', url, b)
 };
 
 const state = {
@@ -553,31 +553,93 @@ function renderLibrary() {
     </div>`).join('') || '<div class="card" style="padding:26px;text-align:center;color:var(--muted)">No content written yet — go back and submit the content plan.</div>';
 }
 
-/* ============ Settings ============ */
+/* ============ Project Brain & settings ============ */
+
+// Render the document list for the current scope, with per-doc delete.
+async function renderBrainDocs() {
+  const pid = state.projectId;
+  const d = await api.get('/api/brain' + (pid ? `?project_id=${pid}` : ''));
+  $('#s-brain').value = d.pasted || '';
+  $('#brain-status').textContent =
+    `Project Brain: ${(d.total_chars || 0).toLocaleString()} characters — read by every AI action (selection, clusters, narratives, content)` +
+    (d.total_chars >= 60000 ? ' · at the 60,000 cap: the shared base is truncated first, project documents are kept' : '');
+
+  const box = $('#b-docs');
+  if (!d.docs.length) { box.innerHTML = '<p class="muted">No documents yet.</p>'; return; }
+  box.innerHTML = d.docs.map(x => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">
+      <span class="pill ${x.scope === 'shared' ? '' : 'on'}" style="flex:0 0 auto">${x.scope === 'shared' ? 'shared' : 'this project'}</span>
+      <span style="flex:1 1 auto">${x.name}</span>
+      <span class="muted" style="flex:0 0 auto">${(x.chars || 0).toLocaleString()} chars</span>
+      <button class="btn ghost b-del" data-id="${x.id}" style="flex:0 0 auto;padding:2px 8px">Remove</button>
+    </div>`).join('');
+  box.querySelectorAll('.b-del').forEach(b => {
+    b.onclick = async () => {
+      await api.del('/api/brain', { id: Number(b.dataset.id) });
+      await renderBrainDocs();
+      toast('Document removed from the Project Brain');
+    };
+  });
+}
+
 function initSettings() {
   const modal = $('#settings-modal');
+
   $('#btn-settings').onclick = async () => {
-    const s = await api.get('/api/settings');
-    $('#s-dfs-login').value = s.dfs_login || '';
-    $('#s-model').value = s.anthropic_model || 'claude-sonnet-5';
-    $('#s-brain').value = s.project_brain || '';
-    $('#brain-status').textContent = `Project Brain: ${(s.brain_chars || 0).toLocaleString()} characters loaded (brain/ folder + pasted) — adhered to in every Claude action`;
+    // Reveal first, populate second. Both fetches cross to Turso in ap-south-1, so
+    // awaiting them before showing the modal left the gear looking dead for ~1s.
+    $('#conn-status').textContent = 'Checking connections…';
+    $('#b-docs').innerHTML = '<p class="muted">Loading…</p>';
+    $('#b-upload-status').textContent = '';
+    $('#b-scope').querySelector('option[value="project"]').disabled = !state.projectId;
+    if (!state.projectId) $('#b-scope').value = 'shared';
     modal.classList.remove('hidden');
+
+    try {
+      const s = await api.get('/api/settings');
+      // Credentials are env vars now — report their state, don't offer to edit them.
+      $('#conn-status').innerHTML =
+        `DataForSEO: <b>${s.dfs_configured ? 'connected' : 'not configured'}</b> · ` +
+        `Claude: <b>${s.claude_configured ? 'connected' : 'no API key'}</b> · model <b>${s.anthropic_model}</b><br>` +
+        `<small>Set via environment variables (DATAFORSEO_LOGIN, DATAFORSEO_PASSWORD, ANTHROPIC_API_KEY) — not editable here.</small>`;
+      await renderBrainDocs();
+    } catch (e) {
+      $('#conn-status').textContent = 'Could not load settings: ' + e.message;
+      $('#b-docs').innerHTML = '';
+    }
   };
+
+  $('#b-file').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const scope = $('#b-scope').value;
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('project_id', scope === 'project' && state.projectId ? String(state.projectId) : 'shared');
+    $('#b-upload-status').textContent = `Extracting text from ${file.name}…`;
+    try {
+      const res = await fetch('/api/brain/upload', { method: 'POST', body: fd });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || 'Upload failed');
+      $('#b-upload-status').textContent = `Added ${j.name} — ${j.chars.toLocaleString()} characters of text extracted.`;
+      await renderBrainDocs();
+      toast('Added to the Project Brain');
+    } catch (err) {
+      $('#b-upload-status').textContent = '';
+      toast('Upload failed: ' + err.message);
+    }
+    e.target.value = '';
+  };
+
   $('#s-cancel').onclick = () => modal.classList.add('hidden');
   modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
+
   $('#s-save').onclick = async () => {
-    const r = await api.post('/api/settings', {
-      dfs_login: $('#s-dfs-login').value.trim(),
-      dfs_password: $('#s-dfs-pass').value.trim() || undefined,
-      anthropic_key: $('#s-claude').value.trim() || undefined,
-      anthropic_model: $('#s-model').value.trim() || 'claude-sonnet-5',
-      project_brain: $('#s-brain').value
-    });
-    $('#brain-status').textContent = `Project Brain: ${(r.brain_chars || 0).toLocaleString()} characters loaded — adhered to in every Claude action`;
+    await api.post('/api/settings', { project_brain: $('#s-brain').value });
+    await renderBrainDocs();
     modal.classList.add('hidden');
     await refreshHealth();
-    toast(r.claude_configured ? 'Saved — Claude will write content using your Project Brain' : 'Connections saved');
+    toast('Project Brain saved');
   };
 }
 

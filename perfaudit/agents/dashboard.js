@@ -13,18 +13,32 @@ function tables(s) {
     if (rows && rows.length) T.push({ id, title, sheet, columns: columns.map(c => c[0]), rows: rows.slice(0, limit).map(r => columns.map(([, k]) => typeof k === 'function' ? k(r) : f(r[k]))) });
   };
   const h = s.headline || {};
-  add('headline', 'Headline KPIs (all paid platforms)', 'Dashboard', [['Metric', 'm'], ['Value', 'v']], [
-    ['Spend', f(h.spend)], ['Impressions', f(h.impressions)], ['Unique reach', f(h.reach)], ['Link clicks', f(h.clicks)],
-    ['Platform outcomes (leads / conversions)', f(h.leads)], ['CTR', pc(h.ctr)], ['CPC', f(h.cpc)], ['CPM', f(h.cpm)],
-    ['Cost per outcome (CPL)', f(h.cpl)], ['Click → outcome CVR', pc(h.cvr)], ['Site sessions', f(h.sessions)],
+  // With several paid platforms, click-based rows (link clicks, CTR, CPC, CVR)
+  // and reach do not add up — Meta counts link clicks, Google Ads counts clicks,
+  // and only Meta reports reach. They were shown summed as "Link clicks".
+  // Per-platform figures follow in each platform's own section.
+  const multi = (s.paid || []).length > 1;
+  add('headline', multi ? `Headline KPIs — all ${(s.paid || []).length} paid platforms combined` : 'Headline KPIs', 'Dashboard', [['Metric', 'm'], ['Value', 'v']], [
+    ['Spend', f(h.spend)], ['Impressions', f(h.impressions)],
+    ...(multi ? [] : [['Unique reach', f(h.reach)], ['Link clicks', f(h.clicks)]]),
+    ['Platform outcomes (leads / conversions)', f(h.leads)],
+    ...(multi ? [] : [['CTR', pc(h.ctr)], ['CPC', f(h.cpc)]]),
+    ['CPM', f(h.cpm)], ['Cost per outcome (CPL)', f(h.cpl)],
+    ...(multi ? [['Clicks, reach, CTR, CPC', 'Counted differently by each platform — see each platform section']] : [['Click → outcome CVR', pc(h.cvr)]]),
+    ['Site sessions', f(h.sessions)],
     ['Engagement rate', pc(h.engagement_rate)], ['GA4 key events', f(h.conversions)], ['Organic search clicks', f(h.organic_clicks)]
   ].map(([m, v]) => ({ m, v })));
+  if ((s.action_plan || []).length) add('action_plan', 'What the numbers say — ranked by money at stake', 'Action plan',
+    [['#', 'n'], ['Area', 'a'], ['What the numbers show', 'h'], ['Evidence', 'e'], ['Fix', 'f'], ['Impact', 'i']],
+    s.action_plan.map(it => ({ n: it.rank, a: it.area, h: it.headline, e: it.evidence, f: it.fix,
+      i: it.impact ? `${it.impact.label} (${it.impact.basis})` : '' })));
   add('provenance', 'Data provenance — where every source came from', 'Dashboard', [['Source', 'source'], ['Read via', 'via'], ['Detail', 'detail']], s.provenance || []);
   const fn = s.funnel;
   if (fn) {
     const m = fn.stages.media, st = fn.stages.site;
     add('funnel', 'Funnel — TOFL → MOFL → BOFL', 'Dashboard', [['View', 'v'], ['TOFL', 'a'], ['MOFL', 'b'], ['BOFL', 'c'], ['TOFL→MOFL', 'd'], ['MOFL→BOFL', 'e']], [
-      { v: 'Media (reach → link clicks → outcomes)', a: f(m.TOFL), b: f(m.MOFL), c: f(m.BOFL), d: pc(m.TOFL_to_MOFL_pct), e: pc(m.MOFL_to_BOFL_pct) },
+      ...((fn.by_platform && fn.by_platform.length ? fn.by_platform : [{ name: 'Media', basis: 'reach → link clicks → outcomes', ...m }]).map(x =>
+        ({ v: `${x.name} (${x.basis})`, a: f(x.TOFL), b: f(x.MOFL), c: f(x.BOFL), d: pc(x.TOFL_to_MOFL_pct), e: pc(x.MOFL_to_BOFL_pct) }))),
       { v: 'Site (sessions → engaged sessions → key events)', a: f(st.TOFL), b: f(st.MOFL), c: f(st.BOFL), d: pc(st.TOFL_to_MOFL_pct), e: pc(st.MOFL_to_BOFL_pct) }
     ]);
   }
@@ -39,9 +53,12 @@ function tables(s) {
 
   for (const p of s.paid || []) {
     const P = p.platform.toUpperCase();
-    add(`camp_${p.platform}`, `${P} — campaigns`, `${P.slice(0, 8)} campaigns`, [['Campaign', 'campaign'], ['Objective', 'objective'], ['Stage', 'stage'], ['Audience', 'audience'], ['Spend', 'spend'], ['Share %', 'spend_share'], ['Impr.', 'impressions'], ['Reach', 'reach'], ['Freq.', 'frequency'], ['Link clicks', 'link_clicks'], ['Outcomes', 'outcome'], ['Outcome type', 'outcome_type'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['CPM', 'cpm'], ['Cost / outcome', 'cpl'], ['CVR %', 'cvr']], p.campaigns);
-    add(`adset_${p.platform}`, `${P} — ad sets`, `${P.slice(0, 8)} ad sets`, [['Campaign', 'campaign'], ['Ad set', 'adset'], ['Audience', 'audience'], ['Spend', 'spend'], ['Link clicks', 'link_clicks'], ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['Cost / outcome', 'cpl']], p.adsets);
-    add(`ads_${p.platform}`, `${P} — ads`, `${P.slice(0, 8)} ads`, [['Ad', 'ad'], ['Ad set', 'adset'], ['Spend', 'spend'], ['Link clicks', 'link_clicks'], ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['Cost / outcome', 'cpl']], p.ads);
+    // Google Ads reports clicks, not link clicks — a "Link clicks" column of zeros
+    // beside its CTR and CPC read as though no one clicked.
+    const clickCol = p.total.link_clicks ? ['Link clicks', 'link_clicks'] : ['Clicks', 'clicks'];
+    add(`camp_${p.platform}`, `${P} — campaigns`, `${P.slice(0, 8)} campaigns`, [['Campaign', 'campaign'], ['Objective', 'objective'], ['Stage', 'stage'], ['Audience', 'audience'], ['Spend', 'spend'], ['Share %', 'spend_share'], ['Impr.', 'impressions'], ['Reach', 'reach'], ['Freq.', 'frequency'], clickCol, ['Outcomes', 'outcome'], ['Outcome type', 'outcome_type'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['CPM', 'cpm'], ['Cost / outcome', 'cpl'], ['CVR %', 'cvr']], p.campaigns);
+    add(`adset_${p.platform}`, `${P} — ad sets`, `${P.slice(0, 8)} ad sets`, [['Campaign', 'campaign'], ['Ad set', 'adset'], ['Audience', 'audience'], ['Spend', 'spend'], clickCol, ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['Cost / outcome', 'cpl']], p.adsets);
+    add(`ads_${p.platform}`, `${P} — ads`, `${P.slice(0, 8)} ads`, [['Ad', 'ad'], ['Ad set', 'adset'], ['Spend', 'spend'], clickCol, ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['Cost / outcome', 'cpl']], p.ads);
     add(`stage_${p.platform}`, `${P} — spend by funnel stage`, `${P.slice(0, 8)} mix`, [['Stage', 'key'], ['Campaigns', 'campaigns'], ['Spend', 'spend'], ['Share %', 'spend_share'], ['Outcomes', 'outcome'], ['Cost / outcome', 'cpl']], p.stage_mix);
     add(`aud_${p.platform}`, `${P} — spend by audience type`, `${P.slice(0, 8)} mix`, [['Audience type', 'key'], ['Campaigns', 'campaigns'], ['Spend', 'spend'], ['Share %', 'spend_share'], ['Outcomes', 'outcome'], ['Cost / outcome', 'cpl']], p.targeting_mix);
     if (p.entry_exit) {
@@ -49,7 +66,7 @@ function tables(s) {
       add(`ee_${p.platform}`, `${P} — Entry vs Exit (${e.window_days}-day windows)`, `${P.slice(0, 8)} entry-exit`, [['Metric', 'm'], ['Entry', 'a'], ['Exit', 'b'], ['Change', 'c']],
         ['cpc', 'cpm', 'cpl', 'ctr', 'link_ctr', 'cvr'].map(k => ({ m: k.toUpperCase().replace('_', ' '), a: /ctr|cvr/.test(k) ? pc(e.entry[k]) : f(e.entry[k]), b: /ctr|cvr/.test(k) ? pc(e.exit[k]) : f(e.exit[k]), c: pc(e.change_pct[k]) })));
     }
-    add(`daily_${p.platform}`, `${P} — daily`, `${P.slice(0, 8)} daily`, [['Date', 'date'], ['Spend', 'spend'], ['Impr.', 'impressions'], ['Link clicks', 'link_clicks'], ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['Cost / outcome', 'cpl']], p.daily, 400);
+    add(`daily_${p.platform}`, `${P} — daily`, `${P.slice(0, 8)} daily`, [['Date', 'date'], ['Spend', 'spend'], ['Impr.', 'impressions'], clickCol, ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['Cost / outcome', 'cpl']], p.daily, 400);
     add(`waste_${p.platform}`, `${P} — campaigns that spent with zero outcomes`, `${P.slice(0, 8)} mix`, [['Campaign', 'campaign'], ['Objective', 'objective'], ['Spend', 'spend'], ['Clicks', 'clicks']], p.zero_outcome_campaigns);
     add(`fatigue_${p.platform}`, `${P} — creative fatigue (link CTR down ≥20%)`, `${P.slice(0, 8)} mix`, [['Campaign', 'campaign'], ['CTR week 1 %', 'ctr_first_week'], ['CTR last week %', 'ctr_last_week'], ['Change %', 'ctr_change_pct'], ['CPL week 1', 'cpl_first_week'], ['CPL last week', 'cpl_last_week']], p.fatigue);
   }
@@ -62,6 +79,11 @@ function tables(s) {
       ...(g.conversion_proxy ? [['Conversion proxy', `${f(g.conversion_proxy.value)} — ${g.conversion_proxy.basis}`]] : []),
       ...(g.key_event_gap ? [['⚠ Tracking finding', g.key_event_gap]] : [])
     ].map(([m, v]) => ({ m, v })));
+    const pcmp = s.platform_compare;
+    if (pcmp && pcmp.available) add('google_vs_meta', 'GA4 vs Meta — the same activity counted twice', 'GA4 vs Meta',
+      [['Measure', 'measure'], ['Meta', 'm'], ['GA4', 'g'], ['Verdict', 'v'], ['What it means', 'note']],
+      pcmp.rows.map(r => ({ measure: r.measure, m: `${r.meta_label}: ${r.percent ? pc(r.meta) : f(r.meta)}`,
+        g: `${r.google_label}: ${r.percent ? pc(r.google) : f(r.google)}`, v: r.verdict.toUpperCase(), note: r.note })));
     add('ga4_channels', 'GA4 — channels', 'GA4', [['Channel', 'channel'], ['Sessions', 'sessions'], ['Share %', 'share'], ['Engaged %', 'engagement_rate'], ['Key events', 'conversions'], ['CVR %', 'cvr']], g.channels);
     add('ga4_sm', 'GA4 — source / medium', 'GA4 source-medium', [['Source / medium', 'source_medium'], ['Channel', 'channel'], ['Sessions', 'sessions'], ['Engaged %', 'engagement_rate'], ['Key events', 'conversions'], ['CVR %', 'cvr']], g.source_medium);
     add('ga4_signals', 'GA4 — conversion-signal events', 'GA4', [['Event', 'event'], ['Count', 'count']], g.conversion_signals);

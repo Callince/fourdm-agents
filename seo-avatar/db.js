@@ -88,7 +88,23 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_kw_project ON keywords(project_id);
   CREATE INDEX IF NOT EXISTS idx_cl_project ON clusters(project_id);
   CREATE INDEX IF NOT EXISTS idx_out_project ON content_outputs(project_id);
+
+  -- Uploaded Project Brain documents (extracted text only). project_id NULL = shared base.
+  CREATE TABLE IF NOT EXISTS brain_docs (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER REFERENCES projects(id),
+    name       TEXT NOT NULL,
+    text       TEXT NOT NULL,
+    chars      INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_brain_project ON brain_docs(project_id);
 `);
+
+// Columns added after the first release: existing databases get them on start.
+const kwCols = new Set(db.prepare('PRAGMA table_info(keywords)').all().map(c => c.name));
+if (!kwCols.has('competitor_rank')) db.exec('ALTER TABLE keywords ADD COLUMN competitor_rank INTEGER');
+if (!kwCols.has('battleground')) db.exec('ALTER TABLE keywords ADD COLUMN battleground TEXT');
 
 function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);

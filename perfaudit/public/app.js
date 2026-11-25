@@ -135,16 +135,22 @@ async function loadRecent() {
       <small>${esc((r.output_format || '').toUpperCase())} · #${r.id}</small>
     </div>`).join('');
   $$('#recent .r').forEach(row => row.addEventListener('click', async () => {
-    const p = await api('GET', `/api/projects/${row.dataset.id}`).catch(() => null);
-    if (!p) return;
-    applyAutofill(p); currentId = p.id; hideAutofill();
-    $('#brief').dataset.editing = p.id;
-    $('#submit-btn').textContent = 'Update brief';
-    renderSaved(p); showRunner(p);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    await hydrateRuns();
-    toast(`Loaded “${p.brand}” #${p.id}`);
+    if (await openProject(row.dataset.id)) writeHash(VIEW);
   }));
+}
+
+// Load a brief into the form and unlock the later stages. Shared by the recent
+// list and by the router, so a deep link lands on the same state a click does.
+async function openProject(id, { quiet = false } = {}) {
+  const p = await api('GET', `/api/projects/${id}`).catch(() => null);
+  if (!p) return null;
+  applyAutofill(p); currentId = p.id; hideAutofill();
+  $('#brief').dataset.editing = p.id;
+  $('#submit-btn').textContent = 'Update brief';
+  renderSaved(p); showRunner(p);
+  await hydrateRuns();
+  if (!quiet) toast(`Loaded “${p.brand}” #${p.id}`);
+  return p;
 }
 
 // ---- pipeline runner --------------------------------------------------------
@@ -171,6 +177,7 @@ function showRunner(project) {
   renderRunnerList();
   refreshChainCost();
   $('#runner').classList.remove('hidden');
+  setNavReady(true);
 }
 
 // What the whole chain costs and takes on the currently selected models — shown
@@ -779,8 +786,11 @@ async function boot() {
   setTimeout(() => {
     $('#splash').classList.add('gone');
     $('#appbar').classList.remove('hidden');
-    $('#tabs').classList.remove('hidden');
-    $('#app').classList.remove('hidden');
+    $('#sidenav').classList.remove('hidden');
+    // Reveal the view the router settled on. Blanket-unhiding #app here raced
+    // applyHash(): a deep link to #/run resolved first, then this timer put the
+    // brief back on screen underneath it.
+    showTab(VIEW, { silent: true });
   }, 1200);
   renderCompGrid([]);
   const [health, skills, pipeline] = await Promise.all([
@@ -796,6 +806,7 @@ async function boot() {
   updateRangeLength();
   if (!(health.data && health.data.windsor)) renderWindsor();
   await Promise.all([loadBrands(), loadRecent(), loadConnSummary(), loadGoogle(), loadMeta()]);
+  await applyHash();                                 // restore the view in the URL
 }
 
 function renderHealth(h) {
@@ -1041,7 +1052,7 @@ async function submit(e) {
     await hydrateRuns();
     loadDashboard({ quiet: true });
     toast(`Brief saved — “${saved.brand}” #${saved.id}`);
-    $('#runner').scrollIntoView({ behavior: 'smooth' });
+    showTab('run');
   } catch (err) { toast(err.message, true); }
   finally { btn.disabled = false; }
 }
@@ -1313,8 +1324,141 @@ function tableHTML(cols, rows, { wide = [] } = {}) {
     return `<td class="${wide.includes(i) ? 'w' : ''}">${typeof v === 'string' && v.startsWith('<') ? v : esc(typeof v === 'number' ? nf(v) : (v ?? '—'))}</td>`;
   }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-function panel(title, sub, inner, wide = false) {
-  return `<div class="panel ${wide ? 'wide' : ''}"><h3>${esc(title)}</h3>${sub ? `<div class="ph">${sub}</div>` : ''}${inner}</div>`;
+// A bento tile. `span` is its width on a 12-column grid, and it should say how
+// much the tile matters: 12 for a table you read across, 8 for the headline
+// comparison, 6 for a pair, 4 for a single measure. `true` is the old "wide".
+function panel(title, sub, inner, span = 6) {
+  const n = span === true ? 12 : (span === false ? 6 : span);
+  return `<div class="panel s-${n}"><h3>${esc(title)}</h3>${sub ? `<div class="ph">${sub}</div>` : ''}${inner}</div>`;
+}
+
+// Platform markers. Colour identifies the SOURCE of a number — the one thing the
+// old single KPI strip could not tell you — and is used for nothing else.
+const SOURCES = {
+  meta:   { name: 'Meta Ads',       cls: 'src-meta' },
+  gads:   { name: 'Google Ads',     cls: 'src-gads' },
+  ga4:    { name: 'Google Analytics 4', cls: 'src-ga4' },
+  gsc:    { name: 'Search Console', cls: 'src-gsc' }
+};
+const srcTag = k => `<span class="src ${SOURCES[k].cls}">${SOURCES[k].name}</span>`;
+
+// A headline figure: the money, and what the money bought.
+function statTile(label, value, sub, span = 4) {
+  return `<div class="panel stat s-${span}"><div class="stat-l">${esc(label)}</div>` +
+    `<div class="stat-v">${esc(value)}</div>${sub ? `<div class="stat-s">${sub}</div>` : ''}</div>`;
+}
+
+// One platform's measures together, so every number carries its source.
+function sourceTile(key, rows, note = '', span = 4) {
+  const body = rows.filter(r => r).map(([l, v]) =>
+    `<div class="m"><span class="m-l">${esc(l)}</span><span class="m-v">${esc(v)}</span></div>`).join('');
+  return `<div class="panel source s-${span}">${srcTag(key)}<div class="mlist">${body}</div>${note ? `<div class="ph">${note}</div>` : ''}</div>`;
+}
+
+// One paid platform's OWN totals. The headline sums every connected platform, so
+// it must never fill a single platform's tile: with Google Ads connected, the
+// "Meta" tile showed a 4.91% CTR that was really Meta 1.90% blended with Search.
+const paidRows = t => [
+  ['Impressions', nf(t.impressions)],
+  t.reach ? ['Unique reach', nf(t.reach)] : null,
+  t.frequency ? ['Frequency', nf(t.frequency)] : null,
+  t.link_clicks ? ['Link clicks', nf(t.link_clicks)] : ['Clicks', nf(t.clicks)],
+  ['CTR', pf(t.link_clicks ? t.link_ctr : t.ctr)],
+  ['CPC', nf(t.cpc)],
+  ['CPM', nf(t.cpm)],
+  ['Outcomes', nf(t.outcome)],
+  ['Cost / outcome', nf(t.cpl)]
+];
+
+// Lay tiles into rows of 12 IN THE ORDER GIVEN. CSS dense packing filled gaps by
+// pulling a later tile up — on a real account it put Meta's Entry → Exit beside
+// GA4 channels, and split Search Console across two rows. A tile with no room
+// for its partner is stretched to close its row instead, so related panels stay
+// together and nothing leaves a hole. Optional panels coming and going (no
+// fatigue, no targets) cannot scramble the order.
+function packRows(tiles) {
+  const out = []; let row = [], used = 0;
+  const spanOf = h => Number((h.match(/\bs-(\d+)\b/) || [])[1] || 12);
+  const close = () => {
+    if (row.length && used < 12) {
+      const last = row.length - 1, w = spanOf(row[last]) + (12 - used);
+      row[last] = row[last].replace(/\bs-\d+\b/, `s-${w}`);
+    }
+    out.push(...row); row = []; used = 0;
+  };
+  for (const t of tiles) {
+    const w = spanOf(t);
+    if (used + w > 12) close();
+    row.push(t); used += w;
+    if (used === 12) close();
+  }
+  close();
+  return out;
+}
+
+// What the numbers say: the ranked plan from metrics.actionPlan(). Each row is the
+// amount at stake, what the numbers show, the evidence, and the fix — so the page
+// explains itself in rupees and counts instead of leaving the reader to connect
+// a tile here with a table row further down.
+const inrFig = v => '₹' + Math.round(v).toLocaleString('en-IN');
+function planTile(items) {
+  if (!items || !items.length) return '';
+  const rows = items.map(it => {
+    const fig = it.stake != null ? inrFig(it.stake) : (it.impact ? nf(it.impact.value) : '—');
+    const figLabel = it.stake != null ? 'at stake' : (it.impact ? 'uncounted' : '');
+    const est = it.impact ? `<div class="pi-imp ${/^ESTIMATE/.test(it.impact.basis) ? 'is-est' : 'is-meas'}">
+        <b>${/^ESTIMATE/.test(it.impact.basis) ? 'Estimate' : 'Measured'}</b> ${esc(it.impact.label)}</div>` : '';
+    return `<li class="plan-item sev-${esc(it.severity)}">
+      <div class="pi-rank">${it.rank}</div>
+      <div class="pi-fig"><b>${esc(fig)}</b><span>${esc(it.area)}${figLabel ? ' · ' + figLabel : ''}</span></div>
+      <div class="pi-body"><div class="pi-h">${esc(it.headline)}</div><div class="pi-e">${esc(it.evidence)}</div></div>
+      <div class="pi-fix"><span class="pi-do">Do this</span>${esc(it.fix)}${est}</div>
+    </li>`;
+  }).join('');
+  return `<div class="panel plan s-12">
+    <h3>What the numbers say</h3>
+    <div class="ph">Ranked by money at stake. Every figure is computed from the connected accounts; projections are labelled Estimate.</div>
+    <ol class="plan-list">${rows}</ol>
+  </div>`;
+}
+
+const VERDICT = {
+  broken:     ['Broken',      'v-bad'],
+  over:       ['Over-counted', 'v-bad'],
+  lossy:      ['Leaky',       'v-warn'],
+  unmeasured: ['Unmeasured',  'v-warn'],
+  aligned:    ['Aligned',     'v-ok'],
+  info:       ['Context',     'v-muted'],
+  none:       ['No data',     'v-muted']
+};
+
+// Google vs Meta: the same visits and conversions, counted by each platform.
+// The verdicts come from metrics.comparePlatforms() — computed once in code and
+// quoted here, exactly as the agents and the export quote them.
+function compareTile(pc) {
+  if (!pc || !pc.available) {
+    return `<div class="panel compare s-8 r-2"><h3>GA4 vs Meta</h3>` +
+      `<div class="ph">${esc((pc && pc.reason) || 'Connect both Meta Ads and GA4 on the brief to compare them.')}</div></div>`;
+  }
+  const val = (r, v) => r.percent ? pf(v) : nf(v);
+  const rows = pc.rows.map(r => {
+    const [word, cls] = VERDICT[r.verdict] || VERDICT.none;
+    return `<div class="cmp-row">
+      <div class="cmp-m">${esc(r.measure)}</div>
+      <div class="cmp-side"><span class="src-dot src-meta"></span><span class="cmp-l" title="${esc(r.meta_label)}">${esc(r.meta_label)}</span><b>${val(r, r.meta)}</b></div>
+      <div class="cmp-side"><span class="src-dot src-ga4"></span><span class="cmp-l" title="${esc(r.google_label)}">${esc(r.google_label)}</span><b>${val(r, r.google)}</b></div>
+      <div class="cmp-v"><span class="verdict ${cls}">${word}</span></div>
+      <div class="cmp-note">${esc(r.note)}</div>
+    </div>`;
+  }).join('');
+  const extra = (pc.google_only || []).length
+    ? `<div class="ph cmp-foot">Google-only, invisible to Meta: ${pc.google_only.map(g => `${esc(g.channel)} ${nf(g.sessions)} sessions`).join(' · ')}.</div>` : '';
+  return `<div class="panel compare s-8 r-2">
+    <h3>GA4 vs Meta</h3>
+    <div class="ph">The same visits and conversions, counted by Meta at the click and by Google Analytics on the site. The gap is the finding.</div>
+    <div class="cmp-head"><span></span><span>${srcTag('meta')}</span><span>${srcTag('ga4')}</span><span></span></div>
+    ${rows}${extra}
+  </div>`;
 }
 // A dependency-free line chart: one or two series over dates, each on its own scale.
 function lineChart(points, series) {
@@ -1368,29 +1512,38 @@ function renderDashboard() {
   const kpi = (l, v, sub = '') => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`;
   const metaP = (s.paid || []).find(p => p.platform === 'facebook') || (s.paid || [])[0];
   const findings = [];
-  if (s.site && s.site.key_event_gap) findings.push(`⚠ Tracking: ${s.site.key_event_gap}`);
+  const planned = (s.action_plan || []).length > 0;
+  if (!planned && s.site && s.site.key_event_gap) findings.push(`⚠ Tracking: ${s.site.key_event_gap}`);
   for (const c of (s.funnel && s.funnel.consistency) || []) findings.push(`⚠ Data consistency: ${c}`);
-  for (const p of s.paid || []) if (p.zero_outcome_campaigns.length) findings.push(`⚠ ${p.platform}: ${p.zero_outcome_campaigns.length} campaign(s) spent ${nf(p.zero_outcome_spend)} (${pf(p.zero_outcome_share)} of spend) with zero outcomes.`);
-  for (const x of s.provenance || []) if (/AUTO-MATCHED/.test(x.detail || '')) findings.push(`⚠ ${x.source}: ${x.detail}`);
+  for (const p of s.paid || []) if (!planned && p.zero_outcome_campaigns.length) findings.push(`⚠ ${p.platform}: ${p.zero_outcome_campaigns.length} campaign(s) spent ${nf(p.zero_outcome_spend)} (${pf(p.zero_outcome_share)} of spend) with zero outcomes.`);
+  for (const x of s.provenance || []) if (/auto-matched/i.test(x.detail || '')) findings.push(`⚠ ${x.source}: ${x.detail}`);
   if (s.site && s.site.utm && s.site.utm.paid_not_set_pct > 20) findings.push(`⚠ UTM hygiene: ${pf(s.site.utm.paid_not_set_pct)} of paid sessions arrive with no campaign name.`);
 
   const P = [];
-  P.push(panel('Data provenance', 'Where every source came from — direct Google access first, Windsor.ai as the fallback.',
+  // Provenance is what makes the numbers trustworthy, not what they say — it
+  // closes the dashboard rather than opening it.
+  const provenance = panel('Data provenance', 'Where every source came from — direct Google access first, Windsor.ai as the fallback.',
     `<div class="tbl prov">${tableHTML([['Source', 'source'], ['Read via', 'via'], ['Detail', 'detail']], s.provenance, { wide: [2] })}</div>` +
-    ((s.diagnostics || []).filter(x => !x.ok).length ? `<div class="ph" style="margin-top:8px"><b>Could not be read:</b> ${(s.diagnostics || []).filter(x => !x.ok).map(x => `${esc(x.source)} — ${esc(x.error || x.code || '')}`).join(' · ')}</div>` : ''), true));
+    ((s.diagnostics || []).filter(x => !x.ok).length ? `<div class="ph" style="margin-top:8px"><b>Could not be read:</b> ${(s.diagnostics || []).filter(x => !x.ok).map(x => `${esc(x.source)} — ${esc(x.error || x.code || '')}`).join(' · ')}</div>` : ''), 12);
   if (s.funnel) {
     const m = s.funnel.stages.media, st = s.funnel.stages.site;
-    P.push(panel('Funnel — media view', `TOFL→MOFL ${pf(m.TOFL_to_MOFL_pct)} · MOFL→BOFL ${pf(m.MOFL_to_BOFL_pct)}`, funnelHTML(s.funnel.media)));
+    // One media funnel per platform: rates never cross platforms, because Meta
+    // reports reach and link clicks while Google Ads reports impressions and clicks.
+    const mf = s.funnel.by_platform && s.funnel.by_platform.length
+      ? s.funnel.by_platform
+      : [{ name: 'Media', basis: 'reach → link clicks → outcomes', stages: s.funnel.media, ...m }];
+    const fspan = mf.length > 1 ? 4 : 6;
+    for (const x of mf) P.push(panel(`Funnel — ${x.name}`, `${esc(x.basis)} · TOFL→MOFL ${pf(x.TOFL_to_MOFL_pct)} · MOFL→BOFL ${pf(x.MOFL_to_BOFL_pct)}`, funnelHTML(x.stages), fspan));
     P.push(panel('Funnel — site view (GA4)', `TOFL→MOFL ${pf(st.TOFL_to_MOFL_pct)} · MOFL→BOFL ${pf(st.MOFL_to_BOFL_pct)}`,
       funnelHTML(s.funnel.site && s.funnel.site.length ? s.funnel.site : [{ stage: 'Sessions', value: st.TOFL }, { stage: 'Engaged sessions', value: st.MOFL }, { stage: 'Key events', value: st.BOFL }]) +
-      (s.site && s.site.conversion_proxy ? `<div class="ph">Conversion proxy: <b>${nf(s.site.conversion_proxy.value)}</b> (${esc(s.site.conversion_proxy.basis)})</div>` : '')));
+      (s.site && s.site.conversion_proxy ? `<div class="ph">Conversion proxy: <b>${nf(s.site.conversion_proxy.value)}</b> (${esc(s.site.conversion_proxy.basis)})</div>` : ''), fspan));
   }
   for (const p of s.paid || []) {
-    P.push(panel(`${p.platform.toUpperCase()} — daily spend and outcomes`, `${w.from} → ${w.to}`, lineChart(p.daily, [{ key: 'spend', label: 'Spend', color: '#0EA5A0' }, { key: 'outcome', label: 'Outcomes', color: '#8b63f0' }])));
+    P.push(panel(`${p.platform.toUpperCase()} — daily spend and outcomes`, `${w.from} → ${w.to}`, lineChart(p.daily, [{ key: 'spend', label: 'Spend', color: '#0EA5A0' }, { key: 'outcome', label: 'Outcomes', color: '#8b63f0' }]), 8));
     P.push(panel(`${p.platform.toUpperCase()} — spend by funnel stage and audience type`, 'Stage from objective + naming; audience type from campaign and ad-set names.',
-      '<b style="font-size:12px">Funnel stage</b>' + barsHTML(p.stage_mix, 'key', 'spend_share', pf) + '<b style="font-size:12px">Audience type</b>' + barsHTML(p.targeting_mix, 'key', 'spend_share', pf, true)));
+      '<b style="font-size:12px">Funnel stage</b>' + barsHTML(p.stage_mix, 'key', 'spend_share', pf) + '<b style="font-size:12px">Audience type</b>' + barsHTML(p.targeting_mix, 'key', 'spend_share', pf, true), 4));
     P.push(panel(`${p.platform.toUpperCase()} — campaigns`, `What counts as an outcome: ${esc((p.total.outcome_types || []).map(o => `${o.type} (${o.campaigns})`).join('; ') || 'none recorded')}`,
-      tableHTML([['Campaign', 'campaign'], ['Stage', 'stage'], ['Audience', 'audience'], ['Spend', 'spend'], ['Share %', 'spend_share'], ['Freq.', 'frequency'], ['Link clicks', 'link_clicks'], ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['CPM', 'cpm'], ['Cost/outcome', 'cpl'], ['CVR %', 'cvr']], p.campaigns, { wide: [0] }), true));
+      tableHTML([['Campaign', 'campaign'], ['Stage', 'stage'], ['Audience', 'audience'], ['Spend', 'spend'], ['Share %', 'spend_share'], ['Freq.', 'frequency'], p.total.link_clicks ? ['Link clicks', 'link_clicks'] : ['Clicks', 'clicks'], ['Outcomes', 'outcome'], ['CTR %', 'ctr'], ['CPC', 'cpc'], ['CPM', 'cpm'], ['Cost/outcome', 'cpl'], ['CVR %', 'cvr']], p.campaigns, { wide: [0] }), 12));
     if (p.entry_exit) {
       const e = p.entry_exit;
       P.push(panel(`${p.platform.toUpperCase()} — Entry → Exit`, `First ${e.window_days} days vs last ${e.window_days} days`,
@@ -1398,17 +1551,17 @@ function renderDashboard() {
     }
     if (p.fatigue.length) P.push(panel(`${p.platform.toUpperCase()} — creative fatigue`, 'Link CTR down ≥20% from the first week to the last.', tableHTML([['Campaign', 'campaign'], ['CTR wk1 %', 'ctr_first_week'], ['CTR last %', 'ctr_last_week'], ['Change %', 'ctr_change_pct']], p.fatigue, { wide: [0] })));
   }
-  if (s.targets && s.targets.length) P.push(panel('Actual vs target', 'Targets read from the strategy document by Agent 2; compared in code.', tableHTML([['KPI', 'metric'], ['Target', 'target'], ['Actual', 'actual'], ['Gap %', r => pf(r.gap_pct)], ['Status', r => statusPill(r.status)], ['Where in document', 'source']], s.targets, { wide: [0, 5] }), true));
+  if (s.targets && s.targets.length) P.push(panel('Actual vs target', 'Targets read from the strategy document by Agent 2; compared in code.', tableHTML([['KPI', 'metric'], ['Target', 'target'], ['Actual', 'actual'], ['Gap %', r => pf(r.gap_pct)], ['Status', r => statusPill(r.status)], ['Where in document', 'source']], s.targets, { wide: [0, 5] }), 12));
   if (s.budget) {
     const b = s.budget;
     P.push(panel('Actual vs budgeted', b.planned ? `${pf(b.utilisation_pct)} utilised · pacing ${pf(b.pacing_pct)}` : esc(b.note || ''),
-      b.planned ? barsHTML([{ k: 'Planned', v: b.planned }, { k: 'Expected by now', v: b.expected_by_now }, { k: 'Spent', v: b.spent }, { k: 'Projected (window)', v: b.projected_full_window }], 'k', 'v') : `<div class="ph">Spent ${nf(b.spent)}.</div>`));
+      b.planned ? barsHTML([{ k: 'Planned', v: b.planned }, { k: 'Expected by now', v: b.expected_by_now }, { k: 'Spent', v: b.spent }, { k: 'Projected (window)', v: b.projected_full_window }], 'k', 'v') : `<div class="ph">Spent ${nf(b.spent)}.</div>`, 6));
   }
   if (s.site) {
     const g = s.site;
     P.push(panel('GA4 — channels', `${nf(g.total.sessions)} sessions · engagement ${pf(g.total.engagement_rate)} · UTM: ${pf(g.utm.paid_not_set_pct)} of paid sessions untagged`, barsHTML(g.channels.slice(0, 10), 'channel', 'sessions')));
     P.push(panel('GA4 — conversion signals', g.key_event_gap ? '<span style="color:var(--bad)">Key events read zero — see tracking finding.</span>' : 'Events whose names indicate a conversion.', tableHTML([['Event', 'event'], ['Count', 'count']], g.conversion_signals.slice(0, 12))));
-    P.push(panel('GA4 — landing pages', '', tableHTML([['Landing page', 'landing_page'], ['Sessions', 'sessions'], ['Engaged %', 'engagement_rate'], ['Key events', 'conversions'], ['CVR %', 'cvr']], g.landing_pages.slice(0, 20), { wide: [0] }), true));
+    P.push(panel('GA4 — landing pages', '', tableHTML([['Landing page', 'landing_page'], ['Sessions', 'sessions'], ['Engaged %', 'engagement_rate'], ['Key events', 'conversions'], ['CVR %', 'cvr']], g.landing_pages.slice(0, 20), { wide: [0] }), 12));
   }
   if (s.search) {
     const q = s.search;
@@ -1422,7 +1575,7 @@ function renderDashboard() {
       n: n + (c.role === 'brand' ? ' (brand)' : ''), m: c.meta ? c.meta.ads : 'not read', a: c.meta ? c.meta.active : '—', o: c.meta ? `${c.meta.offerShare}%` : '—',
       f: c.meta ? c.meta.formats.slice(0, 3).map(x => `${x.key} ${x.count}`).join(', ') : '—', ls: c.meta ? c.meta.stages.map(x => `${x.key} ${x.count}`).join(', ') : '—',
       g: c.google ? c.google.ads : 'not read', pk: c.dfs ? c.dfs.paid.keywords : '—', dr: c.ahrefs ? c.ahrefs.dr : '—'
-    })), { wide: [0] }), true));
+    })), { wide: [0] }), 12));
   const l = s.leads;
   if (l && l.ok) P.push(panel('Lead quality', `${nf(l.leads_in_window)} leads · ${pf(l.duplicate_pct)} duplicates · ${pf(l.no_valid_contact_pct)} no valid contact`,
     barsHTML(Object.entries(l.buckets || {}).map(([k, v]) => ({ k, v })), 'k', 'v') +
@@ -1431,6 +1584,40 @@ function renderDashboard() {
   if (s.site && s.site.influencer) P.push(panel('Influencer traffic', `${nf(s.site.influencer.sessions)} tagged sessions · CVR ${pf(s.site.influencer.cvr)}`,
     (s.roster && s.roster.length ? tableHTML([['Name', 'name'], ['Platform', 'platform'], ['Sessions', 'tagged_sessions'], ['Key events', 'conversions'], ['Cost/session', 'cost_per_session'], ['Attributable', r => r.attributable ? 'yes' : 'no UTM match']], s.roster) : '') +
     tableHTML([['Source / medium / campaign', 'source_medium_campaign'], ['Sessions', 'sessions'], ['Engaged %', 'engagement_rate'], ['CVR %', 'cvr']], s.site.influencer.by.slice(0, 12), { wide: [0] })));
+
+  // The top of the bento: the verdict, the money, then each source on its own.
+  const q = s.search;
+  const gads = (s.paid || []).find(p => p.platform === 'google_ads');
+  const nPaid = (s.paid || []).length;
+  const sources = [
+    metaP ? sourceTile('meta', paidRows(metaP.total)) : sourceTile('meta', [], 'Not connected for this brief.'),
+    gads ? sourceTile('gads', paidRows(gads.total)) : null,
+    s.site ? sourceTile('ga4', [
+      ['Sessions', nf(s.site.total.sessions)],
+      ['Users', nf(s.site.total.users)],
+      ['Engaged sessions', nf(s.site.total.engaged_sessions)],
+      ['Engagement rate', pf(s.site.total.engagement_rate)],
+      ['Key events', nf(s.site.total.conversions)],
+      ['Site CVR', pf(s.site.total.site_cvr)]
+    ], s.site.key_event_gap ? '<span class="warn-t">Key events read zero — see the tracking finding.</span>' : '')
+      : sourceTile('ga4', [], 'Not connected for this brief.'),
+    q && q.total ? sourceTile('gsc', [
+      ['Clicks', nf(q.total.clicks)],
+      ['Impressions', nf(q.total.impressions)],
+      ['CTR', pf(q.total.ctr)],
+      ['Avg position', nf(q.total.avg_position)]
+    ]) : sourceTile('gsc', [], 'Not read — the connected Google login has no access to this site. Add it as a user in Search Console.')
+  ].filter(Boolean);
+  // Three sources share a row in thirds, four in quarters.
+  const each = sources.length >= 4 ? 3 : 4;
+  const both = nPaid > 1 ? `all ${nPaid} paid platforms combined` : 'all connected paid platforms';
+  const top = [
+    planTile(s.action_plan),
+    compareTile(s.platform_compare),
+    statTile('Spend', nf(h.spend), `${w.days} days · ${both}`),
+    statTile('Cost per outcome', nf(h.cpl), `${nf(h.leads)} outcomes · ${both}`),
+    ...sources.map(t => t.replace(/\bs-4\b/, `s-${each}`))
+  ];
 
   $('#dash-body').innerHTML = `
     <div class="dash-head">
@@ -1444,23 +1631,70 @@ function renderDashboard() {
     </div>
     ${d.stale ? '<div class="stale">The brief has changed since this snapshot was built — refresh the data so the dashboard and the agents use the current inputs.</div>' : ''}
     ${findings.map(f => `<div class="finding">${esc(f)}</div>`).join('')}
-    <div class="kpis">
-      ${kpi('Spend', nf(h.spend))}${kpi('Impressions', nf(h.impressions))}${kpi('Unique reach', nf(h.reach), metaP && metaP.total.frequency ? `frequency ${nf(metaP.total.frequency)}` : '')}
-      ${kpi('Link clicks', nf(h.clicks))}${kpi('CTR', pf(h.ctr))}${kpi('CPC', nf(h.cpc))}${kpi('CPM', nf(h.cpm))}
-      ${kpi('Outcomes', nf(h.leads), 'type per campaign below')}${kpi('Cost / outcome', nf(h.cpl))}${kpi('Click → outcome', pf(h.cvr))}
-      ${kpi('Sessions', nf(h.sessions))}${kpi('Engagement', pf(h.engagement_rate))}${kpi('GA4 key events', nf(h.conversions))}${kpi('Organic clicks', nf(h.organic_clicks))}
-    </div>
-    <div class="dgrid">${P.join('')}</div>`;
+    <div class="dgrid">${top.join('')}${packRows([...P, provenance]).join('')}</div>`;
   $('#dash-refresh')?.addEventListener('click', refreshData);
   $$('#dash-body [data-dl]').forEach(b => b.addEventListener('click', () => exportFormat(b.dataset.dl)));
 }
 
-// ---- tabs ------------------------------------------------------------------------------------------
-function showTab(t) {
-  $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+// ---- views ------------------------------------------------------------------------------------------
+// Three stops in one order: write the brief, run the chain, read what it
+// measured. The last two need a saved brief, so they stay locked until there is
+// one — and the rail says why rather than leaving a dead button.
+function setNavReady(ready) {
+  $$('#sidenav .snav').forEach(b => {
+    if (b.dataset.tab === 'brief') return;
+    b.disabled = !ready;
+    b.setAttribute('aria-disabled', String(!ready));
+  });
+  $('#sn-hint')?.classList.toggle('hidden', !!ready);
+}
+
+let VIEW = 'brief';                                // the view the router settled on
+
+function showTab(t, { silent = false } = {}) {
+  const btn = $(`#sidenav .snav[data-tab="${t}"]`);
+  if (btn && btn.disabled) return;                 // locked stage: ignore
+  VIEW = t;
+  $$('#sidenav .snav').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#app').classList.toggle('hidden', t !== 'brief');
+  $('#run').classList.toggle('hidden', t !== 'run');
   $('#dash').classList.toggle('hidden', t !== 'dash');
+  window.scrollTo(0, 0);
   if (t === 'dash') { if (currentId) loadDashboard({ quiet: true }); else renderDashboard(); }
+  if (!silent) writeHash(t);
+}
+
+// ---- hash routing -----------------------------------------------------------
+// #/run/12 — the view, and the brief it belongs to. The id is in the URL because
+// a link to "the chain" with no brief attached would land on a locked stage; with
+// it, a bookmark reopens the same audit. Back and forward work for free.
+let routing = false;                                // set while we drive the hash
+
+function writeHash(view, { replace = false } = {}) {
+  const want = `#/${view}${currentId ? `/${currentId}` : ''}`;
+  if (location.hash === want) return;
+  routing = true;
+  // Corrections replace: landing on a dead link should not leave a Back step
+  // that returns you straight to the same dead link.
+  history[replace ? 'replaceState' : 'pushState'](null, '', want);
+  routing = false;
+}
+
+function parseHash() {
+  const m = /^#\/(brief|run|dash)(?:\/(\d+))?$/.exec(location.hash || '');
+  return m ? { view: m[1], id: m[2] ? Number(m[2]) : null } : null;
+}
+
+async function applyHash() {
+  if (routing) return;
+  const r = parseHash();
+  if (!r) { showTab('brief', { silent: true }); writeHash('brief', { replace: true }); return; }
+  if (r.id && r.id !== currentId) await openProject(r.id, { quiet: true });
+  // A brief-less deep link to a later stage has nothing to show: fall back
+  // rather than presenting a locked, empty view.
+  const view = (r.view !== 'brief' && !currentId) ? 'brief' : r.view;
+  showTab(view, { silent: true });
+  if (view !== r.view) writeHash(view, { replace: true });
 }
 
 // ---- wire up ------------------------------------------------------------------------------------------
@@ -1471,6 +1705,7 @@ $('#reset-btn').addEventListener('click', () => {
     WSEL = {}; WSEL_TOUCHED = false; renderCompGrid([]); updateRangeLength(); renderLeadState(null);
     if (WINDSOR.configured) renderWindsor();
     $('#runner').classList.add('hidden'); $('#saved-card').classList.add('hidden');
+    setNavReady(false); showTab('brief');
     $('#context-files').innerHTML = '';
     $('#submit-btn').textContent = 'Save brief & build';
     delete $('#brief').dataset.editing;
@@ -1480,7 +1715,9 @@ $('#run-all').addEventListener('click', runAll);
 $('#verify-btn')?.addEventListener('click', verifyAndClean);
 $('#sharpen-btn')?.addEventListener('click', sharpenToBar);
 $('#export-btn').addEventListener('click', doExport);
-$$('#tabs .tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$$('#sidenav .snav').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+window.addEventListener('hashchange', applyHash);
+window.addEventListener('popstate', applyHash);
 
 const dz = $('#dropzone');
 $('#context-input').addEventListener('change', e => { uploadContextFiles(e.target.files); e.target.value = ''; });

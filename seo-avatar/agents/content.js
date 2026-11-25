@@ -468,7 +468,7 @@ async function claudeWrite(ctx, item, agentKey) {
   const c = claudeCtxText(ctx, item);
   const words = item.words || (agentKey === 'clusterBlogs' ? 800 : 1200);
   const primaryKw = c.kws[0] ? c.kws[0].keyword : ctx.project.category;
-  const brain = claude.getBrain();
+  const brain = await claude.getBrain(ctx.project.id);
   const system = `${spec.persona} ${ALGO}`;
   let user = `${spec.brief(words)}\n\nBrand & campaign context:\n${c.text}`;
   if (brain) user += `\n\nPROJECT BRAIN — the brand's own authoritative knowledge. You MUST strictly adhere to it in every decision (positioning, tone of voice, claims, facts, product names and product-page URLs). Where it conflicts with generic best practice, the Project Brain always wins:\n"""${brain.slice(0, 9000)}"""`;
@@ -480,11 +480,11 @@ async function claudeWrite(ctx, item, agentKey) {
   const blocks = mdToBlocks(md);
   if (blocks[0] && blocks[0].type === 'h1') blocks[0] = { type: 'title', text: blocks[0].text };
   else blocks.unshift({ type: 'title', text: (blocks.find(b => /^h[12]$/.test(b.type)) || { text: cap(primaryKw) }).text });
-  return { title: blocks[0].text, blocks, summary: `Written by Claude (${claude.getModel()}) — ${SUBAGENTS[agentKey].label}, ~${words} words: unique, factual, E-E-A-T optimized, Project-Brain-adherent.` };
+  return { title: blocks[0].text, blocks, summary: `Written by Claude (${await claude.getModel()}) — ${SUBAGENTS[agentKey].label}, ~${words} words: unique, factual, E-E-A-T optimized, Project-Brain-adherent.` };
 }
 async function claudeMeta(ctx, item) {
   const c = claudeCtxText(ctx, item);
-  const brain = claude.getBrain();
+  const brain = await claude.getBrain(ctx.project.id);
   const competitors = (() => { try { return JSON.parse(ctx.project.competitors); } catch { return []; } })();
   const system = `You are an expert SEO meta-data strategist and category subject-matter authority. ${ALGO}`;
   const user = `For ${ctx.project.brand} (${ctx.project.url}) in ${ctx.project.category}, ${ctx.project.country}, produce optimized meta data benchmarked against these competitors: ${competitors.join(', ') || 'n/a'}.\n${brain ? 'PROJECT BRAIN you MUST strictly adhere to:\n"""' + brain.slice(0, 6000) + '"""\n' : ''}Top category keywords:\n${c.kws.slice(0, 12).map(k => `- ${k.keyword} (${k.search_volume}/mo, KD ${k.difficulty})`).join('\n')}\nReturn ONLY JSON: {"assessment":[["Domain","Role","Meta focus observed","Current score /100","Key gap vs Google/Bing/Yahoo 2025-26"], ...one row per competitor and one for our brand], "suggested":[["Page name","Meta title","Meta description","H1","H2","H3","H4","H5","H6","Image alt text","Expected score /100"], ...a row for the home page and each key cluster]}. First sub-array of each is the header row. Meta titles ≤60 chars, descriptions ≤155 chars, keywords woven naturally.`;
@@ -494,11 +494,11 @@ async function claudeMeta(ctx, item) {
   const suggested = j.suggested;
   const blocks = [
     { type: 'title', text: `Meta Data Optimization — ${ctx.project.brand}` },
-    { type: 'p', text: `Meta strategy written by Claude (${claude.getModel()}), aligned to the Google, Bing and Yahoo algorithms (March 2025 – March 2026) and benchmarked against ${competitors.length} competitors.` },
+    { type: 'p', text: `Meta strategy written by Claude (${await claude.getModel()}), aligned to the Google, Bing and Yahoo algorithms (March 2025 – March 2026) and benchmarked against ${competitors.length} competitors.` },
     { type: 'h1', text: 'Current Assessment' }, { type: 'table', rows: assessment },
     { type: 'h1', text: 'Suggested Meta Content' }, { type: 'table', rows: suggested }
   ];
-  return { title: `Meta Data Pack — ${ctx.project.brand}`, blocks, sheets: [['Current assessment', assessment], ['Suggested Meta content', suggested]], summary: `Meta pack written by Claude (${claude.getModel()}) — titles, descriptions, H1–H6, alt text & expected scores.` };
+  return { title: `Meta Data Pack — ${ctx.project.brand}`, blocks, sheets: [['Current assessment', assessment], ['Suggested Meta content', suggested]], summary: `Meta pack written by Claude (${await claude.getModel()}) — titles, descriptions, H1–H6, alt text & expected scores.` };
 }
 
 /* ---------- runner ----------------------------------------------------------- */
@@ -515,8 +515,8 @@ async function run(project, items, data, progress) {
   const ctx = { project, ...data };
   fs.mkdirSync(path.join(OUT_DIR, String(project.id)), { recursive: true });
   // Content is written ONLY by Claude. No built-in fallback.
-  if (!claude.hasKey()) throw new Error('Content is written only by Claude. Add your Anthropic API key in Settings, then run again.');
-  const writer = 'Claude · ' + claude.getModel();
+  if (!claude.hasKey()) throw new Error('Content is written only by Claude. Set ANTHROPIC_API_KEY in the .env file, then run again.');
+  const writer = 'Claude · ' + await claude.getModel();
 
   const jobsList = [];
   for (const item of items) {

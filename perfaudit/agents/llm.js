@@ -44,7 +44,7 @@ const getLastError = () => lastError;
 
 // Usage of the most recent generation, so the caller can record what it cost.
 // Reset at the start of every `deep()` so it can never be attributed twice.
-let lastUsage = { in: 0, out: 0 };
+let lastUsage = { in: 0, out: 0, estimated: false };
 const getLastUsage = () => ({ ...lastUsage });
 const addUsage = (i, o) => { lastUsage.in += (i || 0); lastUsage.out += (o || 0); };
 
@@ -309,7 +309,7 @@ async function fitOutput(model, system, user, want) {
 // the model hit the token ceiling.
 async function deep(agentKey, system, user, opts = {}) {
   const model = modelFor(agentKey);
-  lastUsage = { in: 0, out: 0 };               // usage belongs to THIS generation
+  lastUsage = { in: 0, out: 0, estimated: false };   // usage belongs to THIS generation
   const maxTokens = await fitOutput(model, system, user, opts.maxTokens || 48000);
   const msgs = [{ role: 'user', content: user }];
   let r;
@@ -325,6 +325,18 @@ async function deep(agentKey, system, user, opts = {}) {
     };
     if (opts.web !== false) extra.tools = [{ type: 'web_search_20260209', name: 'web_search', max_uses: opts.maxUses || 10 }];
     r = await withRetry('deep research', () => rawAnthropic(model, system, msgs, maxTokens, extra, { onDelta: opts.onDelta }));
+  }
+  // A stream that ends on the idle or deadline timer never delivers its usage
+  // frame, so the tokens are simply lost and the run records as free. That is
+  // how a 408-second call was billed at $0.00. Fall back to an estimate from the
+  // text that actually moved, and mark it estimated — this app does not present
+  // a guess as a measurement anywhere else, and it will not start here.
+  if (r && r.text && !lastUsage.in) {
+    lastUsage = {
+      in: modelinfo.tokensOf(system) + modelinfo.tokensOf(user),
+      out: modelinfo.tokensOf(r.text),
+      estimated: true
+    };
   }
   return { text: r ? r.text : null, truncated: !!(r && r.stopReason === 'max_tokens') };
 }

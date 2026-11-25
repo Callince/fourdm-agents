@@ -55,7 +55,13 @@ function warm(dir) {
     let entries; try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
       const p = `${d}/${e.name}`;
-      if (e.name === 'node_modules' || e.name === 'backups') continue;
+      // Never open anything under data/. Reading perfaudit.sqlite, -wal or -shm
+      // opens and closes a file descriptor on the live database, and on Linux
+      // closing ANY descriptor to a file drops every POSIX lock this process holds
+      // on it — including SQLite's. The server then looks disconnected to other
+      // processes, and the next one to close the database deletes the WAL out from
+      // under it. That orphaned the live WAL twice (2026-09-16 and 2026-09-17).
+      if (e.name === 'node_modules' || e.name === 'backups' || (d === dir && e.name === 'data')) continue;
       if (e.isDirectory()) walk(p);
       else {
         try { readFileSync(p); touched++; } catch { failed++; }

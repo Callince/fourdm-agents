@@ -47,6 +47,32 @@ a{color:var(--accent-ink);text-decoration:none}
 .iconbtn{width:36px;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.10);color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center}
 .iconbtn:hover{background:rgba(255,255,255,.20)}
 
+/* ---- appbar at narrower widths -------------------------------------------
+   Laid out flat, the bar needs ~1165px: brand (320) + five status pills (639)
+   + two icon buttons + gaps. Below that the brand wrapped to three lines and
+   the last pills ran off the edge. The brand never wraps now, and the pills
+   shed their labels before they shed their meaning — each keeps the title
+   tooltip it already had, and the full connection list is on the brief anyway.
+   ponytail: labels off, then pills off. No hamburger — there is nothing to
+   put in a menu that is not already on the page. */
+.appbar-brand{flex:none}
+.brandtext strong,.brandtext span{white-space:nowrap}
+.appbar-right{min-width:0}
+
+@media(max-width:1180px){
+  .appbar{gap:12px;padding:12px 16px}
+  .appbar-right{gap:8px}
+  .pill{padding:7px;gap:0}
+  .pill span:not(.dot){display:none}
+}
+@media(max-width:700px){
+  .appbar-right .pill{display:none}
+}
+@media(max-width:560px){
+  .brandtext span{display:none}
+  .brandtext strong{font-size:14px}
+}
+
 main{max-width:1180px;margin:0 auto;padding:26px 22px 80px}
 .grid{display:grid;grid-template-columns:1.55fr .95fr;gap:22px;align-items:start}
 @media(max-width:900px){.grid{grid-template-columns:1fr}}
@@ -173,10 +199,14 @@ main{max-width:1180px;margin:0 auto;padding:26px 22px 80px}
 
 /* ---------- pipeline runner ---------- */
 .runner{margin-top:22px}
-.runner-head{display:flex;align-items:flex-start;gap:16px}
+.runner-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+/* The text block had no flex basis while .runner-actions was flex:none, so the
+   four controls took the row and crushed the heading to ~100px — one word per
+   line, 65 lines tall, at any width under ~900px. */
+.runner-head > div:first-child{flex:1 1 380px;min-width:0}
 .runner-head h2{font-size:22px}
 .runner-head #runner-brand{color:var(--accent-ink)}
-.runner-actions{margin-left:auto;display:flex;gap:10px;flex:none;align-items:center}
+.runner-actions{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .mode-callout{display:block;margin-top:10px;padding:11px 14px;border-radius:11px;font-size:13px;line-height:1.5}
 .mode-callout.demo{background:#fff7e8;border:1px solid #f2d9a8;color:#7a5310}
 .mode-callout.live{background:#e9f9f1;border:1px solid #bfe8d2;color:#0c6b45}
@@ -377,6 +407,12 @@ main{max-width:1180px;margin:0 auto;padding:26px 22px 80px}
 .comp-grid{display:grid;grid-template-columns:28px 1fr 1fr;gap:8px 10px;align-items:center}
 .comp-grid .n{font:600 12px var(--mono);color:var(--muted);text-align:right}
 .comp-grid input{margin:0}
+/* On a phone, three columns gave each input ~150px — "Competitor 1 na" and
+   "https://compet". Stack name over URL and let the number span both rows. */
+@media(max-width:560px){
+  .comp-grid{grid-template-columns:22px 1fr;gap:8px}
+  .comp-grid .n{grid-row:span 2;align-self:center}
+}
 
 .conn{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;background:#fbfcfe}
 .conn-head{display:flex;align-items:center;gap:10px;justify-content:space-between}
@@ -473,3 +509,305 @@ details.setup li{margin:4px 0}
 .conn-row .acts .btn{padding:5px 10px;font-size:12px}
 @media (max-width:640px){.conn-row{grid-template-columns:1fr}}
 .signin-state{white-space:pre-line}
+
+
+/* ============================================================================
+   Keyboard, pointer and motion. The app had no :focus-visible rule anywhere, so
+   tabbing through it was invisible; buttons kept the browser's default arrow
+   cursor; and the splash, toasts and progress bars animated regardless of the
+   viewer's motion setting.
+   ========================================================================== */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.appbar :focus-visible,.splash :focus-visible{outline-color:var(--accent2)}
+.field input:focus-visible,.field textarea:focus-visible,.field select:focus-visible,
+.comp-grid input:focus-visible{outline-offset:0}
+.chip:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,165,160,.16)}
+
+.btn,.tab,.iconbtn,.run-btn,.link-cta,.chip,.dropzone,.recent .r,.arun-top{cursor:pointer}
+.btn[disabled],.run-btn[disabled]{cursor:not-allowed}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important; animation-iteration-count:1 !important;
+    transition-duration:.01ms !important; scroll-behavior:auto !important;
+  }
+  .btn:hover{transform:none}
+}
+
+/* ============================================================================
+   HIERARCHY PASS
+   Every surface was the same card: one 16px radius, one shadow, one white
+   panel — so a text input carried the same visual weight as the finding that
+   cost $2.26 and 1.8 hours of model time to produce. Nothing said "this is the
+   number that matters".
+
+   Three weights now, by what the surface is FOR:
+     tier 0  chrome you fill in once   — brief form, settings. Recedes.
+     tier 1  the thing you operate     — the runner. Present, not loud.
+     tier 2  the thing you read        — KPIs, findings, agent output. Leads.
+
+   Identity is unchanged: same teal, same navy, same Inter. Only the weights
+   move. ponytail: a token layer plus targeted overrides, appended — no rewrite
+   of the 475 lines above, and deletable in one block if it is not wanted.
+   ========================================================================== */
+:root{
+  /* six type steps, replacing the twelve ad-hoc sizes above */
+  --t-display:30px; --t-title:21px; --t-lead:15px;
+  --t-body:13.5px;  --t-meta:12px;  --t-micro:11px;
+  --e-flat:none;
+  --e-low:0 1px 2px rgba(16,24,48,.05);
+  --e-read:0 6px 20px rgba(16,24,48,.08);
+}
+
+/* ---- tier 0: input chrome recedes ---------------------------------------- */
+#form-card,.modal .box{box-shadow:var(--e-low)}
+#form-card .card-head h2{font-size:var(--t-title)}
+.field input,.field textarea,.field select,.comp-grid input{box-shadow:none}
+
+/* ---- tier 1: the runner is the working surface --------------------------- */
+.runner{box-shadow:var(--e-read)}
+/* State was carried only by a small pill and an opacity change. A running
+   agent now owns a teal edge, a finished one a green one, a blocked one
+   nothing — readable from across the desk, and not colour alone: the state
+   pill still says the word. */
+.arun{border-left:3px solid transparent;transition:border-color .2s}
+/* setState() clears done/running/error but never `blocked`, so a queued agent
+   that starts running carries both classes. Blocked is declared first so the
+   live state wins the cascade — and wins back full opacity, which the older
+   `.arun.blocked{opacity:.62}` rule above would otherwise hold at 62%. */
+.arun.blocked,.arun.skipped{border-left-color:transparent}
+.arun.running{border-left-color:var(--accent);background:#fbfffe;opacity:1}
+.arun.done{border-left-color:var(--ok);opacity:1}
+.arun.error{border-left-color:var(--bad);opacity:1}
+.arun-name{font-size:var(--t-body);font-weight:700}
+
+/* ---- tier 2: the measured numbers lead ----------------------------------- */
+/* The KPI value was 22px inside a bordered, shadowed card — barely larger than
+   a section heading, and boxed in like a form field. Drop the box, raise the
+   number: the figure is the content, the card was packaging. */
+.kpi{background:transparent;border:0;border-top:2px solid var(--line);border-radius:0;
+     box-shadow:var(--e-flat);padding:12px 2px 14px}
+.kpi .l{font-size:var(--t-micro);color:var(--muted)}
+.kpi .v{font-size:var(--t-display);line-height:1.1;margin-top:6px;
+        font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .s{font-size:var(--t-micro)}
+.kpis{gap:10px 24px;grid-template-columns:repeat(auto-fill,minmax(204px,1fr))}
+/* Measured on the real Komaki snapshot: Indian digit grouping makes "3,56,75,880"
+   172px wide at 30px — 3px of clearance in a 176px track. A crore-scale spend is
+   14 glyphs and would have wrapped the figure onto two lines. */
+
+/* A finding is the whole point of an audit. It was a pale pink notice the same
+   size as body text; it now reads as a verdict. */
+.finding{font-size:var(--t-body);line-height:1.5;padding:12px 14px;
+         border-left:3px solid var(--bad);border-radius:0 10px 10px 0}
+
+.panel{box-shadow:var(--e-low)}
+.panel h3{font-size:var(--t-lead)}
+.dash-head h2{font-size:var(--t-title)}
+
+/* ---- the output you actually read ---------------------------------------- */
+/* Agent output was set at the same 13.5px as UI chrome and ran the full width
+   of the panel. Reading measure capped near 80 characters, set a step up. */
+.osec p,.osec li{font-size:14px;line-height:1.62;max-width:74ch}
+.osec h4{font-size:var(--t-lead);margin-top:2px}
+.osummary{font-size:var(--t-lead);line-height:1.6;max-width:78ch;
+          border-left:3px solid var(--accent);border-radius:0 11px 11px 0}
+
+/* ============================================================================
+   SIDE NAV
+   The runner used to sit underneath the brief on the same endless scroll, so
+   "run the chain" meant scrolling past twelve form sections to reach it. It is
+   its own view now, reached from a rail.
+
+   The three items are numbered because they genuinely are a sequence — you
+   write the brief, then run the chain, then read what it measured — and 2 and 3
+   stay disabled until there is a brief to run. The rail is fixed beside the
+   content rather than wrapping it in a flex shell, which keeps the existing
+   centred layouts untouched.
+   ========================================================================== */
+:root{ --rail-w:232px; --appbar-h:65px; }
+
+.sidenav{
+  position:fixed; left:0; top:var(--appbar-h); bottom:0; width:var(--rail-w); z-index:15;
+  display:flex; flex-direction:column; gap:4px;
+  padding:18px 12px; background:var(--panel); border-right:1px solid var(--line);
+  overflow-y:auto;
+}
+.snav{
+  display:flex; align-items:flex-start; gap:11px; width:100%; text-align:left;
+  padding:11px 12px; border:1px solid transparent; border-radius:12px;
+  background:none; font-family:inherit; color:inherit; position:relative;
+}
+.snav:hover:not([disabled]){background:#f4f6fb}
+.snav.on{background:#eef7f6; border-color:#c9e7e4}
+.snav[disabled]{opacity:.42; cursor:not-allowed}
+
+.sn-n{
+  flex:none; width:24px; height:24px; border-radius:7px;
+  background:#eef2ff; color:var(--accent-ink); font-weight:800; font-size:var(--t-meta);
+  display:flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums;
+}
+.snav.on .sn-n{background:var(--accent); color:#fff}
+.sn-t{min-width:0}
+.sn-t b{display:block; font-size:var(--t-body); font-weight:700; color:#2a3450; line-height:1.25}
+.snav.on .sn-t b{color:var(--accent-ink)}
+.sn-t small{display:block; font-size:var(--t-micro); color:var(--muted); margin-top:2px; line-height:1.35}
+.snav .count{position:absolute; top:12px; right:12px; color:var(--ok); font-size:var(--t-meta)}
+.sn-hint{margin:12px 4px 0; font-size:var(--t-micro); color:var(--muted); line-height:1.45}
+.sn-hint.hidden{display:none}
+
+/* Content sits beside the rail. The rail is fixed, so this is a padding shift
+   rather than a layout rewrite — every centred max-width above still applies. */
+@media(min-width:1000px){
+  /* The rail is inside the centred box, so widen the box by exactly the rail —
+     otherwise every view silently loses 232px of working width and the agent
+     rows get more cramped than they were before the rail existed. */
+  #app,#run{max-width:calc(1180px + var(--rail-w)); padding-left:calc(var(--rail-w) + 22px)}
+  .dash{max-width:calc(1400px + var(--rail-w)); padding-left:calc(var(--rail-w) + 22px)}
+}
+
+/* Below 1000px the rail lies down into a bar — the same three stops, no
+   hamburger, because there is nothing here worth hiding behind one. */
+@media(max-width:999px){
+  .sidenav{
+    position:sticky; top:var(--appbar-h); bottom:auto; width:auto; flex-direction:row;
+    gap:8px; padding:10px 14px; border-right:0; border-bottom:1px solid var(--line);
+    overflow-x:auto; overflow-y:hidden;
+  }
+  .snav{width:auto; flex:none; padding:8px 13px; align-items:center}
+  .sn-t small{display:none}
+  .snav .count{position:static; margin-left:2px}
+  .sn-hint{display:none}
+}
+
+/* At phone width the three stops needed ~470px and the last one sat behind a
+   sideways scroll — a primary destination you have to discover by swiping. The
+   number chips go instead: the order of the bar already carries the sequence. */
+@media(max-width:560px){
+  .sidenav{padding:9px 10px; gap:6px}
+  .snav{padding:8px 11px}
+  .sn-n{display:none}
+  .sn-t b{font-size:12.5px}
+}
+
+/* ============================================================================
+   BENTO DASHBOARD
+   A tile's width says how much it matters, so the grid IS the hierarchy:
+   the Google vs Meta verdict and the money take the top row; each source's
+   measures sit together below; wide tables span the full width. Tiles pack
+   densely so a short tile never leaves a hole.
+   ========================================================================== */
+.dgrid{
+  display:grid; grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:14px; grid-auto-flow:row; align-items:stretch;   /* order kept by packRows(), not dense */
+}
+.dgrid .panel{min-width:0; margin:0}
+.s-12{grid-column:span 12} .s-8{grid-column:span 8}
+.s-6{grid-column:span 6}   .s-4{grid-column:span 4}
+.r-2{grid-row:span 2}
+
+/* ---- source markers: colour means "this number came from here", nothing else */
+.src{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-micro);font-weight:700;
+     padding:3px 9px 3px 8px;border-radius:999px;white-space:nowrap}
+.src::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.src-meta{color:#1668d6;background:#e8f1fe}
+.src-ga4 {color:#b35c00;background:#fff1e0}
+.src-gsc {color:#188038;background:#e6f4ea}
+.src-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.src-dot.src-meta{background:#1668d6} .src-dot.src-ga4{background:#e37400}
+
+/* ---- headline figures ------------------------------------------------------- */
+.panel.stat{display:flex;flex-direction:column;justify-content:center;padding:18px 20px}
+.stat-l{font-size:var(--t-micro);font-weight:700;color:var(--muted);letter-spacing:.02em}
+.stat-v{font-size:var(--t-display);font-weight:800;line-height:1.1;margin-top:6px;
+        font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--text)}
+.stat-s{font-size:var(--t-meta);color:var(--muted);margin-top:6px}
+
+/* ---- one source's measures -------------------------------------------------- */
+.panel.source{padding:16px 18px}
+.mlist{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.m{display:flex;flex-direction:column;min-width:0}
+.m-l{font-size:var(--t-micro);color:var(--muted)}
+.m-v{font-size:var(--t-lead);font-weight:700;font-variant-numeric:tabular-nums;
+     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.warn-t{color:#8a5a00}
+
+/* ---- Google vs Meta ---------------------------------------------------------- */
+.panel.compare{padding:18px 20px;border-top:3px solid var(--accent)}
+.cmp-head,.cmp-row{display:grid;grid-template-columns:minmax(120px,1.05fr) 1fr 1fr 118px;
+                   gap:6px 14px;align-items:center}
+.cmp-head{margin:14px 0 4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.cmp-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.cmp-row:last-of-type{border-bottom:0}
+.cmp-m{font-size:var(--t-body);font-weight:700;color:#2a3450}
+.cmp-side{display:grid;grid-template-columns:8px 1fr;column-gap:7px;align-items:center;min-width:0}
+.cmp-side .src-dot{grid-row:span 2}
+.cmp-l{font-size:var(--t-micro);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-side b{font-size:var(--t-lead);font-variant-numeric:tabular-nums;font-weight:800}
+.cmp-v{justify-self:end}
+.cmp-note{grid-column:1 / -1;font-size:var(--t-meta);color:#4b556b;line-height:1.5;max-width:78ch}
+.cmp-foot{margin-top:10px}
+
+.verdict{display:inline-block;font-size:var(--t-micro);font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.v-bad  {color:#9b1c2e;background:#fdecee}
+.v-warn {color:#8a5a00;background:#fff4dc}
+.v-ok   {color:#136c43;background:#e3f6ec}
+.v-muted{color:var(--muted);background:#f1f3f8}
+
+/* ---- narrower screens: fewer columns, same order ----------------------------- */
+@media(max-width:1100px){
+  .s-8{grid-column:span 12} .s-4{grid-column:span 6} .s-6{grid-column:span 6}
+  .r-2{grid-row:auto}
+}
+@media(max-width:720px){
+  .s-12,.s-8,.s-6,.s-4{grid-column:span 12}
+  .cmp-head{display:none}
+  .cmp-row{grid-template-columns:1fr 1fr;row-gap:10px}
+  .cmp-m{grid-column:1 / -1}
+  .cmp-v{grid-column:1 / -1;justify-self:start}
+}
+
+/* Google Ads, and quarter-width source tiles when four sources are connected. */
+.src-gads{color:#6a35c2;background:#f1ebfd}
+.s-3{grid-column:span 3}
+@media(max-width:1100px){ .s-3{grid-column:span 6} }
+@media(max-width:720px){ .s-3{grid-column:span 12} }
+
+
+/* ============================================================================
+   WHAT THE NUMBERS SAY — the ranked plan, first tile of the bento.
+   Numbered because it is a ranking. Each row reads left to right as the page
+   should be read: how much, what, why, what to do.
+   ========================================================================== */
+.panel.plan{padding:18px 20px 8px}
+.plan-list{list-style:none;margin:12px 0 0;padding:0}
+.plan-item{display:grid;grid-template-columns:28px 150px minmax(0,1.35fr) minmax(0,1fr);
+           gap:14px 18px;align-items:start;padding:14px 0 14px 12px;border-top:1px solid var(--line);
+           border-left:3px solid transparent;margin-left:-12px}
+.plan-item.sev-high{border-left-color:var(--bad)}
+.plan-item.sev-opportunity{border-left-color:var(--ok)}
+.plan-item.sev-info{border-left-color:#c4cdea}
+.pi-rank{width:24px;height:24px;border-radius:7px;background:#f1f3f8;color:#42506e;
+         font-weight:800;font-size:var(--t-meta);display:flex;align-items:center;justify-content:center;
+         font-variant-numeric:tabular-nums}
+.sev-high .pi-rank{background:#fdecee;color:#9b1c2e}
+.sev-opportunity .pi-rank{background:#e3f6ec;color:#136c43}
+.pi-fig b{display:block;font-size:22px;font-weight:800;line-height:1.1;letter-spacing:-.01em;
+          font-variant-numeric:tabular-nums;color:var(--text)}
+.pi-fig span{display:block;font-size:var(--t-micro);color:var(--muted);margin-top:4px}
+.pi-h{font-size:var(--t-body);font-weight:700;color:#1f2a44;line-height:1.4}
+.pi-e{font-size:var(--t-meta);color:#4b556b;line-height:1.55;margin-top:4px}
+.pi-fix{font-size:var(--t-meta);color:#2a3450;line-height:1.55;background:#f7f9fc;border-radius:10px;padding:10px 12px}
+.pi-do{display:block;font-size:var(--t-micro);font-weight:800;color:var(--accent-ink);margin-bottom:3px}
+.pi-imp{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:var(--t-micro);color:#4b556b}
+.pi-imp b{font-weight:800;margin-right:4px}
+.pi-imp.is-est b{color:#8a5a00} .pi-imp.is-meas b{color:#136c43}
+
+@media(max-width:1100px){
+  .plan-item{grid-template-columns:28px 130px minmax(0,1fr)}
+  .pi-fix{grid-column:2 / -1}
+}
+@media(max-width:720px){
+  .plan-item{grid-template-columns:28px minmax(0,1fr)}
+  .pi-fig,.pi-body,.pi-fix{grid-column:2 / -1}
+}
