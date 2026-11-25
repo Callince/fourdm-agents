@@ -1,4 +1,4 @@
-import { MousePointerClick, LayoutDashboard, Users, Target, Megaphone, Sparkles, Settings, Route, Trophy, CalendarHeart, MessageSquareHeart, PlugZap, FlaskConical } from "lucide-react";
+import { MousePointerClick, LayoutDashboard, Users, Target, Megaphone, Sparkles, Settings, Route, Trophy, CalendarHeart, MessageSquareHeart, PlugZap, FlaskConical, ShieldCheck } from "lucide-react";
 
 export const NAV = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard, accent: "var(--m-overview)" },
@@ -12,6 +12,7 @@ export const NAV = [
   { href: "/sentiment", label: "Sentiment → Demand", icon: MessageSquareHeart, accent: "var(--m-audience)" },
   { href: "/research", label: "Deep Research", icon: Sparkles, accent: "var(--m-research)" },
   { href: "/benchmarks", label: "Benchmarks", icon: Trophy, accent: "var(--m-overview)" },
+  { href: "/compliance", label: "Privacy & compliance", icon: ShieldCheck, accent: "var(--m-settings)" },
   { href: "/connections", label: "Connections", icon: PlugZap, accent: "var(--m-settings)" },
   { href: "/settings", label: "Settings", icon: Settings, accent: "var(--m-settings)" },
 ] as const;

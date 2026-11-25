@@ -66,8 +66,28 @@ async function cached(namespace, parts, ttlMs, fn) {
   if (hit !== undefined) { count(namespace, true, row ? Date.now() - row.at : 0); return hit; }
   const value = await fn();
   count(namespace, false);
-  if (value !== undefined && value !== null) db.cacheSet(key, value);
+  // A failure ({ok:false}, e.g. a Windsor 502 or rate limit) is never cached: with the
+  // 365-day TTL on closed periods it would hide that data from every later audit.
+  if (value !== undefined && value !== null && value.ok !== false) db.cacheSet(key, value);
   return value;
 }
 
-module.exports = { request, cached, sleep, stats, statsReset, count };
+// SSRF guard for URLs a public visitor supplies: refuse loopback, private, link-local
+// (cloud metadata 169.254.169.254), CGNAT and IPv6 local/mapped addresses.
+// ponytail: checks at resolve time; a DNS-rebinding race remains, acceptable here.
+const dns = require('dns').promises, net = require('net');
+const PRIVATE_V4 = /^(0|10|127)\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.168\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./;
+const isPrivate = ip => net.isIPv4(ip) ? PRIVATE_V4.test(ip) : /^(::1?|::ffff:.*|f[cd]..:.*|fe[89ab].:.*)$/i.test(ip);
+async function assertPublic(url) {
+  const x = new URL(url);
+  if (!/^https?:$/.test(x.protocol)) throw new Error('Only http(s) addresses can be audited.');
+  const h = x.hostname.replace(/^\[|\]$/g, '');
+  const ips = net.isIP(h) ? [h] : (await dns.lookup(h, { all: true })).map(a => a.address);
+  if (!ips.length || ips.some(isPrivate)) throw new Error(`${h} is not a public address.`);
+}
+
+// Content-Disposition for any file name. Node throws on non-Latin-1 header text (a brand's "–" did),
+// so filename= gets a plain-ASCII copy and filename* (RFC 6266/5987) the real name, which browsers prefer.
+const attachment = name => `attachment; filename="${name.replace(/[^\x20-\x7e]|["\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
+
+module.exports = { request, cached, sleep, stats, statsReset, count, assertPublic, isPrivate, attachment };

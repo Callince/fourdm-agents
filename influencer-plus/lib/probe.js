@@ -9,8 +9,11 @@ const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const PY = process.env.IP_PYTHON || path.join(ROOT, '.venv', 'bin', 'python');
+const WIN = process.platform === 'win32';
+const PY = process.env.IP_PYTHON || path.join(ROOT, '.venv', ...(WIN ? ['Scripts', 'python.exe'] : ['bin', 'python']));
 const children = new Set();
+// The whole tree (Python + any Chrome Selenium started): a process group on Unix, taskkill /T on Windows.
+const killTree = pid => { try { if (WIN) execFileSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); else process.kill(-pid, 'SIGKILL'); } catch { /* gone */ } };
 
 function python() {
   if (!fs.existsSync(PY)) throw new Error(`Python venv missing at ${PY} — run ./service.sh setup`);
@@ -19,10 +22,10 @@ function python() {
 
 function run(script, args, { timeoutMs = 20 * 60e3, onLine = () => {}, cancel = null, env = {} } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(python(), ['-I', path.join(ROOT, 'probe', script), ...args], { cwd: ROOT, detached: true, env: { ...process.env, ...env, PYTHONUNBUFFERED: '1' } });
+    const child = spawn(python(), ['-I', path.join(ROOT, 'probe', script), ...args], { cwd: ROOT, detached: true, windowsHide: true, env: { ...process.env, ...env, PYTHONUNBUFFERED: '1' } });
     children.add(child);
     let out = '', err = '', buf = '';
-    const kill = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } };
+    const kill = () => killTree(child.pid);
     const timer = setTimeout(kill, timeoutMs);
     const poll = cancel ? setInterval(() => { if (cancel.cancelled) kill(); }, 1000) : null;
     child.stdout.on('data', d => {
@@ -59,7 +62,7 @@ async function extract(file) {
   return j;
 }
 
-function killAll() { for (const c of children) { try { process.kill(-c.pid, 'SIGKILL'); } catch { /* gone */ } } }
+function killAll() { for (const c of children) killTree(c.pid); }
 function health() {
   try {
     const v = execFileSync(python(), ['-c', 'import platform,selenium,scrapy,docx,pptx,openpyxl,matplotlib,pypdf;print(platform.machine(),selenium.__version__,scrapy.__version__)'], { timeout: 20000 }).toString().trim().split(' ');

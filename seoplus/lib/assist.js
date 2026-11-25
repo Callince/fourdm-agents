@@ -8,6 +8,7 @@
 // All suggestions are just that: the user picks.
 const C = require('./connectors');
 const K = require('./keywords');
+const { assertPublic } = require('./http');
 
 const NOT_A_COMPETITOR = /facebook|instagram|linkedin|twitter|x\.com|youtube|wikipedia|justdial|indiamart|crunchbase|glassdoor|ambitionbox|zaubacorp|tofler|amazon\.|flipkart|myntra|clutch|goodfirms|sortlist|quora|reddit|medium\.com|pinterest|naukri|indeed|zoominfo|tracxn|owler|g2\.com|designrush|bloomberg|economictimes|yourstory|ndtv|timesofindia|hindustantimes|livemint|moneycontrol|business-standard|forbes|thehindu|indiatoday|news18|google\.|bing\.|bikedekho|bikewale|carwale|cardekho|zigwheels|91mobiles|smartprix|autocarindia|carandbike|team-bhp|gaadiwaadi|rushlane|droom|olx|quikr|sulekha|tripadvisor|yelp|trustpilot|mouthshut|nykaa|meesho|snapdeal|tatacliq|jiomart|bigbasket|swiggy|zomato|makemytrip|practo|1mg|blogspot|wordpress\.com|wix\.com|github|stackoverflow/i;
 
@@ -16,15 +17,28 @@ const meta = (html, re) => { const m = html.match(re); return m ? esc(m[1]).repl
 
 async function inspect(url) {
   const full = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-  let r;
+  // Redirects are followed by hand so a public deployment (SP_PUBLIC) can refuse every
+  // hop that points at the droplet itself, its private network or cloud metadata.
+  let r, final = full;
+  const signal = AbortSignal.timeout(20000);
   try {
-    r = await fetch(full, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', Accept: 'text/html' } });
+    for (let hop = 0; ; hop++) {
+      if (process.env.SP_PUBLIC) await assertPublic(final);
+      r = await fetch(final, { redirect: 'manual', signal, headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36', Accept: 'text/html' } });
+      const loc = r.status >= 300 && r.status < 400 && r.headers.get('location');
+      if (!loc || hop >= 10) break;
+      if (r.body) await r.body.cancel();
+      final = new URL(loc, final).href;
+    }
   } catch (e) { return { ok: false, error: `Could not reach ${C.hostOf(full)} (${(e.cause && e.cause.code) || e.message})` }; }
-  let html = (await r.text()).slice(0, 400000);
+  // Read at most ~400 KB: r.text() buffered the whole body first (a huge page could exhaust memory).
+  let html = '';
+  const dec = new TextDecoder();
+  try { for await (const c of r.body || []) { html += dec.decode(c, { stream: true }); if (html.length >= 400000) break; } } catch { /* partial page is fine */ }
+  html = html.slice(0, 400000);
   // A firewall challenge is not the site: never take its title, name or icon.
   const challenge = /attention required|just a moment|verify you are human|access denied|cf-chl|captcha/i.test(html.slice(0, 5000));
   if (challenge) html = '';
-  const final = r.url || full;
   const title = meta(html, /<title[^>]*>([^<]{1,200})<\/title>/i);
   const site = meta(html, /<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)/i) || meta(html, /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:site_name/i);
   const desc = meta(html, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)/i) || meta(html, /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)/i);

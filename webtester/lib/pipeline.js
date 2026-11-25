@@ -290,7 +290,11 @@ async function run(auditId) {
       L(`Devices: ${urls.length} pages × 10 devices (desktop, MacBook, iPad Pro/Air/landscape, Galaxy Tab, iPhone 15 Pro/SE, Pixel 8, Galaxy S24)…`);
       const rc = capacity.browsers(4);
       try {
-        const r = await probe.responsive({ pages: urls, dir, out: path.join(dir, 'responsive-brand.json'), workers: fast ? Math.max(2, rc.n - 1) : 2, fullPages: 2, deadline: fast ? 420 : 900, fast, careful: siteFreezes() },
+        // Clamp to capacity. The old floor of 2 ignored rc.n, so on a host that
+        // fits one browser the device pass opened two and went to swap — then
+        // reported its own paging as the site's slowness. Clamping changes
+        // nothing on a machine with room; it only stops over-committing a small one.
+        const r = await probe.responsive({ pages: urls, dir, out: path.join(dir, 'responsive-brand.json'), workers: Math.min(rc.n, fast ? Math.max(2, rc.n - 1) : 2), fullPages: 2, deadline: fast ? 420 : 900, fast, careful: siteFreezes() },
           ev => { if (ev.event === 'done') L(`Devices: ${ev.cells} page×device checks in ${ev.seconds}s`); });
         site.responsive = r;
         if (!site.brand.mobile.length) site.brand.mobile = r.full || [];

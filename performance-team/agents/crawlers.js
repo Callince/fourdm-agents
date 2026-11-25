@@ -35,6 +35,14 @@ const BUDGET = {
 };
 
 const clip = (s, n) => { const t = String(s || '').replace(/\n{3,}/g, '\n\n').trim(); return t.length > n ? t.slice(0, n) + ' …[truncated]' : t; };
+// Platform names from a free-text scope box. 'none' means the channel is out of
+// scope, so it yields no names — otherwise we'd have paid Apify to search the web
+// for a marketplace literally called "No Need any Quick Commerce plan".
+const scopeNames = v => {
+  const s = String(v || '').trim();
+  if (!s || s.toLowerCase() === 'none') return [];
+  return s.split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+};
 const hostOf = u => { try { return new URL(/^https?:\/\//i.test(u) ? u : `https://${u}`).hostname; } catch { return ''; } };
 const normUrl = u => { if (!u) return ''; return /^https?:\/\//i.test(u) ? u : `https://${u}`; };
 
@@ -165,8 +173,8 @@ function planFor(agentKey, p) {
     case 'marketplace': {
       // The brief names the marketplaces in the Planning Requirement; fall back
       // to the majors when it doesn't.
-      const named = (p.planning && p.planning.marketplace || '').trim();
-      const mps = (named ? named.split(/[,\n]+/).map(s => s.trim()).filter(Boolean) : ['Amazon', 'Flipkart']).slice(0, 3);
+      const named = scopeNames(p.planning && p.planning.marketplace);
+      const mps = (named.length ? named : ['Amazon', 'Flipkart']).slice(0, 3);
       return {
         searches: [
           `${brand} ${cat} ${mps[0] || 'Amazon'} listing reviews rating`,
@@ -178,8 +186,8 @@ function planFor(agentKey, p) {
       };
     }
     case 'quickcom': {
-      const named = (p.planning && p.planning.quickcom || '').trim();
-      const qs = (named ? named.split(/[,\n]+/).map(s => s.trim()).filter(Boolean) : ['Blinkit', 'Zepto', 'Instamart']).slice(0, 3);
+      const named = scopeNames(p.planning && p.planning.quickcom);
+      const qs = (named.length ? named : ['Blinkit', 'Zepto', 'Instamart']).slice(0, 3);
       return {
         searches: [
           `${brand} ${cat} ${qs.join(' ')} availability listing`,
@@ -304,4 +312,4 @@ async function crawlForAgent(agentKey, p, progress = () => {}) {
   return result;
 }
 
-module.exports = { crawlForAgent, crawlSite, searchWeb, serp, enabled, BUDGET, planFor };
+module.exports = { crawlForAgent, crawlSite, searchWeb, serp, enabled, BUDGET, planFor, scopeNames };

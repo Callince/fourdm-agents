@@ -13,7 +13,8 @@
    ========================================================================== */
 :root {
   /* Apple system colours (light) */
-  --c-blue: #007AFF; --c-indigo: #5856D6; --c-purple: #AF52DE; --c-pink: #FF2D55; --c-red: #FF3B30;
+  /* --c-blue: #0066CC (Apple's light-mode link blue) — #007AFF was 4.0:1 on white, under WCAG AA for text */
+  --c-blue: #0066CC; --c-indigo: #5856D6; --c-purple: #AF52DE; --c-pink: #FF2D55; --c-red: #FF3B30;
   --c-orange: #FF9500; --c-yellow: #FFCC00; --c-green: #34C759; --c-mint: #00C7BE; --c-teal: #30B0C7;
   --c-cyan: #32ADE6; --c-brown: #A2845E; --c-gray: #8E8E93;
 
@@ -21,11 +22,11 @@
   --fill: rgba(120,120,128,.12); --fill-2: rgba(120,120,128,.08);
   --ink: #1D1D1F; --ink-2: #424245; --muted: #6E6E73; --line: rgba(0,0,0,.08); --line-2: rgba(0,0,0,.05);
   --brand: #5856D6; --brand-2: #007AFF; --brand-soft: rgba(88,86,214,.10); --accent: #FF9500;
-  --grad: linear-gradient(135deg, #007AFF 0%, #5856D6 55%, #AF52DE 100%);
+  --grad: linear-gradient(135deg, #0066CC 0%, #5856D6 55%, #AF52DE 100%);
   --grad-warm: linear-gradient(135deg, #FF2D55 0%, #FF9500 100%);
   --grad-fresh: linear-gradient(135deg, #34C759 0%, #00C7BE 100%);
   --grad-sky: linear-gradient(135deg, #32ADE6 0%, #007AFF 100%);
-  --good: #248A3D; --good-soft: rgba(52,199,89,.14); --bad: #D70015; --bad-soft: rgba(255,59,48,.12);
+  --good: #1A7F37; --good-soft: rgba(52,199,89,.14); --bad: #D70015; --bad-soft: rgba(255,59,48,.12);
   --warn: #C93400; --warn-soft: rgba(255,149,0,.14);
   --crit: #FF3B30; --high: #FF9500; --med: #FFCC00; --low: #8E8E93;
   --code: #1C1C1E; --code-ink: #F2F2F7;
@@ -70,7 +71,10 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 a { color: var(--c-blue); text-decoration: none; } a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .btn:hover, .nav a:hover, .subnav a:hover, .mobilebar a:hover, .brand-card a:hover, .ver:hover { text-decoration: none; }
 ::selection { background: rgba(0,122,255,.22); }
-:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-sm); }
+/* An outline, not a box-shadow: .btn.primary, .card, .sc and others set their own box-shadow and
+   silently erased the ring, and .finding's overflow:hidden clipped it. */
+:focus-visible { outline: 3px solid #0066CC; outline-offset: 2px; }
+.finding > summary:focus-visible, .seg button:focus-visible, .subnav a:focus-visible { outline-offset: -3px; }
 .hidden { display: none !important; }
 .muted { color: var(--muted); } .small { font-size: 13px; } .tiny { font-size: 12px; }
 h1, h2, h3, h4 { margin: 0; font-family: var(--display); color: var(--ink); }
@@ -327,8 +331,9 @@ tr.click { cursor: pointer; } tr.sel td { background: rgba(0,122,255,.09) !impor
 .kpi span { font-size: 13px; opacity: .92; font-weight: 600; }
 .kpi b { display: block; font: 700 30px/1.1 var(--display); letter-spacing: -.028em; margin: 6px 0 3px; font-variant-numeric: tabular-nums; }
 .kpi small { font-size: 12.5px; opacity: .88; display: block; }
-.kpi.k1 { background: linear-gradient(140deg, #007AFF, #5856D6); } .kpi.k2 { background: linear-gradient(140deg, #34C759, #00A3A0); }
-.kpi.k3 { background: linear-gradient(140deg, #FF9500, #FF2D55); } .kpi.k4 { background: linear-gradient(140deg, #5856D6, #AF52DE); }
+/* Same hues, deep enough that the white text clears 4.5:1 at every stop (green/orange were ~2.2:1). */
+.kpi.k1 { background: linear-gradient(140deg, #0066CC, #5856D6); } .kpi.k2 { background: linear-gradient(140deg, #1A7F37, #00796B); }
+.kpi.k3 { background: linear-gradient(140deg, #C2410C, #D70015); } .kpi.k4 { background: linear-gradient(140deg, #5856D6, #8E44C9); }
 /* audit score tiles: one Apple colour per area */
 .scorecards { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
 .sc { --acc: var(--c-blue); position: relative; background: var(--surface); border: 1px solid var(--line-2); border-radius: 18px; padding: 16px 10px 13px; text-align: center; cursor: pointer; box-shadow: var(--sh); overflow: hidden;
@@ -498,3 +503,13 @@ svg .arc { animation: draw 1.1s var(--ease) both; }
   .finding > summary > :nth-child(2) { flex: 1 1 100%; order: -1; }
   .finding > summary > :last-child { margin-left: auto; min-width: 140px; }
 }
+
+/* Phone width (375 px): the 5-step wizard stepper and the date rows overflowed sideways; only the
+   current step keeps its text label (the others show their icon). The toast sat on the tab bar. */
+@media (max-width: 640px) {
+  .stepper .st { min-width: 0; } .stepper .st.on { flex: 2.2; }
+  .stepper .lb { font-size: 0; gap: 0; } .stepper .st.on .lb { font-size: 12px; gap: 5px; }
+}
+.row > .input[type="date"] { flex: 1 1 140px; width: auto; min-width: 0; }
+@media (max-width: 960px) { #toast { bottom: calc(72px + env(safe-area-inset-bottom)); } }
+

@@ -14,6 +14,7 @@ const K = require('./lib/keywords');
 const intel = require('./lib/intel');
 const assist = require('./lib/assist');
 const validate = require('./lib/validate');
+const { attachment } = require('./lib/http');
 
 const PORT = Number.isFinite(Number(process.env.PORT)) && process.env.PORT !== undefined ? Number(process.env.PORT) : 4995;
 const HOST = process.env.SP_HOST || '127.0.0.1';
@@ -32,19 +33,26 @@ function send(res, code, body, headers = {}) {
   res.writeHead(code, { 'Content-Type': isBuf ? 'application/octet-stream' : (typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json'), 'Cache-Control': 'no-store', ...headers });
   res.end(data);
 }
+// A caller's mistake (400) vs. our failure (500): the top-level catch reads .status.
+const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
+// setEncoding keeps multi-byte characters (₹, é, Devanagari) whole across chunk
+// boundaries; every exit settles the promise (a destroyed request used to hang it).
 const readBody = req => new Promise((resolve, reject) => {
   let b = '';
-  req.on('data', d => { b += d; if (b.length > 5e6) req.destroy(); });
-  req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch (e) { reject(new Error('invalid JSON body')); } });
+  req.setEncoding('utf8');
+  // Over the limit: stop collecting and drain the rest (destroying the socket here would also drop the 413).
+  req.on('data', function onData(d) { b += d; if (b.length > 5e6) { b = ''; reject(bad('request body too large', 413)); req.off('data', onData); req.resume(); } });
+  req.on('end', () => { try { resolve(b ? JSON.parse(b) : {}); } catch (e) { reject(bad('invalid JSON body')); } });
   req.on('error', reject);
+  req.on('close', () => reject(new Error('request aborted')));  // no-op once settled
 });
 
 function validDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !isNaN(new Date(s)); }
 function briefFrom(b) {
   const url = String(b.url || '').trim();
-  if (!b.brand || !url) throw new Error('Brand name and brand URL are required.');
+  if (!b.brand || !url) throw bad('Brand name and brand URL are required.');
   const full = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-  try { new URL(full); } catch { throw new Error('Brand URL is not a valid URL.'); }
+  try { new URL(full); } catch { throw bad('Brand URL is not a valid URL.'); }
   const competitors = (b.competitors || []).map(c => typeof c === 'string' ? { name: c.trim() } : { name: String(c.name || '').trim(), domain: String(c.domain || '').trim() })
     .filter(c => c.name || c.domain).slice(0, 8);
   const seeds = K.seedsFrom(b.narrative || '', b.category || '');
@@ -56,17 +64,17 @@ function periodFrom(b) {
   if (b.mode === 'compare') {
     const a = b.a || {}, z = b.b || {};
     for (const [n, p] of [['A', a], ['B', z]]) {
-      if (!validDate(p.from) || !validDate(p.to)) throw new Error(`Range ${n}: both dates are required (YYYY-MM-DD).`);
-      if (p.from > p.to) throw new Error(`Range ${n}: start date is after end date.`);
+      if (!validDate(p.from) || !validDate(p.to)) throw bad(`Range ${n}: both dates are required (YYYY-MM-DD).`);
+      if (p.from > p.to) throw bad(`Range ${n}: start date is after end date.`);
     }
     return { mode: 'compare', period: { a: { from: a.from, to: a.to }, b: { from: z.from, to: z.to } } };
   }
   const todayLocal = require('./lib/rank').today();
   const date = b.date || todayLocal;
-  if (!validDate(date)) throw new Error('Run date must be YYYY-MM-DD.');
-  if (date > todayLocal) throw new Error('The run date cannot be in the future.');
+  if (!validDate(date)) throw bad('Run date must be YYYY-MM-DD.');
+  if (date > todayLocal) throw bad('The run date cannot be in the future.');
   const months = Number(b.months) || 1;
-  if (![1, 3, 6, 9, 12].includes(months)) throw new Error('The study period must be 1, 3, 6, 9 or 12 months.');
+  if (![1, 3, 6, 9, 12].includes(months)) throw bad('The study period must be 1, 3, 6, 9 or 12 months.');
   return { mode: 'single', period: { date, months } };
 }
 
@@ -282,8 +290,8 @@ async function api(req, res, u) {
     const row = db.db.prepare('SELECT * FROM exports WHERE id = ?').get(Number(mm[1]));
     if (!row || !fs.existsSync(row.file) || !(path.resolve(row.file).startsWith(path.resolve(report.reportsRoot())) || path.resolve(row.file).startsWith(path.resolve(report.EXPORTS)))) return send(res, 404, { error: 'file not found' });
     const types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pdf: 'application/pdf' };
-    res.writeHead(200, { 'Content-Type': types[row.file.split('.').pop()] || 'application/octet-stream', 'Content-Disposition': `attachment; filename="${path.basename(row.file)}"` });
-    return fs.createReadStream(row.file).pipe(res);
+    res.writeHead(200, { 'Content-Type': types[row.file.split('.').pop()] || 'application/octet-stream', 'Content-Disposition': attachment(path.basename(row.file)) });
+    return fs.createReadStream(row.file).on('error', () => res.destroy()).pipe(res);
   }
   // Open the run's report folder in Finder (local app only).
   if ((mm = m(/^\/api\/runs\/(\d+)\/reveal$/)) && req.method === 'POST') {
@@ -295,10 +303,11 @@ async function api(req, res, u) {
   }
   if ((mm = m(/^\/api\/exports\/(\d+)\/(.+)$/))) {
     const f = path.join(report.EXPORTS, mm[1], path.basename(decodeURIComponent(mm[2])));
-    if (!fs.existsSync(f)) return send(res, 404, { error: 'file not found' });
+    // isFile(): "..%2f" decodes to "../", whose basename ".." is the exports DIRECTORY (streaming it crashed the process).
+    if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, 404, { error: 'file not found' });
     const types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pdf: 'application/pdf' };
-    res.writeHead(200, { 'Content-Type': types[f.split('.').pop()] || 'application/octet-stream', 'Content-Disposition': `attachment; filename="${path.basename(f)}"` });
-    return fs.createReadStream(f).pipe(res);
+    res.writeHead(200, { 'Content-Type': types[f.split('.').pop()] || 'application/octet-stream', 'Content-Disposition': attachment(path.basename(f)) });
+    return fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
   }
   if (p === '/api/history/keyword') return send(res, 200, db.rankingHistory(String(u.searchParams.get('k') || '').toLowerCase(), String(u.searchParams.get('domain') || '')));
 
@@ -333,7 +342,7 @@ async function api(req, res, u) {
     const b = await readBody(req);
     const root = path.resolve(report.reportsRoot());
     const dir = path.resolve(b.folder || root);
-    if (!dir.startsWith(root)) return send(res, 400, { error: 'outside the reports folder' });
+    if (dir !== root && !dir.startsWith(root + path.sep)) return send(res, 400, { error: 'outside the reports folder' });
     fs.mkdirSync(dir, { recursive: true });
     require('child_process').execFile('open', [dir]);
     return send(res, 200, { ok: true, folder: dir });
@@ -430,8 +439,10 @@ async function api(req, res, u) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
+    // Fixed base, inside the try: a malformed Host header (e.g. "x:99999") used to throw
+    // here as an unhandled rejection and exit the process. Only pathname/searchParams are read.
+    const u = new URL(req.url, 'http://localhost');
     if (u.pathname.startsWith('/api/')) return await api(req, res, u);
     if (u.pathname === '/oauth/google/callback') {
       let to = '/#/settings?google=ok';
@@ -442,9 +453,11 @@ const server = http.createServer(async (req, res) => {
     let f = path.normalize(path.join(PUB, u.pathname === '/' ? 'index.html' : u.pathname));
     if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUB, 'index.html');
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    fs.createReadStream(f).pipe(res);
+    fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
   } catch (e) {
-    if (!res.headersSent) send(res, 400, { error: e.message });
+    const code = e.status || (e instanceof URIError ? 400 : 500);
+    if (code >= 500) console.error(req.method, req.url, e);
+    if (!res.headersSent) send(res, code, { error: e.message });
     else res.end();
   }
 });
@@ -457,6 +470,14 @@ function start() {
   server.listen(PORT, HOST, () => console.log(`SEO++ on http://${HOST}:${server.address().port}`));
   models.refresh().catch(() => {});
   intel.schedule();
+  // Safety net: one stray rejection must not take down every running audit.
+  process.on('unhandledRejection', e => console.error('unhandledRejection:', e));
+  // api_cache only ever grew: drop rows cached() already treats as expired (30-day TTLs,
+  // 365 days for the closed-period first-party sources).
+  const purgeCache = () => { try { const now = Date.now();
+    db.db.prepare(`DELETE FROM api_cache WHERE at < ? AND (at < ? OR NOT (key GLOB 'windsor:*' OR key GLOB 'gsc-api:*' OR key GLOB 'gsc-bq:*' OR key GLOB 'gbp-perf:*'))`).run(now - 31 * 864e5, now - 366 * 864e5);
+  } catch (e) { console.error('cache purge:', e.message); } };
+  purgeCache(); setInterval(purgeCache, 864e5).unref();
   const shut = () => { probe.killAll(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); };
   process.on('SIGTERM', shut); process.on('SIGINT', shut);
 }

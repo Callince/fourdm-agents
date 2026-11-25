@@ -2,6 +2,15 @@
 // Node 22.5+ (uses DatabaseSync). Stores Agent 1 form input as reusable "briefs",
 // keeps a per-brand history for auto-fill, and records every agent run so pipeline
 // output is retrievable and updatable across sessions.
+// node:sqlite (DatabaseSync) landed in Node 22.5.0. package.json's "engines" is
+// only advisory — this app has no dependencies, so `npm install` never runs to
+// enforce it. Fail here with the actual requirement instead of a bare
+// "Cannot find module 'node:sqlite'" from the require below.
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 22 || (major === 22 && minor < 5)) {
+  console.error(`Power Social needs Node 22.5+ (found ${process.versions.node}) — it uses the built-in node:sqlite module.`);
+  process.exit(1);
+}
 const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 
@@ -48,7 +57,7 @@ db.exec(`
     agent       TEXT NOT NULL,                          -- agent key: brand_research|objective|...
     model       TEXT DEFAULT '',                        -- resolved model id used for the run
     status      TEXT DEFAULT 'pending',                 -- pending|running|done|error
-    mode        TEXT DEFAULT '',                        -- live|demo
+    mode        TEXT DEFAULT '',                        -- live|cached
     summary     TEXT DEFAULT '',
     data        TEXT DEFAULT '{}',                      -- JSON output
     error       TEXT,

@@ -561,6 +561,8 @@ def render_xlsx(M, out):
         for j, cname in enumerate(sh['columns'], 1):
             longest = max([len(str(cname))] + [len(str(r_[j - 1])) for r_ in sh['rows'][:300] if j - 1 < len(r_)])
             w.column_dimensions[get_column_letter(j)].width = min(60, max(9, longest * 0.9))
+        if n < 2:
+            continue  # an empty sheet would give a backwards range like L2:L1, which openpyxl rejects
         if sh.get('severityCol') is not None:
             L = get_column_letter(sh['severityCol'] + 1)
             for sev, colr in T.sev.items():

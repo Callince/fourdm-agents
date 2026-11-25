@@ -33,7 +33,8 @@ const { cached } = require('./http');
 
 const DAY = 864e5;
 const PORT = process.env.PORT || 4995;
-const REDIRECT = () => `${db.getSetting('public_base_url') || `http://localhost:${PORT}`}/oauth/google/callback`;
+// SP_BASE_URL / APP_PUBLIC_URL (set by the dashboard gateway): a public deployment gets Google back to itself, not to localhost.
+const REDIRECT = () => `${db.getSetting('public_base_url') || process.env.SP_BASE_URL || process.env.APP_PUBLIC_URL || `http://localhost:${PORT}`}/oauth/google/callback`;
 const SCOPES = {
   base: ['openid', 'email', 'https://www.googleapis.com/auth/webmasters.readonly', 'https://www.googleapis.com/auth/bigquery.readonly'],
   gbp: ['https://www.googleapis.com/auth/business.manage'],
