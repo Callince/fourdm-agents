@@ -39,6 +39,22 @@ certificate for the dashboard and each real app subdomain (it asks the dashboard
 The droplet has 2 vCPU / 4 GB RAM plus 4 GB swap. If apps feel slow under load, resize it to 8 GB in the
 DigitalOcean panel (no reinstall needed). Turn on droplet backups: the apps' databases live in `<app>/data/`.
 
+## Updating the server from GitHub
+
+The server's `/home/fourdm/AIAgents` is a checkout of the private repo `Callince/fourdm-agents` (branch `main`),
+pulled with a **read-only deploy key** (`/home/fourdm/.ssh/fourdm-agents-deploy`; GitHub → repo → Settings →
+Deploy keys). To ship a change:
+
+1. On the PC: `cd C:\AIAgents; git add -A; git commit -m "what changed"; git push`
+2. On the server: `ssh root@139.59.30.1 /home/fourdm/AIAgents/dashboard/deploy/update.sh`
+
+`update.sh` pulls, then reinstalls packages / rebuilds / restarts **only the apps whose files changed** (and the
+dashboard only if its code changed — that leaves the apps running). If it says the systemd unit or Caddyfile
+changed, it prints the one-line command to install them.
+
+Never edit code directly on the server: `git pull` refuses to overwrite local changes. Data, `.env` files and
+installed packages are outside git, so updates never touch them.
+
 ## Day to day (ssh root@139.59.30.1)
 
 - **Status / logs:** `systemctl status fourdm-dashboard`, `journalctl -u fourdm-dashboard -f`; each app's log via the

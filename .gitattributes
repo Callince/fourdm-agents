@@ -1,0 +1,4 @@
+# Shell scripts and systemd/Caddy config run on Linux: always LF, even when edited on Windows.
+*.sh text eol=lf
+*.service text eol=lf
+Caddyfile text eol=lf
