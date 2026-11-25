@@ -71,7 +71,8 @@ if (!MAC) for (const a of APPS) a.log = path.join(a.dir, 'data', 'service.log');
 // Credentials: ../.env (shared) then <app>/.env (that app's own keys win). Re-read on every start, so
 // editing a .env and pressing Stop + Start on the card is enough — no dashboard restart needed.
 function winCmd(a) {
-  const port = String(a.port), env = { ...process.env, ...readEnv(path.join(ROOT, '.env')), ...readEnv(path.join(a.dir, '.env')), PORT: port };
+  const port = String(a.port), env = { ...process.env, ...readEnv(path.join(ROOT, '.env')), ...readEnv(path.join(a.dir, '.env')), PORT: port,
+    ...(gateway ? { APP_PUBLIC_URL: appUrl(a) } : {}) }; // deployed: the app's own https address (apps that check their Host header need it)
   if (fs.existsSync(path.join(a.dir, '.next'))) // Next.js: next start, localhost only (no login any more); cookie flags as in the Mac plists so the auto sign-in session works over http
     return [process.execPath, [path.join(a.dir, 'node_modules/next/dist/bin/next'), 'start', '-p', port, '-H', '127.0.0.1'],
       { ...env, NODE_ENV: 'production', AUDIENCE_INSECURE_COOKIES: '1', PCM_INSECURE_COOKIES: '1', SCM_INSECURE_COOKIES: '1', SB_INSECURE_COOKIES: '1' }];

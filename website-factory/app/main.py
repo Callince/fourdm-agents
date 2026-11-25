@@ -18,7 +18,13 @@ from . import browser, catalogue, config, engine, brandkit, images, legal, llm, 
 from .adapters import ADAPTERS
 from .agents import think
 
-ALLOWED_HOSTS = {"localhost", "127.0.0.1"}
+import os
+from urllib.parse import urlsplit
+
+# The Apps Dashboard sets APP_PUBLIC_URL (e.g. https://website-factory.agent.fourdm.services) when it serves this
+# app through its sign-in gateway. That one address is accepted as well; every other host and origin stays refused.
+PUBLIC_URL = os.environ.get("APP_PUBLIC_URL", "").rstrip("/")
+ALLOWED_HOSTS = {"localhost", "127.0.0.1"} | ({urlsplit(PUBLIC_URL).hostname} if PUBLIC_URL else set())
 JOB_ID = re.compile(r"^[0-9a-f]{12}$")
 MAX_UPLOAD = 15_000_000
 busy: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)  # one change to a project at a time
@@ -81,7 +87,7 @@ async def guard(request: Request, call_next):
         return JSONResponse({"error": "unknown host"}, 421)
     if request.method not in ("GET", "HEAD"):
         origin = request.headers.get("origin")
-        if origin and not re.match(rf"^http://(localhost|127\.0\.0\.1):{config.PORT}$", origin):
+        if origin and origin != PUBLIC_URL and not re.match(rf"^http://(localhost|127\.0\.0\.1):{config.PORT}$", origin):
             return JSONResponse({"error": "cross-site request refused"}, 403)
         if request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
             return JSONResponse({"error": "cross-site request refused"}, 403)
