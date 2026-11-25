@@ -12,6 +12,8 @@ done
 for a in aesthetic seoplus seoaudit-plus influencer-plus webtester website-factory campaign-manager seo-campaign-manager strategy-builder; do
   log "venv    $a"; (cd "$a" && python3 -m venv .venv && .venv/bin/pip install -q --disable-pip-version-check -r requirements.txt) && log "ok      $a" || { log "FAILED  $a"; fail=1; }
 done
-log "playwright chromium for website-factory"
-website-factory/.venv/bin/python -m playwright install chromium && log "ok      playwright" || { log "FAILED  playwright"; fail=1; }
+# Website Factory's release gate opens every site in all three engines ("Cross-browser" check) — without
+# webkit + firefox every build stays a draft. As root afterwards: playwright install-deps chromium webkit firefox
+log "playwright chromium webkit firefox for website-factory"
+website-factory/.venv/bin/python -m playwright install chromium webkit firefox && log "ok      playwright" || { log "FAILED  playwright"; fail=1; }
 log "DONE (failures: $fail)"
