@@ -9,7 +9,7 @@ for a in audience-plus campaign-manager seo-campaign-manager strategy-builder we
   # lockfiles written on the Mac miss Linux-only optional packages → fall back to npm install (keeps locked versions)
   log "npm     $a"; (cd "$a" && { npm ci --no-audit --no-fund --loglevel=error 2>/dev/null || npm install --no-audit --no-fund --loglevel=error; }) && log "ok      $a" || { log "FAILED  $a"; fail=1; }
 done
-for a in aesthetic seoplus seoaudit-plus influencer-plus webtester website-factory; do
+for a in aesthetic seoplus seoaudit-plus influencer-plus webtester website-factory campaign-manager seo-campaign-manager strategy-builder; do
   log "venv    $a"; (cd "$a" && python3 -m venv .venv && .venv/bin/pip install -q --disable-pip-version-check -r requirements.txt) && log "ok      $a" || { log "FAILED  $a"; fail=1; }
 done
 log "playwright chromium for website-factory"

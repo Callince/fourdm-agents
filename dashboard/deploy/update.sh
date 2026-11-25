@@ -25,9 +25,13 @@ for a in $(echo "$changed" | cut -d/ -f1 | sort -u); do
   p=$(port "$a"); if [ -z "$p" ]; then echo "- $a: changed, but it isn't one of the dashboard's apps — nothing to restart"; continue; fi
   echo "- $a (port $p)"
   if echo "$changed" | grep -qE "^$a/package(-lock)?\.json$"; then echo "    npm install"; (cd "$a" && as npm install --no-audit --no-fund --loglevel=error); fi
-  if echo "$changed" | grep -qE "^$a/requirements\.txt$" && [ -x "$a/.venv/bin/pip" ]; then echo "    pip install"; as "$a/.venv/bin/pip" install -q -r "$a/requirements.txt"; fi
+  if echo "$changed" | grep -qE "^$a/requirements\.txt$"; then
+    [ -x "$a/.venv/bin/pip" ] || { echo "    python3 -m venv .venv"; as python3 -m venv "$a/.venv"; }
+    echo "    pip install"; as "$a/.venv/bin/pip" install -q --disable-pip-version-check -r "$a/requirements.txt"
+  fi
   fuser -k -n tcp "$p" >/dev/null 2>&1 || true          # stop it (no stop marker, so the dashboard starts it again)
-  if ls "$a"/next.config.* >/dev/null 2>&1; then
+  # Next.js apps need a rebuild only when something other than their Python side / docs / tests changed
+  if ls "$a"/next.config.* >/dev/null 2>&1 && echo "$changed" | grep "^$a/" | grep -qvE "^$a/(requirements\.txt|python/|tests?/|.*\.md$)"; then
     echo "    next build"; (cd "$a" && as env NODE_ENV=production node node_modules/next/dist/bin/next build > data/build-linux.log 2>&1) \
       || { echo "    BUILD FAILED — see $R/$a/data/build-linux.log (app stays down until fixed)"; exit 1; }
   fi

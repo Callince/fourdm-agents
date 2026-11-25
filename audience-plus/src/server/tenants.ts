@@ -1,6 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-import { sys, tx } from "./db";
+import { sys, tx, type Q } from "./db";
 import { defaultCategories, generateNotice, hashString } from "@/lib/taxonomy";
 
 export function slugify(s: string) {
@@ -30,6 +30,18 @@ export async function createTenant(agencyId: string, input: { name: string; doma
     }
   });
   return { id, slug };
+}
+
+/** Give a workspace the same default event config + first consent notice createTenant() gives a new one, if it has
+ *  none (older or imported workspaces). Without it the Settings page crashes reading `enabled_categories`. */
+export async function ensureEventConfig(q: Q, tenantId: string, tenantName: string) {
+  if (await q.one(`select 1 from tenant_event_config where tenant_id = $1`, [tenantId])) return;
+  const enabled = defaultCategories(false);
+  const notice = generateNotice(tenantName.trim(), enabled, []);
+  await q.q(`insert into tenant_event_config (tenant_id, enabled_categories, notice_version, notice_hash, banner) values ($1,$2,1,$3,$4) on conflict (tenant_id) do nothing`,
+    [tenantId, enabled, hashString(notice.text), JSON.stringify({ position: "bottom", accent: "#7c3aed" })]);
+  await q.q(`insert into consent_notices (tenant_id, version, categories, notice, notice_hash) select $1,1,$2,$3,$4
+             where not exists (select 1 from consent_notices where tenant_id = $1)`, [tenantId, enabled, JSON.stringify(notice), hashString(notice.text)]);
 }
 
 export function normalizeDomain(d: string) {
