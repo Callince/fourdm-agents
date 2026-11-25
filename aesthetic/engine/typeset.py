@@ -35,6 +35,16 @@ SYSTEM_FALLBACKS = {
     'serif-bold': ['/System/Library/Fonts/Supplemental/Georgia Bold.ttf'],
     'mono': ['/System/Library/Fonts/SFNSMono.ttf'],
 }
+# Proprietary system fonts (macOS / Windows) aren't on a Linux server. Their metric-compatible open twins have the
+# same advance widths — so measured line breaks and fits match — and come from Google Fonts like any other family.
+METRIC_TWINS = {'georgia': 'Gelasio', 'arial': 'Arimo', 'helvetica': 'Arimo', 'helvetica neue': 'Arimo', 'times': 'Tinos',
+                'times new roman': 'Tinos', 'courier': 'Cousine', 'courier new': 'Cousine', 'calibri': 'Carlito', 'cambria': 'Caladea'}
+GENERIC_TWINS = {'serif': 'Tinos', 'sans': 'Arimo', 'mono': 'Cousine'}
+# Last resort when offline on Linux (Ubuntu's fonts-liberation): Times/Arial/Courier metrics, not Georgia's.
+_LIB = '/usr/share/fonts/truetype/liberation'
+LINUX_FALLBACKS = {g: [f'{_LIB}{v}/{f}' for v in ('', '2') for f in fs] for g, fs in {
+    'serif': ['LiberationSerif-Regular.ttf'], 'serif-bold': ['LiberationSerif-Bold.ttf'], 'sans': ['LiberationSans-Regular.ttf'],
+    'sans-bold': ['LiberationSans-Bold.ttf'], 'mono': ['LiberationMono-Regular.ttf']}.items()}
 _FACES = {}
 
 
@@ -99,6 +109,13 @@ def resolve(stack: str, weight: int = 400) -> dict:
         if os.path.exists(cand):
             return {'family': family, 'file': cand, 'substituted': True, 'weight': weight,
                     'measured_with': os.path.basename(cand)}
+    twin = METRIC_TWINS.get(family.lower()) or GENERIC_TWINS.get(generic)   # no Mac fonts here (e.g. the Linux server)
+    path = google_ttf(twin, weight) if twin else None
+    if path:
+        return {'family': family, 'file': path, 'substituted': True, 'weight': weight, 'measured_with': twin}
+    for cand in LINUX_FALLBACKS.get(f'{generic}-bold' if bold else generic, []) + LINUX_FALLBACKS.get(generic, []):
+        if os.path.exists(cand):
+            return {'family': family, 'file': cand, 'substituted': True, 'weight': weight, 'measured_with': os.path.basename(cand)}
     return {'family': family, 'file': None, 'substituted': True, 'weight': weight}
 
 
