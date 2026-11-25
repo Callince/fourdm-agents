@@ -51,6 +51,7 @@ from selenium.common.exceptions import (ElementClickInterceptedException, Elemen
                                         NoSuchFrameException, NoSuchShadowRootException, StaleElementReferenceException,
                                         TimeoutException, WebDriverException)
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.actions.action_builder import ActionBuilder
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
@@ -97,6 +98,19 @@ def shoot(B, el, out_dir, name, found):
         return os.path.basename(path)
     except Exception:
         return None
+
+
+def park_pointer(B):
+    """Move the mouse to the viewport's top-left corner so no hover menu is left open. After Back the browser
+    restores the page with the pointer still over the item just clicked, and its dropdown can then cover the next
+    link — a visitor's mouse would have moved away. Best effort: a failure here must not stop the journey."""
+    try:
+        ab = ActionBuilder(B.d)
+        ab.pointer_action.move_to_location(0, 0)
+        ab.perform()
+        B.raf()
+    except Exception:
+        pass
 
 
 def real_click(B, el, timeout=3, _retry=True):
@@ -447,6 +461,7 @@ def nav_walk(B, start_url, max_links=5, shots_dir=None, found=None):
             if d.current_url.split('#')[0].rstrip('/') != start_url.split('#')[0].rstrip('/'):
                 B.goto(start_url)
                 B.settle(4, quiet=0.3)
+            park_pointer(B)   # the last item's hover dropdown must not sit on top of this link
             el = B.elements('return Array.from(document.querySelectorAll("a[href]")).find(a => a.href === arguments[0] && a.getBoundingClientRect().width > 0) || null', href)
             if el is None:
                 rec['result'] = 'menu link not visible without opening the menu'
