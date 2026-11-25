@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fixture Home — WebTester+ hostile test site</title>
+<meta name="description" content="A deliberately hostile page for the WebTester+ harness">
+<style>
+body{font-family:sans-serif;margin:0} header{display:flex;gap:20px;padding:12px;background:#eee;position:relative}
+header a:focus{outline:none} .menu{position:relative} .menu .sub{display:none;position:absolute;top:100%;left:0;background:#fff;border:1px solid #ccc;padding:8px;z-index:5}
+.menu:hover .sub{display:block} section{min-height:700px;border-bottom:1px solid #ccc;padding:20px}
+.btn{display:inline-block;padding:10px 16px;background:#246;color:#fff;border:0;margin:6px;cursor:pointer;text-decoration:none}
+#offcanvas{position:fixed;top:0;left:0;width:260px;height:100%;transform:translateX(-110%);background:#fff}
+#cookie{position:fixed;bottom:0;left:0;right:0;background:#222;color:#fff;padding:16px;z-index:50}
+#news{position:fixed;inset:10% 20%;background:#fff;border:2px solid #333;z-index:100;padding:30px;display:none}
+#chat{position:absolute;width:190px;height:70px;background:rgba(0,120,255,.95);z-index:40;border-radius:12px}
+#dlg{display:none;position:fixed;inset:20%;background:#fff;border:2px solid #000;z-index:60}
+.chk input{position:absolute;opacity:0;width:1px;height:1px} .chk span{display:inline-block;padding:4px 8px;border:1px solid #333}
+</style></head><body>
+<header><nav aria-label="Main">
+  <a href="/">Home</a>
+  <div class="menu"><a href="/services.html">Services</a><div class="sub"><a href="/deep.html">Deep service</a> <a href="/about.html#team">Team</a></div></div>
+  <a href="/about.html">About</a> <a href="#">Empty</a>
+</nav></header>
+<div id="offcanvas" aria-label="Mobile menu"><a href="/about.html">Hidden menu link 1</a><a href="/deep.html">Hidden menu link 2</a></div>
+<main>
+<h1>Fixture home</h1>
+<section id="hero">
+  <a class="btn" href="/about.html">Get started</a>
+  <button class="btn" id="dead">Watch demo</button>
+  <button class="btn" id="talk">Talk to us</button>
+  <a class="btn" href="#pricing">See pricing</a>
+  <a class="btn" href="/cart/add?id=1">Buy now</a>
+  <a class="btn" id="covered" href="/about.html">Covered offer</a>
+  <form role="search" action="/search.html"><input type="hidden" name="action" value="ajax_search"><input type="hidden" name="id" value="7"><input type="search" name="s" aria-label="Search"><button type="submit">Search</button></form>
+</section>
+<section id="contact-sec">
+  <form id="contact" action="/contact">
+    <label for="n">Name</label><input id="n" name="name" required>
+    <label for="e">Email</label><input id="e" type="email" name="email" required>
+    <span>Phone</span><input name="phone" type="tel">
+    <label for="svc">Service</label><select id="svc" name="service"><option value="">Choose…</option><option>SEO</option><option>Ads</option></select>
+    <label class="chk"><input type="checkbox" name="consent" required><span>I agree</span></label>
+    <textarea name="message" aria-label="Message"></textarea>
+    <button type="submit">Send</button>
+  </form>
+  <p id="thanks" style="display:none">Thank you! We will reach you soon.</p>
+</section>
+<section id="pricing">Pricing <iframe src="/frame.html" title="" width="400" height="200"></iframe> <wt-card></wt-card></section>
+<section>Four</section>
+</main>
+<div id="cookie">We use cookies to improve your experience. <button id="acc">Accept all</button> <button id="rej">Reject all</button></div>
+<div id="news" role="dialog" aria-modal="true"><h2>Join our newsletter</h2><input type="email" placeholder="you@x.com"><button>Subscribe</button><button class="close" aria-label="Close">×</button></div>
+<div id="dlg" role="dialog" aria-modal="true"><p>Our team will call you.</p><button onclick="this.parentNode.style.display='none'">Close</button></div>
+<div id="chat"></div>
+<script>
+document.cookie = '_ga=GA1.1.123.456; path=/';                       // tracking cookie before consent
+alert('Welcome! Allow location for better offers');
+customElements.define('wt-card', class extends HTMLElement { constructor() { super(); this.attachShadow({mode: 'open'}).innerHTML = '<a href="/deep.html">Card link</a><button></button>'; } });
+document.getElementById('acc').onclick = document.getElementById('rej').onclick = () => document.getElementById('cookie').remove();
+document.querySelector('#news .close').onclick = () => document.getElementById('news').style.display = 'none';
+setTimeout(() => { document.getElementById('news').style.display = 'block'; }, 1500);
+document.getElementById('talk').onclick = () => { document.getElementById('dlg').style.display = 'block'; };
+const place = () => { const r = document.getElementById('covered').getBoundingClientRect(); const c = document.getElementById('chat'); c.style.left = (r.left + scrollX - 10) + 'px'; c.style.top = (r.top + scrollY - 10) + 'px'; };
+place(); addEventListener('resize', place);
+document.getElementById('contact').addEventListener('submit', e => { e.preventDefault(); document.getElementById('thanks').style.display = 'block'; });
+let burned = false;
+addEventListener('scroll', () => { if (location.hash === '#heavy' && scrollY > 2000 && !burned) { burned = true; const end = Date.now() + 60000; while (Date.now() < end) {} } });
+</script></body></html>

@@ -1,0 +1,3 @@
+<section class="s s-cta" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><div class="panel" data-reveal=""><Art name="panel" class="panel-art"/><div class="copy"><If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If><Title of="s.title" as="h2" class="h1"/><If test="s.intro"><p class="lede">{s.intro}</p></If><If test="s.cta || s.cta2"><div class="actions"><Btn of="s.cta" kind="primary"/><Btn of="s.cta2" kind="ghost"/></div></If></div></div></div>
+</section>

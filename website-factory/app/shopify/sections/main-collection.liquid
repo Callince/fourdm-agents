@@ -1,0 +1,41 @@
+<section class="s s-page-hero" data-tone="base">
+  <div class="wrap">
+    <div class="copy">
+      <h1 class="h0">{{ collection.title | escape }}</h1>
+      {%- if collection.description != blank -%}<div class="lede rich">{{ collection.description }}</div>{%- endif -%}
+    </div>
+    {%- if collection.image and section.settings.show_image -%}
+      <div class="band"><span class="pic">{{ collection.image | image_url: width: 2400 | image_tag: loading: 'eager', fetchpriority: 'high', sizes: '100vw', widths: '720, 1200, 1800, 2400' }}</span></div>
+    {%- endif -%}
+  </div>
+</section>
+<section class="s s-shop" data-tone="base" data-results="{{ section.id }}">
+  <div class="wrap">
+    {%- paginate collection.products by section.settings.per_page -%}
+      {%- if section.settings.filters -%}{%- render 'facets', results: collection -%}{%- endif -%}
+      <p class="mutes" role="status">{{ 'products.count' | t: count: collection.products_count }}</p>
+      {%- if collection.products.size > 0 -%}
+        <div class="pgrid">
+          {%- for product in collection.products -%}
+            {%- render 'product-card', product: product, sizes: '(min-width: 900px) 23vw, 50vw' -%}
+          {%- endfor -%}
+        </div>
+        {%- render 'pagination', paginate: paginate -%}
+      {%- else -%}
+        <p class="lede">{{ 'products.none' | t }}</p>
+        <p><a class="btn ghost" href="{{ collection.url }}">{{ 'filters.clear' | t }}</a></p>
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Collection",
+  "settings": [
+    { "type": "range", "id": "per_page", "label": "Products per page", "min": 8, "max": 48, "step": 4, "default": 24 },
+    { "type": "checkbox", "id": "filters", "label": "Show filters and sorting", "default": true },
+    { "type": "checkbox", "id": "show_image", "label": "Show collection image", "default": true }
+  ]
+}
+{% endschema %}

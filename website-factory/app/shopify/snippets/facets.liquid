@@ -1,0 +1,63 @@
+{%- comment -%} results: collection or search {%- endcomment -%}
+<form class="facets" data-facets action="{% if results.url %}{{ results.url }}{% else %}{{ routes.search_url }}{% endif %}" method="get">
+  {%- if results.terms -%}<input type="hidden" name="q" value="{{ results.terms | escape }}"><input type="hidden" name="options[prefix]" value="last">{%- endif -%}
+  {%- for filter in results.filters -%}
+    <details class="facet">
+      <summary>{{ filter.label | escape }}{% if filter.active_values.size > 0 %} ({{ filter.active_values.size }}){% endif %}{% render 'icon', name: 'plus' %}</summary>
+      <div class="facet-in">
+        {%- case filter.type -%}
+          {%- when 'price_range' -%}
+            <label>{{ 'filters.from' | t }}<input type="number" name="{{ filter.min_value.param_name }}" min="0" inputmode="numeric" placeholder="0" {% if filter.min_value.value %}value="{{ filter.min_value.value | money_without_currency | replace: ',', '' }}"{% endif %}></label>
+            <label>{{ 'filters.to' | t }}<input type="number" name="{{ filter.max_value.param_name }}" min="0" inputmode="numeric" placeholder="{{ filter.range_max | money_without_currency | replace: ',', '' }}" {% if filter.max_value.value %}value="{{ filter.max_value.value | money_without_currency | replace: ',', '' }}"{% endif %}></label>
+          {%- else -%}
+            <ul>
+              {%- for value in filter.values -%}
+                <li>
+                  <label>
+                    <input type="checkbox" name="{{ value.param_name }}" value="{{ value.value | escape }}" {% if value.active %}checked{% endif %} {% if value.count == 0 and value.active == false %}disabled{% endif %}>
+                    {%- if value.swatch -%}<span class="swatch" style="{% if value.swatch.image %}background-image:url({{ value.swatch.image | image_url: width: 48 }}){% else %}background:{{ value.swatch.color }}{% endif %}"></span>{%- endif -%}
+                    <span>{{ value.label | escape }} ({{ value.count }})</span>
+                  </label>
+                </li>
+              {%- endfor -%}
+            </ul>
+        {%- endcase -%}
+      </div>
+    </details>
+  {%- endfor -%}
+  <label class="sort">
+    <span>{{ 'filters.sort' | t }}</span>
+    <select name="sort_by">
+      {%- assign chosen = results.sort_by | default: results.default_sort_by -%}
+      {%- for option in results.sort_options -%}
+        <option value="{{ option.value | escape }}" {% if option.value == chosen %}selected{% endif %}>{{ option.name | escape }}</option>
+      {%- endfor -%}
+    </select>
+  </label>
+  <button class="btn ghost" type="submit">{{ 'filters.apply' | t }}</button>
+</form>
+{%- liquid
+  assign any = false
+  for filter in results.filters
+    if filter.active_values.size > 0
+      assign any = true
+    endif
+    if filter.min_value.value != null or filter.max_value.value != null
+      assign any = true
+    endif
+  endfor
+-%}
+{%- if any -%}
+  <ul class="active-facets" aria-label="{{ 'filters.active' | t }}">
+    {%- for filter in results.filters -%}
+      {%- for value in filter.active_values -%}
+        <li><a href="{{ value.url_to_remove }}">{{ value.label | escape }} <span aria-hidden="true">&times;</span><span class="vh">{{ 'filters.remove' | t }}</span></a></li>
+      {%- endfor -%}
+      {%- if filter.type == 'price_range' -%}
+        {%- if filter.min_value.value != null or filter.max_value.value != null -%}
+          <li><a href="{{ filter.url_to_remove }}">{{ filter.label | escape }} <span aria-hidden="true">&times;</span><span class="vh">{{ 'filters.remove' | t }}</span></a></li>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  </ul>
+{%- endif -%}

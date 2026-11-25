@@ -1,0 +1,7 @@
+<section class="s s-stats" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><dl class="nums"><For each="s.items" as="it"><div data-reveal=""><dt>{it.label}</dt><dd>{it.value}</dd></div></For></dl></div>
+</section>

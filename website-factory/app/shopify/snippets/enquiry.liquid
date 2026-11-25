@@ -1,0 +1,52 @@
+{%- comment -%} The enquiry form. Messages arrive at the store's sender email address. {%- endcomment -%}
+{%- assign enquiry_id = 'enquiry-' | append: section.id -%}
+{%- form 'contact', class: 'form', id: enquiry_id, data-native: '' -%}
+  {%- if form.posted_successfully? -%}<p class="status full" role="status">{{ 'contact.sent' | t }}</p>{%- endif -%}
+  {%- if form.errors -%}<div class="full err" role="alert">{{ form.errors | default_errors }}</div>{%- endif -%}
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign key = block.settings.label
+      assign auto = 'off'
+      case block.settings.kind
+        when 'email'
+          assign key = 'email'
+          assign auto = 'email'
+        when 'tel'
+          assign key = 'phone'
+          assign auto = 'tel'
+        when 'textarea'
+          assign key = 'body'
+      endcase
+      assign low = block.settings.label | downcase
+      if low contains 'name' and block.settings.kind == 'text'
+        assign key = 'name'
+        assign auto = 'name'
+      endif
+      assign fid = section.id | append: '-' | append: block.id
+    -%}
+    <div class="f{% if block.settings.wide or block.settings.kind == 'textarea' %} full{% endif %}" {{ block.shopify_attributes }}>
+      <label for="{{ fid }}">{{ block.settings.label | escape }}{% unless block.settings.required %} <span class="opt">{{ 'contact.optional' | t }}</span>{% endunless %}</label>
+      {%- case block.settings.kind -%}
+        {%- when 'textarea' -%}
+          <textarea id="{{ fid }}" name="contact[{{ key | escape }}]" aria-describedby="{{ fid }}-err" {% if block.settings.required %}required{% endif %}>{{ form.body | escape }}</textarea>
+        {%- when 'select' -%}
+          <select id="{{ fid }}" name="contact[{{ key | escape }}]" aria-describedby="{{ fid }}-err" {% if block.settings.required %}required{% endif %}>
+            <option value="">{{ 'contact.choose' | t }}</option>
+            {%- assign choices = block.settings.options | newline_to_br | split: '<br />' -%}
+            {%- for choice in choices -%}<option>{{ choice | strip | escape }}</option>{%- endfor -%}
+          </select>
+        {%- else -%}
+          <input type="{{ block.settings.kind }}" id="{{ fid }}" name="contact[{{ key | escape }}]" autocomplete="{{ auto }}" aria-describedby="{{ fid }}-err" {% if block.settings.required %}required{% endif %} {% if key == 'email' %}value="{{ form.email | escape }}"{% endif %}>
+      {%- endcase -%}
+      <span class="err" id="{{ fid }}-err" role="alert"></span>
+    </div>
+  {%- endfor -%}
+  <div class="f full">
+    <label class="agree" for="{{ section.id }}-agree">
+      <input type="checkbox" id="{{ section.id }}-agree" name="contact[Consent]" value="yes" required aria-describedby="{{ section.id }}-agree-err">
+      <span>{{ 'contact.consent' | t: shop: shop.name }} <a href="{% if shop.privacy_policy.body != blank %}{{ shop.privacy_policy.url }}{% else %}{{ pages.privacy.url }}{% endif %}">{{ 'contact.privacy' | t }}</a></span>
+    </label>
+    <span class="err" id="{{ section.id }}-agree-err" role="alert"></span>
+  </div>
+  <div class="full"><button class="btn primary" type="submit" data-event="form_submit">{{ section.settings.submit | default: 'Send' | escape }}{% render 'icon', name: 'arrow-right' %}</button></div>
+{%- endform -%}

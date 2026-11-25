@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Onboarding</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%237C4DFF'/><circle cx='74' cy='26' r='16' fill='%23FFCB47'/><path d='M26 54l16 16 32-36' fill='none' stroke='white' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root{--ink:#221a45;--muted:#756f93;--line:#ece6f7;--paper:#fff;--violet:#7C4DFF;--pink:#FF4F9A;--coral:#FF5A5F;--amber:#FF9F1C;--sun:#FFCB47;--teal:#00B894;--sky:#2D7FF9;--ok:#12a36f;--okbg:#e2f8ee;--bad:#e23d5b;--badbg:#ffe6eb;--warn:#b86a00;--warnbg:#fff1d6;--r:22px;--pop:0 14px 0 -8px rgba(34,26,69,.10),0 22px 44px rgba(64,36,140,.14)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-rounded,'SF Pro Rounded','Nunito','Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);font-size:14.5px;line-height:1.45;-webkit-font-smoothing:antialiased;
+    background:#fff8f0;background-image:radial-gradient(900px 500px at 8% 18%,#ffe1ef 0,transparent 60%),radial-gradient(800px 520px at 96% 30%,#dff0ff 0,transparent 60%),radial-gradient(700px 480px at 50% 100%,#e9ffe8 0,transparent 60%);background-attachment:fixed;min-height:100vh}
+  /* ---- hero ---- */
+  .hero{position:relative;overflow:hidden;color:#fff;padding:26px 28px 62px;background:linear-gradient(115deg,#6a3cff 0%,#b44dff 34%,#ff4f9a 68%,#ff9f1c 100%)}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:#fff8f0;clip-path:path('M0 44 L0 22 C 160 -6 320 46 520 20 S 900 -4 1100 22 S 1500 44 2400 8 L2400 44 Z')}
+  .hero .blob{position:absolute;border-radius:50%;opacity:.28;filter:blur(2px)}
+  .hero .b1{width:220px;height:220px;background:#ffe14d;right:-50px;top:-70px}.hero .b2{width:130px;height:130px;background:#33e0ff;left:42%;top:-60px}.hero .b3{width:90px;height:90px;background:#fff;left:-24px;bottom:10px;opacity:.16}
+  .hero .in{position:relative;max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .hero .mark{width:54px;height:54px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;transform:rotate(-7deg);box-shadow:0 8px 0 rgba(0,0,0,.14);flex:none}
+  .hero h1{margin:0;font-size:27px;font-weight:900;letter-spacing:-.02em;line-height:1.05}
+  .hero p{margin:4px 0 0;font-size:13.5px;font-weight:600;opacity:.92}
+  .hero .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hero select{appearance:none;background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;font-size:13.5px;max-width:230px;backdrop-filter:blur(6px)}
+  .hero select option{color:var(--ink)}
+  .pill{border:0;background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.14);white-space:nowrap}
+  .pill.ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none;border:2px solid rgba(255,255,255,.45)}
+  .pill:hover{transform:translateY(-1px)}
+  main{max-width:1080px;margin:-26px auto 0;padding:0 18px 100px;position:relative}
+  /* ---- journey ---- */
+  .steps{display:flex;gap:0;margin:0 0 20px;background:#fff;border-radius:999px;padding:8px;box-shadow:var(--pop);overflow-x:auto}
+  .steps button{flex:1;min-width:120px;display:flex;align-items:center;gap:9px;background:transparent;border:0;border-radius:999px;padding:7px 14px 7px 7px;font:inherit;font-weight:800;font-size:13.5px;color:var(--muted);cursor:pointer;text-align:left;white-space:nowrap}
+  .steps button .n{width:36px;height:36px;border-radius:50%;background:#f3eefc;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;transition:.2s}
+  .steps button.on{background:var(--c);color:#fff;box-shadow:0 8px 18px -6px var(--c)}
+  .steps button.on .n{background:#fff;transform:rotate(-8deg) scale(1.06)}
+  .steps button.done{color:var(--ink)} .steps button.done .n{background:var(--okbg)}
+  .steps button:disabled{opacity:.45;cursor:not-allowed}
+  /* ---- stage ---- */
+  .panel{background:var(--paper);border-radius:28px;box-shadow:var(--pop);padding:24px 26px;margin-bottom:18px}
+  .title{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+  .title .ti{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--c,#f3eefc);transform:rotate(-5deg);flex:none}
+  .title h2{margin:0;font-size:23px;font-weight:900;letter-spacing:-.02em}
+  .lead{color:var(--muted);margin:0 0 16px 58px;font-size:14px;font-weight:600}
+  h3{margin:22px 0 10px;font-size:13px;font-weight:900;display:inline-flex;align-items:center;gap:7px;background:var(--hc,#f3eefc);color:var(--ink);padding:5px 12px;border-radius:999px}
+  /* ---- tool cards ---- */
+  .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .tool{position:relative;border:0;border-radius:26px;padding:18px;cursor:pointer;text-align:left;font:inherit;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));overflow:hidden;min-height:176px;display:flex;flex-direction:column;gap:8px;transition:transform .16s,box-shadow .16s,filter .16s;box-shadow:0 10px 0 -5px color-mix(in srgb,var(--a) 55%,#000 10%),0 18px 30px -12px var(--a)}
+  .tool::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.18);right:-40px;top:-50px}
+  .tool::after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.14);right:54px;bottom:-30px}
+  .tool:hover{transform:translateY(-4px) rotate(-.6deg)}
+  .tool:not(.on){filter:saturate(.82)}
+  .tool.on{transform:translateY(-4px);outline:4px solid #fff;box-shadow:0 0 0 8px var(--a),0 22px 34px -10px var(--a)}
+  .tool .emo{width:58px;height:58px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:31px;transform:rotate(-6deg);box-shadow:0 6px 0 rgba(0,0,0,.12);position:relative;z-index:1}
+  .tool .nm{font-size:20px;font-weight:900;letter-spacing:-.01em;position:relative;z-index:1}
+  .tool .bl{font-size:13px;font-weight:600;opacity:.95;position:relative;z-index:1;max-width:30ch}
+  .tool .foot{margin-top:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:relative;z-index:1}
+  .tool .tick{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;z-index:2;color:transparent}
+  .tool.on .tick{background:#fff;border-color:#fff;color:var(--a)}
+  .glass{background:rgba(255,255,255,.24);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+  .sico{width:26px;height:26px;border-radius:50%;background:var(--sc,#888);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex:none;border:2px solid #fff;line-height:1}
+  .tool .sico{margin-left:-7px} .tool .sico:first-of-type{margin-left:0}
+  /* ---- tags / chips ---- */
+  .tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:#f3eefc;color:#5b4b9a;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+  .tag.ok{background:var(--okbg);color:var(--ok)} .tag.bad{background:var(--badbg);color:var(--bad)} .tag.warn{background:var(--warnbg);color:var(--warn)} .tag.acc{background:#e6efff;color:#1d5fd0}
+  .tdot{width:10px;height:10px;border-radius:50%;background:var(--a);display:inline-block}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+  .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .f.wide{grid-column:1/-1}
+  .f label{font-size:13px;font-weight:800;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .f .req{color:var(--pink);font-size:16px;line-height:0}
+  .f .hint{font-size:12px;color:var(--muted);font-weight:600}
+  input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{width:100%;border:2.5px solid var(--line);border-radius:16px;padding:10px 13px;font:inherit;font-weight:600;background:#fdfbff;color:var(--ink);transition:.15s}
+  textarea{min-height:76px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:0;border-color:var(--violet);background:#fff;box-shadow:0 0 0 5px rgba(124,77,255,.14)}
+  button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+  .f.missing input,.f.missing textarea,.f.missing select{border-color:var(--bad);background:#fff7f8}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{border:2.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;color:#5a5380;transition:.12s}
+  .chip:nth-child(5n+1){--cc:var(--violet)}.chip:nth-child(5n+2){--cc:var(--pink)}.chip:nth-child(5n+3){--cc:var(--teal)}.chip:nth-child(5n+4){--cc:var(--amber)}.chip:nth-child(5n){--cc:var(--sky)}
+  .chip:hover{border-color:var(--cc)} .chip.on{background:var(--cc);border-color:var(--cc);color:#fff;transform:rotate(-1.5deg)}
+  .sw{display:flex;align-items:center;gap:9px;font-weight:800;font-size:13.5px;cursor:pointer}
+  input[type=checkbox]{width:19px;height:19px;accent-color:var(--violet);flex:none}
+  .btn{border:2.5px solid var(--line);background:#fff;color:#4b4474;border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:.12s}
+  .btn:hover{border-color:var(--violet);color:var(--violet);transform:translateY(-1px)}
+  .btn.pri{background:linear-gradient(135deg,var(--violet),var(--pink));border-color:transparent;color:#fff;box-shadow:0 6px 0 -1px #5a2fd6}
+  .btn.pri:hover{color:#fff;filter:brightness(1.06)} .btn.pri:active{transform:translateY(3px);box-shadow:0 2px 0 -1px #5a2fd6}
+  .btn.sm{padding:5px 12px;font-size:12px;border-width:2px}
+  .btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+  .launch{border:0;border-radius:999px;padding:16px 38px;font:inherit;font-size:19px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(135deg,#00b894,#2d7ff9 55%,#7c4dff);box-shadow:0 8px 0 -1px #1a56b8,0 20px 34px -10px #2d7ff9;display:inline-flex;gap:10px;align-items:center;transition:.14s}
+  .launch:hover{transform:translateY(-2px) scale(1.02)} .launch:active{transform:translateY(4px);box-shadow:0 3px 0 -1px #1a56b8}
+  .launch:disabled{background:#d9d4ea;box-shadow:none;cursor:not-allowed;transform:none;color:#fff}
+  .bar{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap} .sp{flex:1}
+  /* ---- data methods ---- */
+  .method{border-radius:24px;margin-bottom:16px;border:3px solid var(--mc);overflow:hidden;background:#fff}
+  .method>.mh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;background:var(--mc);color:#fff}
+  .method>.mh .letter{width:36px;height:36px;border-radius:13px;background:#fff;color:var(--mc);font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg)}
+  .method>.mh b{font-size:17px;font-weight:900} .method>.mh .glass{font-size:11.5px}
+  .method>.mb{padding:14px 16px}
+  .method p{margin:0 0 10px;color:#5a5380;font-size:13.5px;font-weight:600}
+  .src{border-top:2.5px dashed var(--line);padding:14px 0 6px} .src:first-of-type{border-top:0}
+  .src .sh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px;font-weight:900;font-size:15px}
+  .src .sh .sico{width:32px;height:32px;font-size:15px}
+  .accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;max-height:236px;overflow:auto;padding:3px}
+  .acct{display:flex;gap:9px;align-items:flex-start;border:2.5px solid var(--line);border-radius:16px;padding:9px 11px;cursor:pointer;font-size:13px;font-weight:700;background:#fff;min-width:0;transition:.12s}
+  .acct:hover{border-color:var(--sc,var(--violet))}
+  .acct.on{border-color:var(--sc,var(--violet));background:color-mix(in srgb,var(--sc,var(--violet)) 9%,#fff);box-shadow:0 4px 0 -1px color-mix(in srgb,var(--sc,var(--violet)) 40%,#fff)}
+  .acct span{min-width:0;overflow-wrap:anywhere} .acct small{display:block;color:var(--muted);font-size:11.5px;font-weight:600}
+  .note{background:#f6f2fd;border-radius:16px;padding:10px 14px;font-size:13px;font-weight:600;color:#5a5380;margin:9px 0}
+  .note.warn{background:var(--warnbg);color:#7a4a00} .note.bad{background:var(--badbg);color:#a01d39} .note.ok{background:var(--okbg);color:#0d6b49}
+  .drop{border:3px dashed #ffc78a;border-radius:22px;padding:22px;text-align:center;color:#a8641a;font-weight:800;cursor:pointer;background:#fff8ee;transition:.15s}
+  .drop .big{font-size:34px;display:block;margin-bottom:2px}
+  .drop:hover,.drop.over{border-color:var(--amber);background:#fff1d9;transform:scale(1.01)}
+  .filerow{display:flex;gap:10px;align-items:center;background:#fff6e8;border-radius:14px;padding:8px 12px;margin-top:8px;font-size:13px;font-weight:700}
+  .filerow span{flex:1;min-width:0;overflow-wrap:anywhere}
+  details>summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--violet);list-style:none;display:inline-flex;align-items:center;gap:6px;padding:4px 0}
+  details>summary::before{content:"＋";width:20px;height:20px;border-radius:50%;background:#f0e9ff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  details[open]>summary::before{content:"－"}
+  details>summary::-webkit-details-marker{display:none}
+  /* ---- readiness ---- */
+  .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+  .rc{border-radius:24px;background:#fff;border:3px solid var(--a);overflow:hidden;display:flex;flex-direction:column}
+  .rc .top{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px}
+  .rc .top .emo{font-size:26px;width:46px;height:46px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);flex:none}
+  .rc .top b{font-size:17px;font-weight:900;display:block} .rc .top small{font-weight:700;opacity:.92;font-size:12px}
+  .ring{--p:0;--rc:#fff;width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--rc) calc(var(--p)*1%),rgba(255,255,255,.3) 0);display:flex;align-items:center;justify-content:center;margin-left:auto;flex:none}
+  .ring i{width:40px;height:40px;border-radius:50%;background:var(--a);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:12.5px;color:#fff}
+  .rc .mid{padding:12px 14px;flex:1}
+  .okchips{display:flex;flex-wrap:wrap;gap:6px}
+  .prob{display:flex;gap:10px;border-radius:16px;padding:9px 12px;margin-top:8px;font-size:13px;font-weight:600}
+  .prob.block{background:var(--badbg);color:#8f1a33} .prob.ack,.prob.warn{background:var(--warnbg);color:#7a4a00} .prob.info{background:#f3eefc;color:#5a5380}
+  .prob .i{font-size:17px;flex:none} .prob b{display:block;font-weight:900}
+  .verdict{padding:10px 14px;font-weight:900;font-size:13.5px;display:flex;align-items:center;gap:8px;border-top:2.5px dashed var(--line)}
+  /* ---- runs ---- */
+  .run{border-radius:26px;background:#fff;border:3px solid var(--a);overflow:hidden;margin-bottom:18px}
+  .run .top{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .run .top .emo{font-size:26px;width:46px;height:46px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);flex:none}
+  .run .top b{font-size:19px;font-weight:900}
+  .run .body{padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+  .dial{--p:0;width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),#f0ebfa 0);display:flex;align-items:center;justify-content:center;position:relative;transition:--p .6s}
+  .dial::before{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff}
+  .dial .v{position:relative;text-align:center;line-height:1} .dial .v b{font-size:33px;font-weight:900;font-variant-numeric:tabular-nums} .dial .v small{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.06em}
+  .dial.live{animation:pulse 2.2s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--a) 16%,transparent)}}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{border-radius:18px;padding:9px 14px;min-width:128px;background:var(--sb,#f3eefc)}
+  .stat small{display:block;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+  .stat b{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+  .track{display:flex;gap:4px;margin:12px 0 8px}
+  .track i{flex:1;height:12px;border-radius:99px;background:#efe9fa;min-width:6px}
+  .track i.done{background:var(--a)} .track i.failed{background:var(--bad)}
+  .track i.running{background:repeating-linear-gradient(-45deg,var(--a) 0 8px,var(--b) 8px 16px);background-size:200% 100%;animation:slide 1s linear infinite}
+  @keyframes slide{to{background-position:-22.6px 0}}
+  .now{font-size:14px;font-weight:700;overflow-wrap:anywhere} .now .muted{font-weight:600}
+  .st{display:flex;gap:9px;align-items:baseline;font-size:13px;font-weight:700;padding:5px 0;border-top:2px dashed var(--line)}
+  .st .d{width:11px;height:11px;border-radius:50%;background:#d9d2ee;flex:none}
+  .st.running .d{background:var(--a);box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 22%,transparent)} .st.done .d{background:var(--ok)} .st.failed .d{background:var(--bad)}
+  .st .nm{flex:1;min-width:0;overflow-wrap:anywhere} .st .tm{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+  .outbox{padding:0 18px 18px}
+  .placeholder{border:3px dashed #d9d2ee;border-radius:22px;padding:22px;color:var(--muted);text-align:center;font-weight:700;background:#fcfaff}
+  .placeholder .big{font-size:36px;display:block;margin-bottom:4px;filter:grayscale(.2)}
+  .out{border-radius:22px;padding:16px;background:linear-gradient(135deg,#e9fff4,#eaf4ff)}
+  .out h4{margin:0 0 12px;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .filetiles{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+  .ft{display:flex;align-items:center;gap:10px;border-radius:18px;padding:10px 14px;background:#fff;text-decoration:none;color:var(--ink);font-weight:800;font-size:13px;border:2.5px solid transparent;transition:.12s;box-shadow:0 5px 0 -2px rgba(34,26,69,.12)}
+  .ft:hover{transform:translateY(-2px);border-color:var(--fc)}
+  .ft .ext{width:38px;height:44px;border-radius:9px 9px 9px 9px;background:var(--fc);color:#fff;font-weight:900;font-size:11px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;position:relative;flex:none}
+  .ft .ext::before{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 11px 11px 0;border-color:transparent #fff transparent transparent;opacity:.55}
+  .ft small{display:block;color:var(--muted);font-weight:600;font-size:11.5px}
+  .ft.main{background:var(--fc);color:#fff;padding:12px 18px;font-size:15px;box-shadow:0 6px 0 -1px color-mix(in srgb,var(--fc) 60%,#000)}
+  .ft.main .ext{background:#fff;color:var(--fc)} .ft.main small{color:#fff;opacity:.9}
+  .sec h5{margin:14px 0 4px;font-size:14px;font-weight:900}
+  .sec ul{margin:4px 0 4px 20px;padding:0} .sec li{margin:3px 0} .sec p{margin:4px 0;white-space:pre-wrap}
+  .tw{overflow-x:auto;margin:8px 0;border-radius:14px;border:2px solid var(--line)}
+  table{border-collapse:collapse;font-size:13px;min-width:100%;background:#fff}
+  th,td{padding:7px 10px;text-align:left;vertical-align:top;border-bottom:1.5px solid var(--line)}
+  th{background:#f3eefc;font-weight:900} tr:last-child td{border-bottom:0}
+  .scores{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .score{border-radius:18px;padding:9px 14px;background:#fff;font-size:11.5px;font-weight:800;color:var(--muted);text-transform:capitalize;min-width:84px}
+  .score b{display:block;font-size:24px;color:var(--ink);font-weight:900}
+  .score:nth-child(5n+1) b{color:var(--violet)}.score:nth-child(5n+2) b{color:var(--pink)}.score:nth-child(5n+3) b{color:var(--teal)}.score:nth-child(5n+4) b{color:var(--amber)}.score:nth-child(5n) b{color:var(--sky)}
+  .pv details{background:#fff;border-radius:16px;padding:6px 12px;margin-top:8px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(24px) rotate(-1deg);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:13.5px;font-weight:800;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 14px 30px rgba(34,26,69,.3);max-width:90vw;z-index:9}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0) rotate(-1deg)} .toast.bad{background:var(--bad)}
+  .muted{color:var(--muted)} .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hello{text-align:center;padding:34px 10px;font-weight:800;color:var(--muted)} .hello .big{font-size:44px;display:block;animation:bob 1.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(8deg)}}
+  @media(max-width:720px){.grid2{grid-template-columns:1fr}.run .body{grid-template-columns:1fr;justify-items:center}.lead{margin-left:0}.panel{padding:18px 16px;border-radius:22px}.hero h1{font-size:22px}.steps button{min-width:auto;padding-right:10px}.steps button span.lb{display:none}.steps button.on span.lb{display:inline}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+  /* ---- client documents (Brief step) ---- */
+  .docs{margin:4px 0 18px}
+  .dz{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:3px dashed #c9b6ff;border-radius:24px;padding:16px 20px;background:linear-gradient(120deg,#f6f1ff,#fff1f8 60%,#fff6e6);cursor:pointer;transition:.15s}
+  .dz:hover,.dz.over{border-color:var(--violet);transform:scale(1.005);box-shadow:0 10px 26px -14px var(--violet)}
+  .dz b{font-size:17px;font-weight:900;display:block;letter-spacing:-.01em}
+  .dz small{font-size:12.5px;font-weight:600;color:var(--muted)}
+  .dz > div{flex:1;min-width:200px}
+  .stackico{display:flex;flex:none;padding-left:6px}
+  .stackico i{font-style:normal;width:46px;height:46px;border-radius:15px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;margin-left:-10px;box-shadow:0 5px 0 rgba(34,26,69,.08);border:2px solid #fff}
+  .stackico i:nth-child(1){transform:rotate(-9deg)}.stackico i:nth-child(2){transform:translateY(-4px)}.stackico i:nth-child(3){transform:rotate(9deg)}
+  .doc{border-radius:22px;background:#fff;border:2.5px solid color-mix(in srgb,var(--dc) 28%,#fff);padding:14px 16px;margin-top:12px;box-shadow:0 8px 0 -5px color-mix(in srgb,var(--dc) 22%,#fff)}
+  .doc .dh{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .doc .dico{width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--dc) 14%,#fff);display:flex;align-items:center;justify-content:center;font-size:23px;transform:rotate(-5deg);flex:none}
+  .doc .dn{flex:1;min-width:0}.doc .dn b{font-size:15px;font-weight:900;overflow-wrap:anywhere;display:block}.doc .dn small{color:var(--muted);font-weight:700;font-size:12px}
+  .doc .dnote{font-size:12px;font-weight:600;color:var(--muted);margin-top:6px}
+  .think{display:flex;align-items:center;gap:10px;margin-top:10px;background:linear-gradient(90deg,#f1eaff,#ffe9f3,#f1eaff);background-size:200% 100%;animation:shim 2.2s linear infinite;border-radius:16px;padding:11px 14px;font-weight:800;font-size:13.5px}
+  .think .brain{font-size:22px;animation:bob 1.2s ease-in-out infinite}
+  @keyframes shim{to{background-position:-200% 0}}
+  .und{margin-top:10px;background:#faf7ff;border-radius:18px;padding:13px 15px}
+  .und .one{font-size:15px;font-weight:900;letter-spacing:-.01em}
+  .und p{margin:6px 0 8px;font-size:13.5px;font-weight:600;color:#473f6e;line-height:1.55}
+  .und details{background:#fff;border-radius:14px;padding:5px 12px;margin-top:6px}
+  .und ul{margin:6px 0 8px;padding-left:18px;font-size:13px;font-weight:600;color:#473f6e}.und li{margin:3px 0}
+  .und h5{margin:10px 0 2px;font-size:13px;font-weight:900}.und h5 small,.und li small{color:var(--muted);font-weight:700}
+  .sug{margin-top:12px;border-radius:18px;background:linear-gradient(135deg,#fff7e0,#ffeef6);padding:12px 14px}
+  .sug .sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:900;font-size:14.5px;margin-bottom:6px}
+  .srow{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:start;background:#fff;border-radius:14px;padding:9px 12px;margin-top:6px;font-size:13px}
+  .srow .sl{font-weight:900}.srow .sv{font-weight:700;overflow-wrap:anywhere;white-space:pre-wrap}
+  .srow .ev{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:3px;font-style:italic}
+  .keybox input{flex:1;min-width:200px}
+  @media(max-width:720px){.srow{grid-template-columns:1fr}}
+  /* Inside the Apps Dashboard (the dashboard supplies the header and tabs): the hero shrinks to a client toolbar. */
+  html.embed .hero{background:none;color:var(--ink);padding:6px 18px 0;overflow:visible}
+  html.embed .hero::after,html.embed .hero .blob,html.embed .hero .in > :not(.right),html.embed .hero .pill.ghost{display:none}
+  html.embed .hero .right{margin-left:0;width:100%;flex-wrap:nowrap}
+  html.embed .hero .right::before{flex:none}
+  html.embed .hero select{min-width:0;flex:0 1 260px;max-width:260px}
+  html.embed .hero .right::before{content:"👤 Client";font-weight:900;font-size:13.5px}
+  html.embed .hero select{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:0 4px 0 rgba(34,26,69,.06)}
+  html.embed .hero .pill{background:linear-gradient(115deg,#7C4DFF,#FF4F9A);color:#fff;box-shadow:0 4px 0 rgba(124,77,255,.25)}
+  html.embed main{margin-top:14px}
+</style>
+<script>
+  // Onboarding lives inside the Apps Dashboard. Opened on its own, hand over to the dashboard's Onboard tab.
+  if (window.self !== window.top) document.documentElement.classList.add('embed');
+  else if (!/[?&]standalone\b/.test(location.search)) location.replace('/#onboard' + (location.hash.length > 1 ? '/' + location.hash.slice(1) : ''));
+</script>
+</head>
+<body>
+<div class="hero">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  <div class="in">
+    <div class="mark">🚀</div>
+    <div><h1>Onboard a client</h1><p>Pick tools · fill one brief · plug in their data · go</p></div>
+    <div class="right">
+      <select id="clientSel" aria-label="Client"></select>
+      <button class="pill" id="newClient">＋ New client</button>
+      <a class="pill ghost" href="/">Apps Dashboard</a>
+    </div>
+  </div>
+</div>
+<main>
+  <nav class="steps" id="steps"></nav>
+  <div id="view"><div class="panel hello"><span class="big">🛰️</span>Checking the six tools…</div></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.classList.toggle('bad', !!bad); t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), bad ? 6000 : 2800); }
+async function api(method, url, body, raw) {
+  const r = await fetch('/api/onboard' + url, { method, headers: raw ? {} : body ? { 'Content-Type': 'application/json' } : {}, body: raw ? body : body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Request failed'); e.data = j; throw e; }
+  return j;
+}
+const dur = ms => { if (ms == null) return '–'; const s = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${String(m).padStart(2, '0')}m` : m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`; };
+const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+
+const S = { meta: null, clients: [], c: null, step: 1, conn: null, connBusy: false, ready: null, runs: [], open: new Set(), outputs: {}, agentOut: {}, showMissing: false, filter: {} };
+const STEPS = [['🧰', 'Tools', '#7C4DFF'], ['📝', 'Brief', '#FF4F9A'], ['🔌', 'Data', '#00B894'], ['✅', 'Check', '#FF9F1C'], ['🚀', 'Results', '#2D7FF9']];
+const GROUP = { Brand: ['🏷️', '#ffe1ef'], Brief: ['🎯', '#e3f0ff'], Output: ['📦', '#e2f8ee'], 'Strategy Team': ['♟️', '#ece3ff'], 'Performance Team': ['📈', '#ffe3e0'], 'SEO Team': ['🌐', '#dcf7ee'], 'Performance Audit+': ['📊', '#fff0d1'], 'SEO audits': ['🔎', '#e0edff'] };
+const blankClient = () => ({ id: null, fields: {}, tools: [], sources: { windsor: {}, direct: { ga4_property: '', gsc_site: '', meta_ad_accounts: [] } }, ack: {}, files: [] });
+const tool = k => S.meta.tools.find(t => t.key === k);
+const sel = () => S.c.tools.map(tool);
+const isBlank = v => v == null || (Array.isArray(v) ? !v.length : String(v).trim() === '');
+const tc = t => `--a:${t.color[0]};--b:${t.color[1]}`;
+const sico = (src, extra = '') => { const s = S.meta.sources[src]; return `<span class="sico" style="--sc:${s.color};${extra}" title="${esc(s.label)}">${esc(s.icon)}</span>`; };
+
+/* ------------------------------- persistence ------------------------------ */
+let saveT = null, saving = Promise.resolve();
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 500); }
+function saveNow() {
+  clearTimeout(saveT);
+  saving = saving.then(async () => {
+    const body = { fields: S.c.fields, tools: S.c.tools, sources: S.c.sources, ack: S.c.ack };
+    try {
+      if (!S.c.id) { const c = await api('POST', '/clients', body); S.c.id = c.id; S.c.files = c.files; history.replaceState(null, '', '#' + c.id); await loadClients(); }
+      else { await api('PUT', '/clients/' + S.c.id, body); const o = $(`#clientSel option[value="${S.c.id}"]`); if (o) o.textContent = S.c.fields.brand || 'Untitled'; }
+    } catch (e) { toast('Could not save: ' + e.message, true); }
+  });
+  return saving;
+}
+async function loadClients() {
+  S.clients = await api('GET', '/clients');
+  $('#clientSel').innerHTML = `<option value="">${S.c && S.c.id ? 'Choose a client' : '✨ New client'}</option>` + S.clients.map(c => `<option value="${c.id}">${esc(c.brand)}</option>`).join('');
+  if (S.c && S.c.id) $('#clientSel').value = S.c.id;
+}
+async function openClient(id) {
+  S.conn = null; S.ready = null; S.runs = []; S.outputs = {}; S.agentOut = {}; S.open = new Set(); S.showMissing = false; S.suggested = false;
+  if (!id) { S.c = blankClient(); history.replaceState(null, '', '#'); S.step = 1; }
+  else {
+    try { const c = await api('GET', '/clients/' + id); S.c = { ...blankClient(), ...c, sources: { windsor: {}, direct: { ga4_property: '', gsc_site: '', meta_ad_accounts: [] }, ...(c.sources || {}) } }; history.replaceState(null, '', '#' + id); }
+    catch { S.c = blankClient(); history.replaceState(null, '', '#'); }
+    await pollRuns(true);
+    S.step = S.runs.length ? 5 : S.c.tools.length ? 2 : 1;
+  }
+  await loadClients(); render();
+}
+
+/* --------------------------------- shell ---------------------------------- */
+function canGo(n) { return n === 1 || (S.c.tools.length > 0 && (n < 5 || S.runs.length > 0 || n === S.step)); }
+function renderSteps() {
+  $('#steps').innerHTML = STEPS.map(([ic, lb, c], i) => `<button style="--c:${c}" class="${S.step === i + 1 ? 'on' : S.step > i + 1 ? 'done' : ''}" data-go="${i + 1}" ${canGo(i + 1) ? '' : 'disabled'} aria-label="Step ${i + 1}: ${lb}"><span class="n">${S.step > i + 1 ? '✔️' : ic}</span><span class="lb">${lb}</span></button>`).join('');
+  $$('#steps button').forEach(b => b.onclick = () => go(Number(b.dataset.go)));
+}
+async function go(n) {
+  if (!canGo(n)) return;
+  if (S.step === 2 && n > 2) { const miss = missingFields(); if (miss.length) { S.showMissing = true; render(); toast('Still needed: ' + miss.map(k => S.meta.fields[k].label).join(', '), true); return; } }
+  if (n > 1) await saveNow();
+  S.step = n; render(); window.scrollTo({ top: 0 });
+  if (n === 3 && !S.conn) detect(false);
+  if (n === 4) loadReady();
+}
+function render() { renderSteps(); ({ 1: vTools, 2: vBrief, 3: vData, 4: vCheck, 5: vRun })[S.step](); }
+const head = (i, h, lead) => `<div class="title"><span class="ti" style="--c:${STEPS[i][2]}22">${STEPS[i][0]}</span><h2>${h}</h2></div><p class="lead">${lead}</p>`;
+
+/* ------------------------------ 1 · tools --------------------------------- */
+function vTools() {
+  const st = S.meta.status;
+  $('#view').innerHTML = `<div class="panel">${head(0, 'What should we run?', 'Tap one or many. One brief feeds them all.')}
+    <div class="tools">${S.meta.tools.map(t => {
+      const s = st[t.key] || {}, on = S.c.tools.includes(t.key);
+      const needs = Object.entries(t.needs).filter(([, l]) => l !== 'optional').map(([k]) => k);
+      return `<button class="tool ${on ? 'on' : ''}" style="${tc(t)}" data-tool="${t.key}" aria-pressed="${on}">
+        <span class="tick">✓</span><span class="emo">${t.emoji}</span>
+        <span class="nm">${esc(t.name)}</span><span class="bl">${esc(t.blurb)}</span>
+        <span class="foot"><span class="glass">⏱ ${esc(t.time)}</span>${needs.map(n => sico(n)).join('')}
+          ${s.up ? (s.llm ? '' : `<span class="glass">⚠ ${esc(s.note || 'no AI key')}</span>`) : '<span class="glass">💤 asleep</span>'}</span>
+      </button>`; }).join('')}</div>
+    <div class="bar"><span class="row" id="pickN"></span><span class="sp"></span><button class="btn pri" id="next" ${S.c.tools.length ? '' : 'disabled'}>Next: the brief →</button></div></div>`;
+  $('#pickN').innerHTML = S.c.tools.length ? sel().map(t => `<span class="tag"><span class="tdot" style="${tc(t)}"></span>${esc(t.name)}</span>`).join('') : '<span class="muted" style="font-weight:700">Nothing picked yet</span>';
+  $$('.tool').forEach(b => b.onclick = () => { const k = b.dataset.tool; S.c.tools = S.c.tools.includes(k) ? S.c.tools.filter(x => x !== k) : S.meta.tools.map(t => t.key).filter(x => x === k || S.c.tools.includes(x)); if (S.c.id) queueSave(); render(); });
+  $('#next').onclick = () => go(2);
+}
+
+/* ------------------------------ 2 · brief --------------------------------- */
+function fieldList() { const seen = []; for (const t of sel()) for (const k of t.fields) if (!seen.includes(k)) seen.push(k); return seen; }
+const isReq = k => sel().some(t => t.required.includes(k));
+const visible = k => { const f = S.meta.fields[k]; return !f.showIf || !!S.c.fields[f.showIf]; };
+function missingFields() { return fieldList().filter(k => isReq(k) && visible(k) && isBlank(S.c.fields[k])); }
+function applyDefaults() {
+  const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+  for (const k of fieldList()) {
+    const f = S.meta.fields[k];
+    if (S.c.fields[k] !== undefined) continue;
+    if (f.def !== undefined) S.c.fields[k] = Array.isArray(f.def) ? [...f.def] : f.def;
+    else if (k === 'geography') S.c.fields[k] = 'India';
+    else if (k === 'audit_start') S.c.fields[k] = d(90);
+    else if (k === 'audit_end') S.c.fields[k] = d(1);
+    else if (k === 'seo_period') S.c.fields[k] = 'last30';
+    else if (k === 'cms') S.c.fields[k] = 'WordPress';
+  }
+}
+function vBrief() {
+  applyDefaults();
+  const keys = fieldList(), groups = [];
+  for (const k of keys) { const g = S.meta.fields[k].group; let e = groups.find(x => x.g === g); if (!e) groups.push(e = { g, keys: [] }); e.keys.push(k); }
+  const out = groups.find(x => x.g === 'Output'); if (out) { groups.splice(groups.indexOf(out), 1); groups.push(out); }
+  const many = S.c.tools.length > 1;
+  const input = k => {
+    const f = S.meta.fields[k], v = S.c.fields[k];
+    const opts = (f.options || []).map(o => Array.isArray(o) ? o : [o, o]);
+    if (f.type === 'textarea') return `<textarea data-k="${k}" placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea>`;
+    if (f.type === 'select') return `<select data-k="${k}">${opts.map(([val, lab]) => `<option value="${esc(val)}" ${v === val ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
+    if (f.type === 'chips') return `<div class="chips" data-chips="${k}">${opts.map(([val, lab]) => `<button type="button" class="chip ${(v || []).includes(val) ? 'on' : ''}" data-v="${esc(val)}" aria-pressed="${(v || []).includes(val)}">${esc(lab)}</button>`).join('')}</div>`;
+    if (f.type === 'bool') return `<label class="sw"><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''}> Yes please</label>`;
+    return `<input type="${f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}" data-k="${k}" value="${esc(v || '')}" placeholder="${esc(f.ph || '')}">`;
+  };
+  $('#view').innerHTML = `<div class="panel">${head(1, 'Tell us about the client', `Only what ${many ? 'your tools' : esc(sel()[0].name)} actually use${many ? '' : 's'}. <span style="color:var(--pink)">✱</span> = must have. Saves as you type.`)}
+    <div id="docs"></div>
+    ${groups.map(g => `<div><h3 style="--hc:${(GROUP[g.g] || ['', '#f3eefc'])[1]}">${(GROUP[g.g] || ['✨'])[0]} ${esc(g.g)}</h3></div><div class="grid2">${g.keys.filter(visible).map(k => {
+      const f = S.meta.fields[k], users = sel().filter(t => t.fields.includes(k));
+      const wide = f.type === 'textarea' || f.type === 'chips';
+      return `<div class="f ${wide ? 'wide' : ''} ${S.showMissing && isReq(k) && isBlank(S.c.fields[k]) ? 'missing' : ''}" data-f="${k}">
+        <label>${esc(f.label)}${isReq(k) ? '<span class="req">✱</span>' : ''}${many && users.length < sel().length ? users.map(t => `<span class="tdot" style="${tc(t)}" title="Used by ${esc(t.name)}"></span>`).join('') : ''}</label>
+        ${input(k)}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</div>`; }).join('')}</div>`).join('')}
+    ${many ? `<div class="row" style="margin-top:16px">${sel().map(t => `<span class="tag"><span class="tdot" style="${tc(t)}"></span>${esc(t.name)}</span>`).join('')}<span class="muted" style="font-size:12px;font-weight:700">a dot beside a field shows which tool asks for it</span></div>` : ''}
+    <div class="bar"><button class="btn" data-go="1">← Back</button><span class="sp"></span><button class="btn pri" data-go="3">Next: plug in data →</button></div></div>`;
+  $$('[data-k]').forEach(el => {
+    const k = el.dataset.k, ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(ev, () => { S.c.fields[k] = el.type === 'checkbox' ? el.checked : el.value; queueSave(); el.closest('.f').classList.remove('missing'); if (el.type === 'checkbox' && Object.values(S.meta.fields).some(f => f.showIf === k)) vBrief(); });
+  });
+  $$('[data-chips]').forEach(box => box.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; const k = box.dataset.chips, v = b.dataset.v; const cur = new Set(S.c.fields[k] || []); cur.has(v) ? cur.delete(v) : cur.add(v); S.c.fields[k] = [...cur]; b.classList.toggle('on'); b.setAttribute('aria-pressed', cur.has(v)); queueSave(); });
+  $$('.bar [data-go]').forEach(b => b.onclick = () => go(Number(b.dataset.go)));
+  drawDocs();
+}
+
+/* ---------------------------- client documents --------------------------- */
+const DOCICO = { docx: ['📘', '#2D7FF9', 'Word'], pptx: ['📙', '#FF7A1C', 'PowerPoint'], pdf: ['📕', '#E23D5B', 'PDF'] };
+const docsOf = () => (S.c.files || []).filter(f => f.kind === 'doc');
+const sameVal = (a, b) => Array.isArray(a) || Array.isArray(b) ? JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort()) : String(a == null ? '' : a).trim() === String(b == null ? '' : b).trim();
+const showVal = (k, v) => { const f = S.meta.fields[k], lab = x => { const o = (f.options || []).find(o => (Array.isArray(o) ? o[0] : o) === x); return o ? (Array.isArray(o) ? o[1] : o) : x; }; return Array.isArray(v) ? v.map(lab).join(', ') : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : lab(v); };
+let docT = null;
+function drawDocs() {
+  const box = $('#docs'); if (!box) return;
+  clearTimeout(docT);
+  S.docOpen = S.docOpen || new Set();
+  const docs = docsOf(), inBrief = fieldList();
+  const needKey = docs.some(f => f.ai && f.ai.status === 'nokey');
+  const li = (a, fn) => (a || []).map(fn).join('');
+  const det = (id, label, body) => body ? `<details data-dk="${id}" ${S.docOpen.has(id) ? 'open' : ''}><summary>${label}</summary>${body}</details>` : '';
+  const card = f => {
+    const ext = (f.name.match(/\.(\w+)$/) || [, ''])[1].toLowerCase(), [ico, col, kind] = DOCICO[ext] || ['📄', '#7C4DFF', 'File'];
+    const r = f.read || {}, a = f.ai || {}, n = r.count || 0, unit = r.unit === 'section' ? '' : `${n} ${r.unit}${n === 1 ? '' : 's'}`;
+    const readTag = r.scanned && !r.words ? `<span class="tag warn">🖼 ${unit || 'Scan'} · no selectable text</span>` : `<span class="tag ok">✅ ${unit ? `All ${unit} read` : 'Whole document read'}</span><span class="tag">${(r.words || 0).toLocaleString()} words</span>`;
+    const sugs = (a.brief_fields || []).filter(s => inBrief.includes(s.key) && visible(s.key)), other = (a.brief_fields || []).length - sugs.length;
+    const open = sugs.filter(s => isBlank(S.c.fields[s.key])).length;
+    let ai = '';
+    if (a.status === 'working') ai = `<div class="think"><span class="brain">🧠</span><span>Understanding the whole document… <span data-since="${a.startedAt}"></span>${a.message ? ` · ${esc(a.message)}` : ''}</span></div>`;
+    else if (a.status === 'failed') ai = `<div class="note bad">😕 ${esc(a.error || 'The reading failed.')} <button class="btn sm" data-again="${f.id}">Try again</button></div>`;
+    else if (a.status === 'nokey') ai = `<div class="dnote">🧠 The text is read. Detailed understanding starts once a key is saved (see above).</div>`;
+    else if (a.status === 'done') ai = `<div class="und">
+        <div class="one">🧠 ${esc(a.document_type || kind)}${a.one_line ? ': ' + esc(a.one_line) : ''}</div>
+        <p>${esc(a.summary || '')}</p>
+        ${(a.cautions || []).length ? `<div class="note warn">${a.cautions.map(c => '⚠️ ' + esc(c)).join('<br>')}</div>` : ''}
+        ${det(f.id + ':s', `📑 Section by section (${(a.sections || []).length})`, li(a.sections, s => `<h5>${esc(s.heading)} <small>${esc(s.where || '')}</small></h5><ul>${li(s.points, p => `<li>${esc(p)}</li>`)}</ul>`))}
+        ${det(f.id + ':f', `📌 Key facts (${(a.key_facts || []).length})`, (a.key_facts || []).length ? `<ul>${li(a.key_facts, x => `<li><b>${esc(x.topic)}:</b> ${esc(x.fact)} <small>${esc(x.where || '')}</small></li>`)}</ul>` : '')}
+        ${det(f.id + ':n', `🔢 Figures (${(a.numbers || []).length})`, (a.numbers || []).length ? `<ul>${li(a.numbers, x => `<li>${esc(x.what)}: <b>${esc(x.value)}</b> <small>${esc(x.where || '')}</small></li>`)}</ul>` : '')}
+        ${det(f.id + ':q', `❓ Still to ask the client (${(a.open_questions || []).length})`, (a.open_questions || []).length ? `<ul>${li(a.open_questions, x => `<li>${esc(x)}</li>`)}</ul>` : '')}
+        ${sugs.length ? `<div class="sug"><div class="sh">✨ ${sugs.length} answer${sugs.length > 1 ? 's' : ''} found for your brief${open ? `<button class="btn sm pri" data-fill="${f.id}">Fill the ${open} empty one${open > 1 ? 's' : ''}</button>` : ''}</div>
+          ${sugs.map(s => `<div class="srow"><span class="sl">${esc(S.meta.fields[s.key].label)}</span><span class="sv">${esc(showVal(s.key, s.value))}${s.evidence ? `<i class="ev">“${esc(s.evidence)}” ${esc(s.where || '')}</i>` : ''}</span>${sameVal(S.c.fields[s.key], s.value) ? '<span class="tag ok">✓ in brief</span>' : `<button class="btn sm" data-use="${f.id}" data-key="${s.key}">${isBlank(S.c.fields[s.key]) ? 'Use' : 'Replace mine'}</button>`}</div>`).join('')}
+          ${other > 0 ? `<div class="dnote">${other} more answer${other > 1 ? 's' : ''} for tools you have not picked.</div>` : ''}</div>` : ''}
+        <div class="dnote">Read ${a.via === 'pages' ? 'from the page images' : 'from the full text'} by Claude Opus 5.5${a.costUsd != null ? ` · cost $${Number(a.costUsd).toFixed(2)}` : ''}${a.endedAt && a.startedAt ? ` · ${dur(a.endedAt - a.startedAt)}` : ''}</div></div>`;
+    return `<div class="doc" style="--dc:${col}">
+      <div class="dh"><span class="dico">${ico}</span><div class="dn"><b>${esc(f.name)}</b><small>${kind} · ${kb(f.bytes)}</small></div><button class="btn sm danger" data-drm="${f.id}">Remove</button></div>
+      <div class="row">${readTag}${r.words ? `<a class="tag acc" target="_blank" rel="noopener" href="/api/onboard/clients/${S.c.id}/files/${f.id}/text">👁 See everything that was read</a>` : ''}</div>
+      ${(r.notes || []).map(x => `<div class="dnote">ⓘ ${esc(x)}</div>`).join('')}${ai}</div>`;
+  };
+  box.innerHTML = `<div class="docs">
+    <div class="dz" id="dz" tabindex="0" role="button" aria-label="Attach client documents">
+      <span class="stackico"><i>📘</i><i>📕</i><i>📙</i></span>
+      <div><b>Attach the client's documents</b><small>Their brief, brand book, pitch deck or a past report · Word, PDF or PowerPoint · up to 25 MB each. Every page is read, and the answers it holds are offered for the form below.</small></div>
+      <span class="btn pri">📎 Choose files</span>
+    </div><input type="file" id="dpick" accept=".docx,.pdf,.pptx" multiple hidden>
+    ${(S.docBusy || []).map(n => `<div class="think"><span class="brain">📖</span><span>Reading ${esc(n)}…</span></div>`).join('')}
+    ${needKey ? `<div class="note warn keybox"><b>🧠 Switch on detailed understanding</b><br>The text is already read in full. To have it understood (summary, section-by-section notes, facts, answers for the brief), paste an Anthropic API key once.
+      <div class="row" style="margin-top:8px"><input type="password" id="aiKey" placeholder="sk-ant-…" autocomplete="off" aria-label="Anthropic API key"><button class="btn pri" id="aiSave">Save and understand</button></div>
+      <div class="dnote" id="aiMsg">Kept on this Mac only. A document usually costs under a dollar to understand; long ones cost more. The cost is shown on each card.</div></div>` : ''}
+    ${docs.map(card).join('')}</div>`;
+  const dz = $('#dz'), pick = $('#dpick');
+  dz.onclick = () => pick.click(); dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
+  pick.onchange = () => { uploadDocs([...pick.files]); pick.value = ''; };
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); uploadDocs([...e.dataTransfer.files]); };
+  $$('[data-dk]', box).forEach(d => d.ontoggle = () => { d.open ? S.docOpen.add(d.dataset.dk) : S.docOpen.delete(d.dataset.dk); });
+  $$('[data-drm]', box).forEach(b => b.onclick = async () => { try { const c = await api('DELETE', `/clients/${S.c.id}/files/${b.dataset.drm}`); S.c.files = c.files; drawDocs(); } catch (e) { toast(e.message, true); } });
+  $$('[data-again]', box).forEach(b => b.onclick = async () => { try { const c = await api('POST', `/clients/${S.c.id}/files/${b.dataset.again}/understand`); S.c.files = c.files; drawDocs(); } catch (e) { toast(e.message, true); } });
+  const sug = (fid, key) => ((docsOf().find(f => f.id === fid) || {}).ai || {}).brief_fields.find(s => s.key === key);
+  $$('[data-use]', box).forEach(b => b.onclick = () => { const s = sug(b.dataset.use, b.dataset.key); S.c.fields[s.key] = s.value; queueSave(); vBrief(); toast(`${S.meta.fields[s.key].label} filled from the document`); });
+  $$('[data-fill]', box).forEach(b => b.onclick = () => { let n = 0; for (const s of (docsOf().find(f => f.id === b.dataset.fill).ai.brief_fields || [])) if (inBrief.includes(s.key) && isBlank(S.c.fields[s.key])) { S.c.fields[s.key] = s.value; n++; } queueSave(); vBrief(); toast(`${n} field${n === 1 ? '' : 's'} filled from the document`); });
+  const save = $('#aiSave');
+  if (save) save.onclick = async () => {
+    const v = $('#aiKey').value.trim(); if (!v) return;
+    save.disabled = true;
+    try { await api('POST', '/keys', { anthropic_key: v }); S.meta.ai = true; let c; for (const f of docsOf().filter(f => f.ai && f.ai.status !== 'done')) c = await api('POST', `/clients/${S.c.id}/files/${f.id}/understand`); if (c) S.c.files = c.files; drawDocs(); }
+    catch (e) { $('#aiMsg').textContent = e.message; save.disabled = false; }
+  };
+  $$('[data-since]', box).forEach(el => { el.textContent = dur(Date.now() - Number(el.dataset.since)); });
+  if (docs.some(f => f.ai && f.ai.status === 'working')) docT = setTimeout(async () => {
+    if (S.step !== 2 || !S.c.id) return;
+    const was = JSON.stringify(docsOf().map(f => f.ai && f.ai.status));
+    try { const c = await api('GET', '/clients/' + S.c.id); S.c.files = c.files; } catch { /* try again on the next tick */ }
+    if (was !== JSON.stringify(docsOf().map(f => f.ai && f.ai.status)) && docsOf().some(f => f.ai && f.ai.status === 'done' && (f.ai.brief_fields || []).length)) toast('Document understood. Answers for the brief are ready.');
+    drawDocs();
+  }, 3000);
+}
+async function uploadDocs(files) {
+  if (!files.length) return;
+  const ok = files.filter(f => { if (!/\.(docx|pdf|pptx)$/i.test(f.name)) { toast(`${f.name}: only Word (.docx), PDF and PowerPoint (.pptx) files`, true); return false; } if (f.size > 25 * 1024 * 1024) { toast(`${f.name} is larger than 25 MB`, true); return false; } return true; });
+  if (!ok.length) return;
+  await saveNow();
+  if (!S.c.id) return toast('Could not save the client yet. Try again.', true);
+  S.docBusy = ok.map(f => f.name); drawDocs();
+  for (const f of ok) {
+    try { const c = await api('POST', `/clients/${S.c.id}/files?name=${encodeURIComponent(f.name)}&kind=doc`, f, true); S.c.files = c.files; }
+    catch (e) { toast(`${f.name}: ${e.message}`, true); }
+    S.docBusy = S.docBusy.filter(n => n !== f.name); drawDocs();
+  }
+}
+
+/* --------------------------- 3 · first-party data -------------------------- */
+const LEVEL = { essential: ['must have', 'bad'], paid: ['need one ad account', 'bad'], recommended: ['nice to have', 'warn'], optional: ['optional', ''] };
+const RANK = ['essential', 'paid', 'recommended', 'optional'];
+function sourcePlan() {           // every source a selected tool can read, with the strictest need
+  const m = {};
+  for (const t of sel()) for (const [src, lvl] of Object.entries(t.needs)) { const e = m[src] || (m[src] = { src, lvl, tools: [] }); if (RANK.indexOf(lvl) < RANK.indexOf(e.lvl)) e.lvl = lvl; e.tools.push(t); }
+  return Object.values(m).sort((a, b) => RANK.indexOf(a.lvl) - RANK.indexOf(b.lvl));
+}
+async function detect(force) {
+  S.connBusy = true; if (S.step === 3) vData();
+  try { S.conn = await api('GET', `/connections?brand=${encodeURIComponent(S.c.fields.brand || '')}&url=${encodeURIComponent(S.c.fields.url || '')}${force ? '&force=1' : ''}`); S.meta.status = S.conn.apps; }
+  catch (e) { S.conn = { error: e.message, windsor: { configured: false, connectors: {}, suggestion: {} }, apps: S.meta.status }; }
+  S.connBusy = false;
+  // First visit: start from the accounts whose names match this brand. The user confirms or changes them.
+  const w = S.conn.windsor;
+  if (w.configured && !Object.values(S.c.sources.windsor).some(a => a.length)) {
+    let n = 0;
+    for (const p of sourcePlan()) { const ids = (w.suggestion || {})[p.src] || []; let list = ((w.connectors[p.src] || {}).accounts || []).filter(a => ids.includes(String(a.id))); if (['searchconsole', 'googleanalytics4'].includes(p.src)) list = list.slice(0, 1); if (list.length) { S.c.sources.windsor[p.src] = list.map(a => ({ id: String(a.id), name: a.name || String(a.id) })); n += list.length; } }
+    if (n) { S.suggested = true; queueSave(); }
+  }
+  if (S.step === 3) vData();
+}
+function vData() {
+  const plan = sourcePlan(), conn = S.conn, w = conn && conn.windsor;
+  const apps = (conn && conn.apps) || S.meta.status;
+  const haveKey = sel().filter(t => apps[t.key] && apps[t.key].up && apps[t.key].windsor), upSel = sel().filter(t => apps[t.key] && apps[t.key].up);
+  const pa = S.c.tools.includes('perfaudit');
+  const srcBlock = p => {
+    const info = S.meta.sources[p.src], c = (w && w.connectors[p.src]) || null, chosen = S.c.sources.windsor[p.src] || [];
+    const [ltxt, lcls] = LEVEL[p.lvl];
+    const q = (S.filter[p.src] || '').toLowerCase();
+    const link = esc((c && c.connectUrl) || 'https://onboard.windsor.ai?datasource=' + p.src);
+    let body;
+    if (!w || !w.configured) body = '<div class="muted" style="font-weight:700">Add the Windsor.ai key to see accounts.</div>';
+    else if (!c || !c.connected || !(c.accounts || []).length) body = `<div class="row"><span class="tag">not connected yet</span><a class="btn sm" target="_blank" rel="noopener" href="${link}">Connect in Windsor.ai ↗</a><button class="btn sm" data-redetect>Done, look again</button></div>`;
+    else {
+      const accts = c.accounts.filter(a => !q || String(a.name || '').toLowerCase().includes(q) || String(a.id).toLowerCase().includes(q));
+      body = `${c.accounts.length > 8 ? `<input type="text" data-filter="${p.src}" placeholder="🔎 Search ${c.accounts.length} accounts" value="${esc(S.filter[p.src] || '')}" style="margin-bottom:8px;max-width:320px">` : ''}
+        <div class="accts" style="--sc:${info.color}">${accts.map(a => { const on = chosen.some(x => x.id === String(a.id)); return `<label class="acct ${on ? 'on' : ''}"><input type="checkbox" data-acct="${p.src}" data-id="${esc(a.id)}" data-name="${esc(a.name || a.id)}" ${on ? 'checked' : ''}><span>${esc(a.name || a.id)}<small>${String(a.name) !== String(a.id) ? esc(a.id) + ' · ' : ''}${a.volume ? `${Math.round(a.volume).toLocaleString()} ${esc(c.metric || '')} in 90 days` : ''}</small></span></label>`; }).join('') || '<div class="muted">Nothing matches that search.</div>'}</div>
+        <div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${link}">＋ Add another in Windsor.ai ↗</a></div>`;
+    }
+    return `<div class="src"><div class="sh">${sico(p.src)}${esc(info.label)}<span class="tag ${lcls}">${ltxt}</span>${chosen.length ? `<span class="tag ok">✓ ${chosen.length} picked</span>` : ''}<span class="sp"></span>${p.tools.map(t => `<span class="tdot" style="${tc(t)}" title="${esc(t.name)}"></span>`).join('')}</div>${body}</div>`;
+  };
+  const unread = sel().filter(t => t.unreadable.length);
+  const fileTools = sel().filter(t => t.files), noFileTools = sel().filter(t => !t.files);
+  const d = S.c.sources.direct;
+  $('#view').innerHTML = `<div class="panel">${head(2, `Plug in ${esc(S.c.fields.brand || 'the client')}'s own data`, 'No developer apps, no tokens. Tick the accounts that are theirs and every tool is locked to exactly those.')}
+
+    <div class="method" style="--mc:#00B894"><div class="mh"><span class="letter">A</span><b>Windsor.ai</b><span class="glass">⭐ easiest</span><span class="glass">all six tools</span>
+        ${upSel.length ? `<span class="glass">${haveKey.length === upSel.length ? '🔑 key in place' : `🔑 key missing in ${upSel.length - haveKey.length} tool${upSel.length - haveKey.length === 1 ? '' : 's'}`}</span>` : ''}</div>
+      <div class="mb">
+      <details ${w && w.configured && haveKey.length === upSel.length ? '' : 'open'}><summary>${w && w.configured ? 'Replace the Windsor.ai key' : 'Add the Windsor.ai key'}</summary>
+        <div class="row" style="margin:8px 0 4px"><input type="password" id="wkey" placeholder="Paste the API key from windsor.ai → Account" style="max-width:420px" autocomplete="off"><button class="btn" id="saveKey">Save to every tool</button></div>
+        <div class="muted" style="font-size:12px;font-weight:600">Handed to each tool's own settings. This page does not keep it.</div></details>
+      ${conn && conn.error ? `<div class="note bad">${esc(conn.error)}</div>` : ''}
+      ${S.connBusy ? '<div class="hello"><span class="big">🛰️</span>Reading the accounts connected in Windsor.ai… up to a minute.</div>' : `
+        ${S.suggested ? '<div class="note ok">✨ We pre-ticked the accounts named like this brand (just the busiest property for Search Console and GA4, since several get added together). Give them a quick look.</div>' : ''}
+        ${plan.map(srcBlock).join('')}
+        <div class="row" style="margin-top:12px"><button class="btn sm" data-redetect>↻ Look again</button><span class="muted" style="font-size:12px;font-weight:700">Dots show which tool reads each source.</span></div>`}
+      ${unread.map(t => `<div class="note warn"><b>${esc(t.name)}</b> can't read ${t.unreadable.map(u => S.meta.sources[u].short).join(', ')} through a connection. Drop those platforms' export files in B instead.</div>`).join('')}
+      </div></div>
+
+    <div class="method" style="--mc:#FF9F1C"><div class="mh"><span class="letter">B</span><b>Drop in export files</b><span class="glass">free</span><span class="glass">no access needed</span></div>
+      <div class="mb">
+      ${fileTools.length ? `<div class="drop" id="drop" tabindex="0" role="button"><span class="big">📂</span>Drop exports from Search Console, GA4, Google Ads or Meta here<br><span style="font-weight:600;font-size:12.5px">CSV, Excel, PDF, Word, PowerPoint · up to 25 MB each · or click to choose</span></div><input type="file" id="pick" multiple hidden>` : '<div class="note warn">None of the tools you picked can read uploaded files.</div>'}
+      ${(S.c.files || []).filter(f => f.kind !== 'doc').map(f => `<div class="filerow">📄<span>${esc(f.name)} <small class="muted">${kb(f.bytes)}${f.kind === 'leads' ? ' · lead file' : ''}</small></span><button class="btn sm danger" data-rm="${f.id}">Remove</button></div>`).join('')}
+      ${pa ? `<div class="row" style="margin-top:12px"><button class="btn sm" id="leadBtn">📇 Upload the lead file (CRM export)</button><span class="muted" style="font-size:12px;font-weight:700">Performance Audit+ measures lead quality from it.</span></div><input type="file" id="leadPick" accept=".csv,.tsv,.txt,.xlsx" hidden>` : ''}
+      <details style="margin-top:8px"><summary>How each tool uses these files</summary>
+        ${fileTools.map(t => `<div class="note"><b>${esc(t.name)}:</b> ${esc(t.files)}</div>`).join('')}
+        ${noFileTools.length ? `<div class="note warn"><b>${noFileTools.map(t => esc(t.name)).join(', ')}:</b> cannot read uploaded files; first-party data reaches them only through Windsor.ai.</div>` : ''}</details>
+      </div></div>
+
+    ${pa ? `<div class="method" style="--mc:#7C4DFF"><div class="mh"><span class="letter">C</span><b>Direct, without Windsor</b><span class="glass">free</span><span class="glass">Performance Audit+ only</span></div>
+      <div class="mb">
+      <details ${d.ga4_property || d.gsc_site ? 'open' : ''}><summary>Google: a viewer email the client adds</summary>
+        <p style="margin-top:8px">Paste a Google service-account key once. The client adds its email as a Viewer in GA4 and a user in Search Console, like adding a colleague.</p>
+        <textarea id="saJson" placeholder='Paste the service-account JSON ({"type":"service_account", …})' style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="saveSa">Save and test</button><span id="saMsg" class="muted" style="font-size:12.5px;font-weight:700"></span></div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="f"><label>GA4 property</label><input type="text" id="ga4p" list="ga4list" value="${esc(d.ga4_property)}" placeholder="Property ID, e.g. 123456789"><datalist id="ga4list">${((conn && conn.google && conn.google.properties) || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</datalist></div>
+          <div class="f"><label>Search Console site</label><input type="text" id="gscs" list="gsclist" value="${esc(d.gsc_site)}" placeholder="https://www.brand.com/ or sc-domain:brand.com"><datalist id="gsclist">${((conn && conn.google && conn.google.sites) || []).map(x => `<option value="${esc(x.id)}"></option>`).join('')}</datalist></div>
+        </div></details><br>
+      <details ${d.meta_ad_accounts.length ? 'open' : ''}><summary>Meta: a system-user token</summary>
+        <p style="margin-top:8px">A system user in the client's Meta Business settings with read access to the ad account. Paste its token once.</p>
+        <div class="row"><input type="password" id="metaTok" placeholder="System-user token" style="max-width:420px" autocomplete="off"><button class="btn sm" id="saveMeta">Save and test</button><span id="metaMsg" class="muted" style="font-size:12.5px;font-weight:700"></span></div>
+        <div class="accts" style="margin-top:8px;--sc:#0866FF">${((conn && conn.meta && conn.meta.accounts) || []).map(a => { const on = d.meta_ad_accounts.includes(String(a.id)); return `<label class="acct ${on ? 'on' : ''}"><input type="checkbox" data-meta="${esc(a.id)}" ${on ? 'checked' : ''}><span>${esc(a.name || a.id)}<small>${esc(a.id)}</small></span></label>`; }).join('')}</div></details>
+      </div></div>` : ''}
+
+    <details><summary>Is there a sign-in (OAuth) route too?</summary><div class="note">Yes, inside Performance Audit+ and SEOAudit++ Settings, but it needs a Google Cloud or Meta developer app. You don't need it when A, B or C covers the client.</div></details>
+    <div class="bar"><button class="btn" data-go="2">← Back</button><span class="sp"></span><button class="btn pri" data-go="4">Next: check →</button></div></div>`;
+
+  $$('.bar [data-go]').forEach(b => b.onclick = () => go(Number(b.dataset.go)));
+  $$('[data-redetect]').forEach(b => b.onclick = () => detect(true));
+  $$('[data-acct]').forEach(cb => cb.onchange = () => {
+    const src = cb.dataset.acct, cur = (S.c.sources.windsor[src] || []).filter(a => a.id !== cb.dataset.id);
+    if (cb.checked) cur.push({ id: cb.dataset.id, name: cb.dataset.name });
+    S.c.sources.windsor[src] = cur; S.suggested = false; queueSave(); const y = window.scrollY; vData(); window.scrollTo(0, y);
+  });
+  $$('[data-filter]').forEach(i => i.oninput = () => { S.filter[i.dataset.filter] = i.value; const pos = i.selectionStart, y = window.scrollY; vData(); window.scrollTo(0, y); const n = $(`[data-filter="${i.dataset.filter}"]`); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
+  const sk = $('#saveKey'); if (sk) sk.onclick = async () => {
+    const v = $('#wkey').value.trim(); if (!v) return toast('Paste the key first', true);
+    sk.disabled = true; sk.textContent = 'Saving…';
+    try { const r = await api('POST', '/keys', { windsor_api_key: v }); toast(r.test && r.test.ok === false ? 'Saved, but Windsor.ai refused the key: ' + r.test.message : `Saved to ${r.saved.length} tool${r.saved.length === 1 ? '' : 's'}${r.failed.length ? '; not saved to ' + r.failed.map(f => f.tool).join(', ') : ''}`, !!(r.test && r.test.ok === false)); await detect(true); }
+    catch (e) { toast(e.message, true); sk.disabled = false; sk.textContent = 'Save to every tool'; }
+  };
+  const drop = $('#drop'), pick = $('#pick');
+  if (drop) {
+    drop.onclick = () => pick.click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } };
+    pick.onchange = () => upload([...pick.files], 'data');
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); upload([...e.dataTransfer.files], 'data'); };
+  }
+  const lb = $('#leadBtn'); if (lb) { lb.onclick = () => $('#leadPick').click(); $('#leadPick').onchange = () => upload([...$('#leadPick').files], 'leads'); }
+  $$('[data-rm]').forEach(b => b.onclick = async () => { try { const c = await api('DELETE', `/clients/${S.c.id}/files/${b.dataset.rm}`); S.c.files = c.files; vData(); } catch (e) { toast(e.message, true); } });
+  const bindDirect = (id, key) => { const el = $(id); if (el) el.onchange = () => { d[key] = el.value.trim(); queueSave(); }; };
+  bindDirect('#ga4p', 'ga4_property'); bindDirect('#gscs', 'gsc_site');
+  $$('[data-meta]').forEach(cb => cb.onchange = () => { const s = new Set(d.meta_ad_accounts); cb.checked ? s.add(cb.dataset.meta) : s.delete(cb.dataset.meta); d.meta_ad_accounts = [...s]; queueSave(); cb.closest('.acct').classList.toggle('on', cb.checked); });
+  const direct = (btn, input, key, msg) => { const b = $(btn); if (!b) return; b.onclick = async () => {
+    const v = $(input).value.trim(); if (!v) return toast('Paste it first', true);
+    b.disabled = true; $(msg).textContent = 'Saving and testing…';
+    try { const r = await api('POST', '/keys', { [key]: v }); $(input).value = ''; const m = [(r.test && r.test.message) || 'Saved', r.serviceEmail ? `Viewer email to add: ${r.serviceEmail}` : ''].filter(Boolean).join(' · '); await detect(true); const el = $(msg); if (el) el.textContent = m; else toast(m); }
+    catch (e) { $(msg).textContent = e.message; b.disabled = false; } }; };
+  direct('#saveSa', '#saJson', 'google_sa_json', '#saMsg'); direct('#saveMeta', '#metaTok', 'meta_system_token', '#metaMsg');
+}
+async function upload(files, kind) {
+  if (!files.length) return;
+  await saveNow();
+  for (const f of files) {
+    if (f.size > 25 * 1024 * 1024) { toast(`${f.name} is larger than 25 MB`, true); continue; }
+    try { toast(`Uploading ${f.name}…`); const c = await api('POST', `/clients/${S.c.id}/files?name=${encodeURIComponent(f.name)}&kind=${kind}`, f, true); S.c.files = c.files; }
+    catch (e) { toast(`${f.name}: ${e.message}`, true); }
+  }
+  vData();
+}
+
+/* --------------------------- 4 · check & implement ------------------------- */
+async function loadReady() {
+  S.ready = null; if (S.step === 4) vCheck();
+  try { await saveNow(); S.ready = await api('GET', `/clients/${S.c.id}/readiness`); } catch (e) { S.ready = []; toast(e.message, true); }
+  if (S.step === 4) vCheck();
+}
+function vCheck() {
+  const R = S.ready;
+  const allReady = R && R.length && R.every(r => r.ready);
+  const icon = { block: '⛔', ack: '🟠', warn: '🟡', info: '💤' };
+  $('#view').innerHTML = `<div class="panel">${head(3, 'Pre-flight check', '⛔ must be fixed · 🟠 runs, but those numbers come out "not measured" · you decide.')}
+    ${!R ? '<div class="hello"><span class="big">🧪</span>Checking each tool…</div>' : `<div class="rgrid">${R.map(r => { const t = tool(r.tool);
+      const ok = r.checks.filter(c => c.level === 'ok'), prob = r.checks.filter(c => c.level !== 'ok');
+      const pct = Math.round(ok.length / r.checks.length * 100);
+      return `<div class="rc" style="${tc(t)}"><div class="top"><span class="emo">${t.emoji}</span><div><b>${esc(t.name)}</b><small>⏱ ${esc(t.time)}</small></div><span class="ring" style="--p:${pct}"><i>${ok.length}/${r.checks.length}</i></span></div>
+        <div class="mid"><div class="okchips">${ok.map(c => `<span class="tag ok" title="${esc(c.detail)}">✓ ${esc(c.label)}</span>`).join('')}</div>
+          ${prob.map(c => `<div class="prob ${c.level}"><span class="i">${icon[c.level]}</span><div><b>${esc(c.label)}</b>${esc(c.detail)}</div></div>`).join('')}
+          ${r.needsAck && !r.blocked ? `<label class="sw" style="margin-top:12px"><input type="checkbox" data-ack="${r.tool}" ${r.acked ? 'checked' : ''}> Run it anyway; 🟠 items will be marked not measured</label>` : ''}</div>
+        <div class="verdict" style="color:${r.ready ? 'var(--ok)' : r.blocked ? 'var(--bad)' : 'var(--warn)'}">${r.ready ? '🟢 Ready to go' : r.blocked ? '🔴 Needs a fix' : '🟠 Waiting for your OK'}</div></div>`; }).join('')}</div>`}
+    <div class="bar"><button class="btn" data-go="3">← Back to data</button><button class="btn" id="recheck">↻ Check again</button><span class="sp"></span>
+      <button class="launch" id="implement" ${allReady ? '' : 'disabled'}>🚀 Implement</button></div>
+    ${R && !allReady ? '<div class="muted" style="text-align:right;font-size:12.5px;font-weight:700;margin-top:8px">Implement unlocks when every tool is 🟢</div>' : ''}</div>`;
+  $$('.bar [data-go]').forEach(b => b.onclick = () => go(Number(b.dataset.go)));
+  $('#recheck').onclick = loadReady;
+  $$('[data-ack]').forEach(cb => cb.onchange = async () => { S.c.ack[cb.dataset.ack] = cb.checked; await saveNow(); loadReady(); });
+  $('#implement').onclick = async () => {
+    const b = $('#implement'); b.disabled = true; b.textContent = '🚀 Lifting off…';
+    try { await api('POST', `/clients/${S.c.id}/implement`); await pollRuns(true); S.step = 5; render(); window.scrollTo({ top: 0 }); }
+    catch (e) { toast(e.message, true); if (e.data && e.data.readiness) { S.ready = e.data.readiness; } vCheck(); }
+  };
+}
+
+/* --------------------------- 5 · progress & output ------------------------- */
+let pollT = null;
+async function pollRuns(once) {
+  clearTimeout(pollT);
+  if (S.c && S.c.id) { try { S.runs = await api('GET', '/runs?client=' + S.c.id); } catch { /* keep last */ } }
+  if (S.step === 5 && !once) paintRuns();
+  const live = S.runs.some(r => ['queued', 'running'].includes(r.status));
+  if (!once || live) pollT = setTimeout(() => pollRuns(false), live ? 3000 : 15000);
+}
+const latestPerTool = () => { const seen = new Set(); return S.runs.filter(r => !seen.has(r.tool) && seen.add(r.tool)); };
+function vRun() {
+  $('#view').innerHTML = `<div class="panel">${head(4, 'Agents at work', 'They run in the background. Close this page and come back any time.')}
+    <div id="runs"></div>
+    <div class="bar"><button class="btn" data-go="4">← Back to the check</button><span class="sp"></span><span class="muted" style="font-size:12.5px;font-weight:700" id="older"></span></div></div>`;
+  $$('.bar [data-go]').forEach(b => b.onclick = () => go(Number(b.dataset.go)));
+  paintRuns(); pollRuns(false);
+}
+const STATUS = { queued: '⏳ in the queue', running: '⚡ running', done: '🎉 finished', failed: '🛑 hit an error', stopped: '⏸ stopped', interrupted: '⏸ interrupted' };
+function paintRuns() {
+  const box = $('#runs'); if (!box) return;
+  const list = latestPerTool();
+  if (!list.length) { box.innerHTML = '<div class="placeholder"><span class="big">📭</span>Nothing has run for this client yet. Results land here.</div>'; return; }
+  for (const r of list) {
+    let card = $(`[data-run="${r.id}"]`, box);
+    const t = tool(r.tool);
+    if (!card) { card = document.createElement('div'); card.className = 'run'; card.dataset.run = r.id; card.style.cssText = tc(t); card.innerHTML = '<div class="live"></div><div class="outbox"></div>'; box.appendChild(card); }
+    const live = ['queued', 'running'].includes(r.status);
+    const open = S.open.has('steps:' + r.id);
+    const nDone = r.steps.filter(s => s.status === 'done').length;
+    $('.live', card).innerHTML = `<div class="top"><span class="emo">${t.emoji}</span><b>${esc(t.name)}</b><span class="glass">${STATUS[r.status] || esc(r.status)}</span><span class="sp"></span>
+        ${live ? `<button class="pill" data-stop="${r.id}">■ Stop</button>` : r.status !== 'done' ? `<button class="pill" data-resume="${r.id}">▶ Resume</button>` : ''}</div>
+      <div class="body">
+        <div class="dial ${live ? 'live' : ''}" style="--p:${r.percent}${r.status === 'failed' ? ';--a:var(--bad)' : r.status === 'done' ? ';--a:var(--ok)' : ''}" role="progressbar" aria-valuenow="${r.percent}" aria-valuemin="0" aria-valuemax="100"><div class="v"><b>${r.percent}%</b><small>${r.status === 'done' ? 'done' : 'complete'}</small></div></div>
+        <div style="min-width:0;width:100%">
+          <div class="stats"><div class="stat" style="--sb:#e6efff"><small>⏱ time so far</small><b>${dur(r.elapsedMs)}</b></div>
+            ${live ? `<div class="stat" style="--sb:#fff1d6"><small>⏳ about left</small><b>${dur(r.remainingMs)}</b></div>` : ''}
+            ${r.steps.length ? `<div class="stat" style="--sb:#e2f8ee"><small>🧩 steps</small><b>${Math.min(r.steps.length, nDone + (live ? 1 : 0))} / ${r.steps.length}</b></div>` : ''}</div>
+          ${r.steps.length ? `<div class="track" aria-hidden="true">${r.steps.map(s => `<i class="${s.status}" title="${esc(s.name)}"></i>`).join('')}</div>` : ''}
+          <div class="now">${r.status === 'failed' ? `<span style="color:var(--bad)">🛑 ${esc(r.error || '')}</span>` : live && r.current ? `${esc(r.current)}${r.message && r.message !== r.current ? ` <span class="muted">· ${esc(r.message)}</span>` : ''}` : esc(r.message || '')}</div>
+          ${r.status === 'failed' ? '<div class="note">▶ Resume picks up at the step that failed. Finished steps are reused, not paid for again.</div>' : ''}
+          ${(r.warnings || []).map(w => `<div class="note warn">${esc(w)}</div>`).join('')}
+          ${r.steps.length ? `<details data-steps="${r.id}" ${open ? 'open' : ''}><summary>Every step</summary>${r.steps.map(s => `<div class="st ${s.status}"><span class="d"></span><span class="nm">${esc(s.name)}${s.status === 'running' && s.message ? ` <span class="muted">· ${esc(s.message)}</span>` : s.status === 'failed' ? ` <span style="color:var(--bad)">· ${esc(s.message || '')}</span>` : s.mode === 'cached' ? ' <span class="muted">· reused</span>' : ''}</span><span class="tm">${s.status === 'done' ? dur(s.tookMs || (s.endedAt - s.startedAt)) : s.status === 'running' ? dur(Date.now() - s.startedAt) + ' of ~' + dur(s.estMs) : '~' + dur(s.estMs)}</span></div>`).join('')}</details>` : ''}
+        </div></div>`;
+    $$('[data-stop]', card).forEach(b => b.onclick = async () => { b.disabled = true; await api('POST', `/runs/${r.id}/stop`).catch(e => toast(e.message, true)); pollRuns(false); });
+    $$('[data-resume]', card).forEach(b => b.onclick = async () => { b.disabled = true; await api('POST', `/runs/${r.id}/resume`).catch(e => toast(e.message, true)); pollRuns(false); });
+    const ds = $('[data-steps]', card); if (ds) ds.ontoggle = () => ds.open ? S.open.add('steps:' + r.id) : S.open.delete('steps:' + r.id);
+    paintOutput(r, $('.outbox', card));
+  }
+  const older = S.runs.length - list.length; const o = $('#older'); if (o) o.textContent = older > 0 ? `${older} earlier run${older === 1 ? '' : 's'} live on in the tools themselves` : '';
+}
+const FMT = { docx: ['Word', 'DOC', '#2B6FD6'], pptx: ['PowerPoint', 'PPT', '#E8642C'], xlsx: ['Excel', 'XLS', '#1E9E5A'], pdf: ['PDF', 'PDF', '#E23D5B'] };
+function paintOutput(r, box) {
+  const key = r.id + ':' + r.status;
+  if (box.dataset.key === key) return;                   // do not rebuild a panel the user may be reading
+  box.dataset.key = key;
+  const want = FMT[r.format] || FMT.docx;
+  if (r.status !== 'done') { box.innerHTML = `<div class="placeholder"><span class="big">${['queued', 'running'].includes(r.status) ? '🎁' : '📭'}</span>${['queued', 'running'].includes(r.status) ? `Your ${esc(want[0])} file appears here when ${esc(tool(r.tool).name)} finishes.` : 'No output yet.'}</div>`; return; }
+  const f = r.output || {}, main = f.format || r.format;
+  const tile = (x, isMain) => `<a class="ft ${isMain ? 'main' : ''}" style="--fc:${FMT[x][2]}" href="/api/onboard/runs/${r.id}/file?format=${x}" ${isMain ? '' : 'data-other'}><span class="ext">${FMT[x][1]}</span><span>${isMain ? 'Download ' : ''}${FMT[x][0]}<small>${isMain ? (f.bytes ? kb(f.bytes) + ' · ready' : 'ready') : 'made on request'}</small></span></a>`;
+  box.innerHTML = `<div class="out"><h4>🎉 ${esc(r.brand || '')} is ready<span class="sp"></span><a class="btn sm" target="_blank" rel="noopener" data-app>Open in ${esc(tool(r.tool).name)} ↗</a></h4>
+    <div class="filetiles">${tile(main, true)}${Object.keys(FMT).filter(x => x !== main).map(x => tile(x, false)).join('')}</div>
+    ${f.filename ? `<div class="muted" style="font-size:12px;font-weight:600;margin-top:8px">${esc(f.filename)}${f.folder ? ' · saved in ' + esc(f.folder) : ''}</div>` : ''}
+    ${(r.gaps || []).length ? `<div class="note warn" style="margin-top:12px"><b>🟠 ${r.gaps.length} data gap${r.gaps.length === 1 ? '' : 's'} the tool reported.</b> These parts are not grounded in the client's own data:<ul style="margin:6px 0 0 18px;padding:0">${r.gaps.slice(0, 12).map(g => `<li><b>${esc(g.what)}</b> <span style="opacity:.7">(${esc(g.where)})</span>${g.detail ? '<br>' + esc(String(g.detail).slice(0, 320)) : ''}</li>`).join('')}</ul></div>` : '<div class="note ok" style="margin-top:12px">🟢 The tool reported no data gaps for this run.</div>'}
+    <div class="pv muted" style="margin-top:10px;font-size:13.5px">Loading the preview…</div></div>`;
+  $$('[data-other]', box).forEach(a => a.onclick = () => toast('Building that format; the download starts when it is ready'));
+  loadPreview(r, box);
+}
+function sections(secs) {
+  return (secs || []).map(s => `<div class="sec"><h5>${esc(s.heading || '')}</h5>${s.text ? `<p>${esc(s.text)}</p>` : ''}${(s.bullets || []).length ? `<ul>${s.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}${s.table && s.table.columns ? `<div class="tw"><table><thead><tr>${s.table.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${(s.table.rows || []).map(row => `<tr>${row.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}</div>`).join('');
+}
+async function loadPreview(r, box) {
+  const pv = $('.pv', box);
+  try {
+    const o = S.outputs[r.id] || (S.outputs[r.id] = await api('GET', `/runs/${r.id}/output`));
+    const app = $('[data-app]', box); if (app) app.href = o.appUrl;
+    pv.classList.remove('muted');
+    if (o.kind === 'audit') {
+      pv.innerHTML = `<div class="scores"><div class="score">SEO health<b>${o.health == null ? '–' : Math.round(o.health)}</b></div>${o.healthAfter != null ? `<div class="score">after the plan<b>${Math.round(o.healthAfter)}</b></div>` : ''}${Object.entries(o.scores).map(([k, v]) => `<div class="score">${esc(k)}<b>${Math.round(v)}</b></div>`).join('')}</div>
+        <div class="row" style="margin-bottom:8px"><span class="tag ${o.measured.search_console ? 'ok' : 'warn'}">Search Console ${o.measured.search_console ? 'measured' : 'not read'}</span><span class="tag ${o.measured.ga4 ? 'ok' : 'warn'}">GA4 ${o.measured.ga4 ? 'measured' : 'not read'}</span>${Object.entries(o.severity).map(([k, v]) => `<span class="tag">${v} ${esc(k)}</span>`).join('')}</div>
+        ${o.findings.length ? `<div class="tw"><table><thead><tr><th>Top findings</th><th>Audit</th><th>Severity</th><th>Affected</th></tr></thead><tbody>${o.findings.map(f => `<tr><td>${esc(f.title)}</td><td>${esc(f.audit)}</td><td>${esc(f.severity)}</td><td>${esc(f.affected == null ? '' : f.affected)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    } else {
+      pv.innerHTML = o.agents.map(a => `<details data-agent="${a.key}" ${S.open.has('ag:' + r.id + a.key) ? 'open' : ''}><summary>${esc(a.name)}${a.mode === 'degraded' ? ' <span class="tag bad">incomplete</span>' : ''}</summary><div class="muted" style="margin:6px 0;font-weight:600">${esc(a.summary || '')}</div><div class="body"></div></details>`).join('') || 'No agent output found.';
+      $$('[data-agent]', pv).forEach(dt => {
+        const load = async () => {
+          const id = r.id + dt.dataset.agent; dt.open ? S.open.add('ag:' + id) : S.open.delete('ag:' + id);
+          if (!dt.open || dt.dataset.loaded) return; dt.dataset.loaded = 1;
+          const body = $('.body', dt); body.textContent = 'Loading…';
+          try { const d = S.agentOut[id] || (S.agentOut[id] = await api('GET', `/runs/${r.id}/agent/${dt.dataset.agent}`)); body.innerHTML = sections(d.sections); } catch (e) { body.textContent = e.message; delete dt.dataset.loaded; }
+        };
+        dt.ontoggle = load; if (dt.open) load();
+      });
+    }
+  } catch (e) { pv.textContent = 'Preview unavailable: ' + e.message; }
+}
+
+/* ---------------------------------- boot ----------------------------------- */
+$('#clientSel').onchange = e => openClient(e.target.value);
+$('#newClient').onclick = () => openClient('');
+(async () => {
+  try { S.meta = await api('GET', '/tools'); }
+  catch (e) { $('#view').innerHTML = `<div class="panel hello"><span class="big">🔌</span>The onboarding hub is not reachable: ${esc(e.message)}</div>`; return; }
+  await openClient(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

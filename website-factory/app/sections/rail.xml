@@ -1,0 +1,8 @@
+<section class="s s-rail" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header></div>
+<div class="track" tabindex="0" role="group" aria-label="{s.title}"><For each="s.items" as="it"><article class="slide"><div class="media"><Pic of="it.image" class="pic" sizes="(min-width: 900px) 26vw, 74vw"/></div><h3 class="h4">{it.title}</h3><p>{it.text}</p><Btn of="it.link" kind="text"/></article></For></div>
+</section>

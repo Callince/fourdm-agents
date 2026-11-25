@@ -1,0 +1,4 @@
+# Python side of WebTester+ (the Selenium harness in probe/)
+selenium==4.36.0
+pillow>=10.0
+websocket-client>=1.6

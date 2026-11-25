@@ -1,0 +1,7 @@
+<section class="s s-hero-editorial" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap">
+  <div class="top"><If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If><Title of="s.title" as="h1" class="h0"/></div>
+  <figure class="plate"><Pic of="s.image" class="pic" sizes="(min-width: 900px) 66vw, 100vw" eager="true"/><If test="s.caption"><figcaption>{s.caption}</figcaption></If></figure>
+  <div class="aside"><p class="lede">{s.intro}</p><If test="s.cta || s.cta2"><div class="actions"><Btn of="s.cta" kind="primary"/><Btn of="s.cta2" kind="ghost"/></div></If></div>
+</div>
+</section>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}PNR Monitor - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>PNR Monitor</h1>
+<p class="sub">Polls on a schedule, tells you the moment status moves, and gives a hold /
+switch / go-Tatkal call factoring the chart-preparation deadline.</p>
+<a class="btn" href="{{ url_for('pnr_new') }}">+ Watch a new PNR</a>
+
+<div class="card" style="margin-top:16px">
+  {% if watches %}
+  <table>
+    <tr><th>PNR</th><th>Train</th><th>Date</th><th>Status</th><th>Active</th><th></th></tr>
+    {% for w in watches %}
+    <tr>
+      <td><a href="{{ url_for('pnr_view', watch_id=w.id) }}">{{ w.pnr_number }}</a></td>
+      <td>{{ w.train_no }} {{ w.train_name }}</td>
+      <td>{{ w.journey_date }}</td>
+      <td>{{ w.current_status or '—' }}{% if w.current_waitlist %} (WL {{ w.current_waitlist }}){% endif %}</td>
+      <td>{{ 'Yes' if w.active else 'Paused' }}</td>
+      <td><a href="{{ url_for('pnr_view', watch_id=w.id) }}">View →</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">No PNRs watched yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

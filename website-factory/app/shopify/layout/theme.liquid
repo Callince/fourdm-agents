@@ -1,0 +1,32 @@
+<!doctype html>
+<html class="no-js" lang="{{ request.locale.iso_code }}" %LOOK%>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="%BG%">
+    <link rel="canonical" href="{{ canonical_url }}">
+    {%- if settings.favicon != blank -%}
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 64, height: 64 }}">
+    {%- else -%}
+      <link rel="icon" type="image/svg+xml" href="{{ 'icon.svg' | asset_url }}">
+    {%- endif -%}
+    {% render 'meta-tags' %}
+    {{ content_for_header }}
+    %FONTS%
+    {{ 'site.css' | asset_url | stylesheet_tag: preload: true }}
+    {{ 'shop.css' | asset_url | stylesheet_tag }}
+    %PAGECSS%
+    <script src="{{ 'site.js' | asset_url }}" defer></script>
+    <script src="{{ 'shop.js' | asset_url }}" defer></script>
+  </head>
+  <body data-cart-url="{{ routes.cart_url }}" data-cart-add="{{ routes.cart_add_url }}" data-cart-change="{{ routes.cart_change_url }}" data-predictive="{{ routes.predictive_search_url }}">
+    <a class="skip" href="#main">{{ 'accessibility.skip' | t }}</a>
+    {% sections 'header-group' %}
+    <main id="main" tabindex="-1">
+      %BODY%
+    </main>
+    {% sections 'footer-group' %}
+    {% section 'cart-drawer' %}
+    <p class="vh" role="status" data-live></p>
+  </body>
+</html>

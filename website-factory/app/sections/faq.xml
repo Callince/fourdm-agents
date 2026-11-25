@@ -1,0 +1,7 @@
+<section class="s s-faq" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><div class="qa"><For each="s.items" as="it"><details><summary><span>{it.q}</span><Icon name="plus"/></summary><div class="a"><p>{it.a}</p></div></details></For></div></div>
+</section>

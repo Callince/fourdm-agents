@@ -1,0 +1,37 @@
+{%- liquid
+  assign shelf = section.settings.collection
+  if shelf == blank
+    assign shelf = collections.all
+  endif
+-%}
+<section class="s s-cards s-products" data-tone="{{ section.settings.tone }}" id="{{ section.settings.anchor | default: section.id }}">
+  <div class="wrap">
+    <header class="head" data-reveal="">
+      {%- if section.settings.eyebrow != blank -%}<p class="eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      {%- if section.settings.title != blank -%}<h2 class="h2">{%- render 'title', text: section.settings.title -%}</h2>{%- endif -%}
+      {%- if section.settings.intro != blank -%}<p class="lede">{{ section.settings.intro | escape }}</p>{%- endif -%}
+    </header>
+    {%- if shelf.products.size > 0 -%}
+      <div class="pgrid">
+        {%- for product in shelf.products limit: section.settings.count -%}
+          {%- render 'product-card', product: product, sizes: '(min-width: 900px) 23vw, 50vw' -%}
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      <div class="grid">
+        {%- for block in section.blocks -%}
+          <article class="card" data-reveal="" {{ block.shopify_attributes }}>
+            <div class="media">{%- render 'picture', image: block.settings.image, bundled: block.settings.image_bundled, class: 'pic', sizes: '(min-width: 900px) 30vw, 100vw' -%}</div>
+            <h3 class="h3">{{ block.settings.title | escape }}</h3><p>{{ block.settings.text | escape }}</p>
+            {%- render 'btn', label: block.settings.link_label, link: block.settings.link_link, kind: 'text' -%}
+          </article>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+    {%- if section.settings.cta_label != blank -%}<div class="actions">{%- render 'btn', label: section.settings.cta_label, link: section.settings.cta_link, kind: 'primary' -%}</div>{%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+%SCHEMA%
+{% endschema %}

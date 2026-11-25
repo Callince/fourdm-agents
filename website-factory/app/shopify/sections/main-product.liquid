@@ -1,0 +1,199 @@
+{%- liquid
+  assign current = product.selected_or_first_available_variant
+  assign form_id = 'buy-' | append: section.id
+-%}
+<section class="s s-product" data-tone="base" data-product data-section="{{ section.id }}" data-url="{{ product.url }}">
+  <div class="wrap">
+    <div class="gallery" data-gallery>
+      {%- if product.media.size > 0 -%}
+        <div class="stage-media" data-stage tabindex="0" role="group" aria-label="{{ 'products.gallery' | t }}">
+          {%- assign lead = product.selected_or_first_available_variant.featured_media | default: product.featured_media -%}
+          {%- for media in product.media -%}
+            <figure class="pm" id="media-{{ media.id }}" data-media="{{ media.id }}">
+              {%- liquid
+                assign how = 'lazy'
+                assign rank = 'auto'
+                if media.id == lead.id
+                  assign how = 'eager'
+                  assign rank = 'high'
+                endif
+              -%}
+              {%- case media.media_type -%}
+                {%- when 'image' -%}
+                  <span class="pic">{{ media | image_url: width: 2000 | image_tag: loading: how, fetchpriority: rank, sizes: '(min-width: 900px) 55vw, 100vw', widths: '360, 540, 720, 960, 1200, 1600, 2000' }}</span>
+                {%- when 'external_video' -%}
+                  {{ media | external_video_url: rel: 0 | external_video_tag: title: media.alt, loading: 'lazy' }}
+                {%- when 'video' -%}
+                  {{ media | video_tag: controls: true, preload: 'none', playsinline: true }}
+                {%- when 'model' -%}
+                  {{ media | model_viewer_tag }}
+                {%- else -%}
+                  {{ media | media_tag }}
+              {%- endcase -%}
+            </figure>
+          {%- endfor -%}
+        </div>
+        {%- if product.media.size > 1 -%}
+          <ul class="thumbs">
+            {%- for media in product.media -%}
+              <li>
+                <button type="button" data-show="{{ media.id }}" aria-label="{{ 'products.view' | t: n: forloop.index }}" {% if media.id == lead.id %}aria-current="true"{% endif %}>
+                  {{ media.preview_image | image_url: width: 240 | image_tag: loading: 'lazy', alt: '', sizes: '84px', widths: '84, 168, 240' }}
+                </button>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      {%- else -%}
+        <span class="pic">{{ 'product-1' | placeholder_svg_tag: 'ph' }}</span>
+      {%- endif -%}
+    </div>
+    <div class="buy" data-buy>
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
+          {%- when '@app' -%}
+            {% render block %}
+          {%- when 'vendor' -%}
+            <p class="eyebrow" {{ block.shopify_attributes }}>{{ product.vendor | escape }}</p>
+          {%- when 'title' -%}
+            <h1 class="h1" {{ block.shopify_attributes }}>{{ product.title | escape }}</h1>
+          {%- when 'price' -%}
+            <div {{ block.shopify_attributes }}>
+              <div data-price>{%- render 'price', product: product, variant: current, large: true -%}</div>
+              <p class="mutes">
+                {%- if cart.taxes_included -%}{{ 'products.taxes_included' | t }}{%- endif -%}
+                {%- if shop.shipping_policy.body != blank %} <a href="{{ shop.shipping_policy.url }}">{{ 'cart.shipping_policy' | t }}</a>{%- endif -%}
+              </p>
+              {%- form 'product', product, class: 'installments' -%}
+                <input type="hidden" name="id" value="{{ current.id }}">
+                {{ form | payment_terms }}
+              {%- endform -%}
+            </div>
+          {%- when 'variants' -%}
+            {%- unless product.has_only_default_variant -%}
+              <div class="options" data-options {{ block.shopify_attributes }}>
+                {%- for option in product.options_with_values -%}
+                  <fieldset>
+                    <legend>{{ option.name | escape }}: <span>{{ option.selected_value | escape }}</span></legend>
+                    <div class="chips">
+                      {%- for value in option.values -%}
+                        {%- assign vid = form_id | append: '-' | append: option.position | append: '-' | append: forloop.index -%}
+                        <input
+                          type="radio"
+                          id="{{ vid }}"
+                          name="{{ form_id }}-{{ option.position }}"
+                          value="{{ value.id }}"
+                          data-value="{{ value.id }}"
+                          {% if value.product_url %}data-product-url="{{ value.product_url }}"{% endif %}
+                          {% if value.selected %}checked{% endif %}
+                          form="{{ form_id }}"
+                        >
+                        <label for="{{ vid }}" class="{% unless value.available %}gone{% endunless %}">
+                          {%- if value.swatch -%}<span class="swatch" style="{% if value.swatch.image %}background-image:url({{ value.swatch.image | image_url: width: 64 }}){% else %}background:{{ value.swatch.color }}{% endif %}"></span>{%- endif -%}
+                          {{ value.name | escape }}
+                          {%- unless value.available -%}<span class="vh"> {{ 'products.sold_out' | t }}</span>{%- endunless -%}
+                        </label>
+                      {%- endfor -%}
+                    </div>
+                  </fieldset>
+                {%- endfor -%}
+              </div>
+            {%- endunless -%}
+          {%- when 'buttons' -%}
+            <div {{ block.shopify_attributes }} data-buttons>
+              {%- form 'product', product, id: form_id, class: 'buyform', data-add: '', novalidate: 'novalidate' -%}
+                <input type="hidden" name="id" value="{{ current.id }}" {% unless current.available %}disabled{% endunless %}>
+                {%- if product.selling_plan_groups.size > 0 -%}
+                  <label class="plan">{{ 'products.purchase_option' | t }}
+                    <select name="selling_plan">
+                      {%- unless product.requires_selling_plan -%}<option value="">{{ 'products.one_time' | t }}</option>{%- endunless -%}
+                      {%- for group in product.selling_plan_groups -%}
+                        {%- for plan in group.selling_plans -%}<option value="{{ plan.id }}">{{ plan.name | escape }}</option>{%- endfor -%}
+                      {%- endfor -%}
+                    </select>
+                  </label>
+                {%- endif -%}
+                {%- if product.gift_card? and block.settings.gift_recipient -%}
+                  <details class="gift">
+                    <summary>{{ 'gift.send' | t }}</summary>
+                    <input type="hidden" name="properties[__shopify_send_gift_card_to_recipient]" value="on" disabled data-gift>
+                    <label for="{{ form_id }}-ge">{{ 'gift.email' | t }}</label>
+                    <input id="{{ form_id }}-ge" type="email" name="properties[Recipient email]" value="{{ form.email | escape }}" disabled data-gift required>
+                    <label for="{{ form_id }}-gn">{{ 'gift.name' | t }}</label>
+                    <input id="{{ form_id }}-gn" type="text" name="properties[Recipient name]" value="{{ form.name | escape }}" disabled data-gift>
+                    <label for="{{ form_id }}-gm">{{ 'gift.message' | t }}</label>
+                    <textarea id="{{ form_id }}-gm" name="properties[Message]" maxlength="200" disabled data-gift>{{ form.message | escape }}</textarea>
+                    <label for="{{ form_id }}-gd">{{ 'gift.date' | t }}</label>
+                    <input id="{{ form_id }}-gd" type="date" name="properties[Send on]" value="{{ form.send_on }}" disabled data-gift>
+                    <input type="hidden" name="properties[__shopify_offset]" value="" disabled data-gift data-offset>
+                  </details>
+                {%- endif -%}
+                <div class="row">
+                  {%- capture qid -%}{{ form_id }}-qty{%- endcapture -%}
+                  {%- render 'quantity', id: qid, name: 'quantity', value: 1, min: current.quantity_rule.min, max: current.quantity_rule.max, step: current.quantity_rule.increment, title: product.title -%}
+                  <button class="btn primary" type="submit" name="add" {% unless current.available %}disabled{% endunless %}>
+                    {%- if current.available -%}{{ 'products.add' | t }}{%- else -%}{{ 'products.sold_out' | t }}{%- endif -%}
+                  </button>
+                </div>
+                {%- if block.settings.fast_checkout -%}{{ form | payment_button }}{%- endif -%}
+                <p class="err" role="alert" data-error>{%- if form.errors -%}{{ form.errors | default_errors }}{%- endif -%}</p>
+              {%- endform -%}
+            </div>
+          {%- when 'pickup' -%}
+            <div {{ block.shopify_attributes }} data-pickup="{{ current.id }}" data-root="{{ routes.root_url }}" {% unless current.available and current.store_availabilities.size > 0 %}hidden{% endunless %}></div>
+          {%- when 'description' -%}
+            <div class="rich" {{ block.shopify_attributes }}>{{ product.description }}</div>
+          {%- when 'law' -%}
+            <div {{ block.shopify_attributes }}>{%- render 'product-law', product: product -%}</div>
+          {%- when 'tab' -%}
+            {%- if block.settings.heading != blank -%}
+              <details class="tab" {{ block.shopify_attributes }}>
+                <summary>{{ block.settings.heading | escape }}{% render 'icon', name: 'plus' %}</summary>
+                <div class="rich">{{ block.settings.text }}{{ block.settings.page.content }}</div>
+              </details>
+            {%- endif -%}
+          {%- when 'complementary' -%}
+            <div {{ block.shopify_attributes }} data-recommend data-url="{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit=3&intent=complementary">
+              {%- if recommendations.performed and recommendations.products_count > 0 -%}
+                <h2 class="h4">{{ block.settings.heading | escape }}</h2>
+                <ul class="pairs">
+                  {%- for item in recommendations.products -%}
+                    <li><a href="{{ item.url }}"><span class="pic">{%- if item.featured_media -%}{{ item.featured_media | image_url: width: 240 | image_tag: loading: 'lazy', alt: '', sizes: '72px', widths: '72, 144, 240' }}{%- endif -%}</span><span>{{ item.title | escape }}</span></a>{%- render 'price', product: item -%}</li>
+                  {%- endfor -%}
+                </ul>
+              {%- endif -%}
+            </div>
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Product",
+  "blocks": [
+    { "type": "@app" },
+    { "type": "vendor", "name": "Vendor", "limit": 1 },
+    { "type": "title", "name": "Title", "limit": 1 },
+    { "type": "price", "name": "Price", "limit": 1 },
+    { "type": "variants", "name": "Options", "limit": 1 },
+    { "type": "buttons", "name": "Buy buttons", "limit": 1, "settings": [
+      { "type": "checkbox", "id": "fast_checkout", "label": "Show accelerated checkout", "default": true },
+      { "type": "checkbox", "id": "gift_recipient", "label": "Offer to send gift cards", "default": true }
+    ] },
+    { "type": "pickup", "name": "Pickup availability", "limit": 1 },
+    { "type": "description", "name": "Description", "limit": 1 },
+    { "type": "law", "name": "Legal details", "limit": 1 },
+    { "type": "tab", "name": "Collapsible row", "settings": [
+      { "type": "text", "id": "heading", "label": "Heading" },
+      { "type": "richtext", "id": "text", "label": "Text" },
+      { "type": "page", "id": "page", "label": "Page" }
+    ] },
+    { "type": "complementary", "name": "Goes well with", "limit": 1, "settings": [
+      { "type": "text", "id": "heading", "label": "Heading", "default": "Goes well with" }
+    ] }
+  ],
+  "settings": []
+}
+{% endschema %}

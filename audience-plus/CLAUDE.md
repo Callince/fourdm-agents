@@ -1,0 +1,2 @@
+@AGENTS.md
+@docs/EXPERIENCE-V2.md

@@ -1,0 +1,7 @@
+<section class="s s-page-hero" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap">
+  <div class="copy"><If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If><Title of="s.title" as="h1" class="h1"/><If test="s.intro"><p class="lede">{s.intro}</p></If></div>
+  <If test="s.image"><div class="band"><Pic of="s.image" class="pic" sizes="100vw" eager="true"/></div></If>
+  <If test="!s.image"><Art name="band" class="band-art"/></If>
+</div>
+</section>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#171a3a">
+<title>HireAI — Agentic Talent Acquisition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23171a3a'/><circle cx='46' cy='38' r='13' fill='none' stroke='%235b5bd6' stroke-width='7'/><path d='M22 76c0-13 11-21 24-21s24 8 24 21' fill='none' stroke='%235b5bd6' stroke-width='7' stroke-linecap='round'/><circle cx='76' cy='27' r='9' fill='%230ea5a3'/></svg>">
+</head>
+<body>
+
+<!-- ══════════ SPLASH ══════════ -->
+<section id="splash" class="splash">
+  <div class="splash-inner">
+    <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="orbit orbit-1" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <circle class="orbit orbit-2" cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <circle cx="60" cy="60" r="27" fill="#fff"/>
+      <circle cx="56" cy="53" r="7" fill="none" stroke="#171a3a" stroke-width="3.6"/>
+      <path d="M43 72c0-7 6-11 13-11s13 4 13 11" fill="none" stroke="#171a3a" stroke-width="3.6" stroke-linecap="round"/>
+      <circle class="satellite" cx="60" cy="8" r="5.5" fill="#3ee6c4"/>
+    </svg>
+    <h1 class="splash-word">Hire<span>AI</span></h1>
+    <p class="splash-tag">Research · Strategy · Sourcing · Validation · Benchmark · Score</p>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</section>
+
+<div class="shell hidden" id="shell">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside class="rail" id="rail">
+    <div class="rail-brand">
+      <div class="rail-mark">HAI</div>
+      <div><b>HireAI</b><span>Talent Intelligence</span></div>
+    </div>
+    <nav class="rail-nav" id="nav"></nav>
+    <div class="rail-foot">
+      <div class="rail-status" id="st-models"><span class="dot"></span><span>Open models</span></div>
+      <div class="rail-status" id="st-sources"><span class="dot"></span><span>Talent sources</span></div>
+    </div>
+  </aside>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <main class="main">
+    <header class="topbar">
+      <button class="iconbtn hidden" id="burger" aria-label="Menu">☰</button>
+      <div>
+        <h1 id="page-title">Dashboard</h1>
+        <div class="sub" id="page-sub">—</div>
+      </div>
+      <div class="topbar-right">
+        <div class="mandate-pick" id="mandate-pick">
+          <label for="mandate-select">Mandate</label>
+          <select id="mandate-select"></select>
+        </div>
+        <button class="iconbtn" id="btn-theme" title="Toggle theme" aria-label="Toggle theme">◐</button>
+        <button class="iconbtn" id="btn-settings" title="Settings" aria-label="Settings">⚙</button>
+        <button class="btn grad" id="btn-runall">Run the network</button>
+      </div>
+    </header>
+
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<!-- ══════════ CANDIDATE DRAWER ══════════ -->
+<div class="drawer-scrim" id="drawer-scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+
+<!-- ══════════ SETTINGS ══════════ -->
+<div class="modal hidden" id="settings-modal">
+  <div class="box">
+    <div class="mhead"><h3>Connections &amp; Agent Models</h3><button class="iconbtn" id="settings-close">✕</button></div>
+    <div class="card-body">
+      <div class="section-label">Models</div>
+      <div class="field">
+        <label>OpenRouter API key <span class="opt">required — runs every open-source model</span></label>
+        <input type="password" id="s-openrouter" placeholder="sk-or-… (leave blank to keep current)">
+        <div class="note" id="s-open-note">Not connected.</div>
+        <div class="note">Every agent defaults to an open-source model — DeepSeek-R1, Kimi K2, Qwen3-235B, GLM-4.6, Llama 4 Maverick — all through this one key.</div>
+      </div>
+      <div class="field">
+        <label>Anthropic API key <span class="opt">optional — the alternate provider path</span></label>
+        <input type="password" id="s-key" placeholder="sk-ant-… (leave blank to keep current)">
+        <div class="note" id="s-key-note">Not connected.</div>
+      </div>
+
+      <div class="section-label">Talent sources</div>
+      <div class="field">
+        <label>Apify API token <span class="opt">required for real candidates</span></label>
+        <input type="password" id="s-apify" placeholder="apify_api_… (leave blank to keep current)">
+        <div class="note" id="s-apify-note">Not connected.</div>
+        <div class="note">Add only the token — the right actor is selected <b>automatically</b> per source. Without it the agents run but refuse to name candidates, and hand you the pool definition and the searches to run instead.</div>
+        <div class="auto-actors" id="apify-auto"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>DataForSEO login <span class="opt">optional</span></label>
+          <input id="s-dfs-login" placeholder="email/login">
+        </div>
+        <div class="field">
+          <label>DataForSEO password</label>
+          <input type="password" id="s-dfs-pass" placeholder="leave blank to keep current">
+        </div>
+      </div>
+      <div class="note" id="s-dfs-note">Not connected.</div>
+      <div class="field" style="margin-top:14px">
+        <label>People Data Labs API key <span class="opt">optional — the only path that returns phone numbers</span></label>
+        <input type="password" id="s-pdl" placeholder="leave blank to keep current">
+        <div class="note" id="s-pdl-note">Not connected.</div>
+        <div class="note">Contact lookup is billable and off by default. Turn it on per mandate. Contact details are only ever written from a verified source — never generated by a model.</div>
+      </div>
+
+      <div class="section-label">Data governance</div>
+      <div class="field">
+        <label>Retention window <span class="opt">auto-purge raw sourced-but-unused profiles</span></label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="number" id="s-retention" min="0" step="1" style="max-width:110px" placeholder="0 = off">
+          <span class="note" style="margin:0">days. Sourced profiles never put forward are deleted after this; the shortlist is kept.</span>
+        </div>
+      </div>
+      <div class="field">
+        <label class="chip" id="s-eugate-chip" style="cursor:pointer"><input type="checkbox" id="s-eugate"><span class="tick">✓</span> EU/UK sourcing gate</label>
+        <div class="note">When on, EU/UK mandates withhold email/phone enrichment until the candidate-notice step is acknowledged on the mandate. Per-candidate “Forget” (erasure) and “Notice” (Article 14) live on the shortlist.</div>
+        <div style="margin-top:8px"><button class="btn ghost small" id="s-comp-save">Save data-governance settings</button> <span class="note" id="s-comp-note" style="margin:0"></span></div>
+      </div>
+
+      <div class="section-label">Project Brain</div>
+      <div class="field">
+        <label>Pasted hiring knowledge <span class="opt">every agent adheres to this</span></label>
+        <textarea id="s-brain" placeholder="Hiring policy, comp philosophy, interview standards, employer-brand guidelines…" style="min-height:90px"></textarea>
+        <div class="note"><span id="s-brain-chars">0</span> characters loaded (files + pasted).</div>
+      </div>
+      <div class="field">
+        <label>Upload files or a folder <span class="opt">any extension</span></label>
+        <div style="display:flex;gap:8px">
+          <label class="btn ghost small"><input type="file" id="brain-files" multiple hidden>+ Add files</label>
+          <label class="btn ghost small"><input type="file" id="brain-folder" hidden>+ Add folder</label>
+        </div>
+        <div class="filelist" id="brain-list"></div>
+      </div>
+
+      <div class="section-label">Per-agent models</div>
+      <div id="s-models"></div>
+      <div class="note">Each agent defaults to the strongest open-source deep-research model and offers the top five. The Anthropic equivalent is listed last so that path stays usable.</div>
+      <div style="display:flex;gap:9px;margin-top:20px">
+        <button class="btn" id="settings-save">Save settings</button>
+        <button class="btn ghost" id="settings-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ THE DECISION PROMPT ══════════ -->
+<div class="decision hidden" id="decision"></div>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

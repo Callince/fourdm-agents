@@ -1,0 +1,26 @@
+<section class="s s-page-hero" data-tone="base"><div class="wrap"><div class="copy"><h1 class="h0">{{ 'collections.title' | t }}</h1></div></div></section>
+<section class="s s-cards" data-tone="base">
+  <div class="wrap">
+    {%- paginate collections by 24 -%}
+      <div class="grid">
+        {%- for collection in collections -%}
+          <article class="card">
+            <div class="media"><span class="pic">
+              {%- if collection.featured_image -%}
+                {{ collection.featured_image | image_url: width: 1200 | image_tag: loading: 'lazy', alt: '', sizes: '(min-width: 900px) 30vw, 100vw', widths: '360, 540, 720, 960, 1200' }}
+              {%- else -%}
+                {{ 'collection-1' | placeholder_svg_tag: 'ph' }}
+              {%- endif -%}
+            </span></div>
+            <h2 class="h3"><a href="{{ collection.url }}">{{ collection.title | escape }}</a></h2>
+          </article>
+        {%- endfor -%}
+      </div>
+      {%- render 'pagination', paginate: paginate -%}
+    {%- endpaginate -%}
+  </div>
+</section>
+
+{% schema %}
+{ "name": "Collections list", "settings": [] }
+{% endschema %}

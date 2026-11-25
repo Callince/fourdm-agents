@@ -1,0 +1,3 @@
+<section class="s s-article" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><div class="prose"><If test="s.title"><Title of="s.title" as="h2" class="h2"/></If><Rich of="s.body" class="rich" level="h2"/></div></div>
+</section>

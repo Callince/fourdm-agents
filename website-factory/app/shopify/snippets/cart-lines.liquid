@@ -1,0 +1,34 @@
+{%- comment -%} prefix: keeps ids unique between the drawer and the page {%- endcomment -%}
+<ul class="lines">
+  {%- for item in cart.items -%}
+    <li class="line">
+      <a class="pic" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+        {%- if item.image -%}{{ item.image | image_url: width: 320 | image_tag: loading: 'lazy', alt: '', sizes: '110px', widths: '110, 220, 320' }}{%- endif -%}
+      </a>
+      <div>
+        <a class="line-title" href="{{ item.url }}">{{ item.product.title | escape }}</a>
+        {%- unless item.product.has_only_default_variant -%}
+          <p class="mutes">{% for option in item.options_with_values %}{{ option.name | escape }}: {{ option.value | escape }}{% unless forloop.last %}, {% endunless %}{% endfor %}</p>
+        {%- endunless -%}
+        {%- for property in item.properties -%}
+          {%- assign first = property.first | slice: 0 -%}
+          {%- if property.last != blank and first != '_' -%}<p class="mutes">{{ property.first | escape }}: {{ property.last | escape }}</p>{%- endif -%}
+        {%- endfor -%}
+        {%- if item.selling_plan_allocation -%}<p class="mutes">{{ item.selling_plan_allocation.selling_plan.name | escape }}</p>{%- endif -%}
+        {%- for discount in item.line_level_discount_allocations -%}
+          <p class="mutes">{{ discount.discount_application.title | escape }} (&minus;{{ discount.amount | money }})</p>
+        {%- endfor -%}
+        {%- if item.unit_price_measurement -%}
+          <p class="mutes">{{ item.unit_price | money }} / {% if item.unit_price_measurement.reference_value != 1 %}{{ item.unit_price_measurement.reference_value }}{% endif %}{{ item.unit_price_measurement.reference_unit }}</p>
+        {%- endif -%}
+        {%- capture field -%}{{ prefix }}-qty-{{ forloop.index }}{%- endcapture -%}
+        {%- render 'quantity', id: field, name: 'updates[]', value: item.quantity, min: 0, step: item.variant.quantity_rule.increment, title: item.product.title, line: forloop.index -%}
+        <a class="line-remove" href="{{ item.url_to_remove }}" data-remove="{{ forloop.index }}">{{ 'cart.remove' | t }}<span class="vh"> {{ item.title | escape }}</span></a>
+      </div>
+      <p class="line-price">
+        {%- if item.original_line_price != item.final_line_price -%}<s>{{ item.original_line_price | money }}</s>{%- endif -%}
+        <strong>{{ item.final_line_price | money }}</strong>
+      </p>
+    </li>
+  {%- endfor -%}
+</ul>

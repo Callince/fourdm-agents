@@ -1,0 +1,1 @@
+{ "name": "DigiMarks", "short_name": "DigiMarks", "start_url": "/", "display": "standalone", "background_color": "#FAFAF8", "theme_color": "#FAFAF8", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

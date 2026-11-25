@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin · Apps Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%237C4DFF'/></svg>">
+<style>
+  :root{--ink:#221a45;--muted:#756f93;--line:#ece6f7;--violet:#7C4DFF;--ok:#12a36f;--bad:#e23d5b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-rounded,'SF Pro Rounded','Nunito','Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);font-size:14.5px;background:#fff8f0}
+  header{color:#fff;padding:26px 28px 30px;background:linear-gradient(115deg,#6a3cff 0%,#b44dff 34%,#ff4f9a 68%,#ff9f1c 100%)}
+  header .in,main{max-width:1180px;margin:0 auto}
+  header .in{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{margin:0;font-size:28px;font-weight:900;letter-spacing:-.02em}
+  header a{margin-left:auto;color:#fff;font-weight:800;text-decoration:none;background:rgba(255,255,255,.18);padding:9px 16px;border-radius:999px}
+  header a:hover{background:rgba(255,255,255,.28)}
+  main{padding:22px 20px 60px}
+  h2{font-size:19px;font-weight:900;margin:26px 0 4px}
+  h2 + p{margin:0 0 14px;color:var(--muted);font-weight:600}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:auto;box-shadow:0 10px 30px -22px rgba(60,20,150,.35)}
+  table{width:100%;border-collapse:collapse;min-width:640px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:800;background:#fbf9ff;position:sticky;top:0}
+  tr:last-child td{border-bottom:0}
+  td.c,th.c{text-align:center}
+  .who{display:flex;align-items:center;gap:10px}
+  .who img,.who .av{width:30px;height:30px;border-radius:50%;background:#efeaff;display:grid;place-items:center;font-weight:900;color:var(--violet);flex:none}
+  .who b{display:block}
+  .who small{color:var(--muted);font-weight:600}
+  select{font:inherit;font-weight:700;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+  input[type=checkbox]{width:19px;height:19px;accent-color:var(--violet);cursor:pointer}
+  input:disabled,select:disabled{cursor:not-allowed;opacity:.55}
+  .tag{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#f3efff;color:#4b2fb3}
+  .tag.off{background:#ffe6eb;color:#9c1730}
+  .app{display:flex;align-items:center;gap:9px;font-weight:800}
+  .app span{font-size:18px}
+  .muted{color:var(--muted);font-weight:600}
+  .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .head > div{flex:1;min-width:240px}
+  .btn{font:inherit;font-weight:800;font-size:13.5px;border:0;border-radius:12px;padding:9px 14px;cursor:pointer;background:#f3efff;color:#4b2fb3}
+  .btn:hover{background:#e8e0ff}
+  .btn.primary{background:var(--violet);color:#fff;box-shadow:0 8px 18px -8px var(--violet)}
+  .btn.primary:hover{background:#6a3cff}
+  .btn.danger{background:#ffe6eb;color:#9c1730}
+  .btn.danger:hover{background:#ffd3dc}
+  .btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .acts{display:flex;gap:6px;justify-content:flex-end}
+  .tag.wait{background:#fff0d9;color:#8a4b00}
+  dialog{border:0;border-radius:22px;padding:24px;width:min(440px,calc(100vw - 32px));box-shadow:0 30px 80px -20px rgba(40,10,110,.45);color:var(--ink)}
+  dialog::backdrop{background:rgba(34,26,69,.45)}
+  dialog h3{margin:0 0 16px;font-size:20px;font-weight:900}
+  dialog label{display:block;font-weight:800;font-size:13px;margin:12px 0 5px}
+  dialog input[type=email],dialog input[type=text],dialog select{width:100%;font:inherit;font-weight:700;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+  dialog input:disabled{background:#f7f5fb;color:var(--muted)}
+  dialog .check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700}
+  dialog .check small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+  dialog .err{margin-top:14px;padding:10px 12px;border-radius:12px;background:#ffe6eb;color:#9c1730;font-weight:700;font-size:13.5px}
+  dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+  [hidden]{display:none!important}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-weight:800;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .toast.bad{background:var(--bad)}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>⚙️ Admin</h1><a href="/">← Back to apps</a></div></header>
+<main>
+  <div class="head">
+    <div><h2>Users</h2><p>Add people ahead of time to set their department, or edit anyone who has signed in. New fourdm people can also just sign in with Google and pick a department.</p></div>
+    <button class="btn primary" id="add">＋ Add user</button>
+  </div>
+  <div class="panel"><table><thead><tr><th>Person</th><th>Department</th><th class="c">Admin</th><th class="c">Blocked</th><th>Last sign-in</th><th><span class="sr" style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody id="users"></tbody></table></div>
+
+  <dialog id="dlg" aria-labelledby="dlgTitle">
+    <form method="dialog" id="form">
+      <h3 id="dlgTitle">Add user</h3>
+      <label for="fEmail">Google email</label>
+      <input type="email" id="fEmail" required autocomplete="off" placeholder="name@fourdm.com">
+      <label for="fName">Name</label>
+      <input type="text" id="fName" maxlength="80" autocomplete="off" placeholder="Leave empty to use their Google name">
+      <label for="fDept">Department</label>
+      <select id="fDept"><option value="">— none (they choose at first sign-in) —</option></select>
+      <label class="check"><input type="checkbox" id="fAdmin"><span>Admin<small>Sees every app, this page and onboarding</small></span></label>
+      <label class="check" id="blockRow"><input type="checkbox" id="fBlocked"><span>Blocked<small>Can't sign in; signs them out everywhere</small></span></label>
+      <div class="err" id="fErr" role="alert" hidden></div>
+      <div class="row"><button type="button" class="btn" id="cancel">Cancel</button><button type="submit" class="btn primary" id="save">Save</button></div>
+    </form>
+  </dialog>
+
+  <h2>Department access</h2>
+  <p>Tick the apps each department can see and open. Admins always see everything; an app with no ticks is admin-only. Changes apply at once.</p>
+  <div class="panel"><table><thead id="ahead"></thead><tbody id="access"></tbody></table></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+function toast(m, bad){ const t = $('#toast'); t.textContent = m; t.classList.toggle('bad', !!bad); t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400); }
+const post = async (url, body) => { const r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not save'); return j; };
+const when = s => s ? new Date(s).toLocaleString([], { dateStyle:'medium', timeStyle:'short' }) : '—';
+let ME, DEPTS = [], USERS = [];
+
+async function users(){
+  const list = USERS = await (await fetch('/api/admin/users')).json();
+  $('#users').innerHTML = list.map(u => `<tr data-e="${esc(u.email)}">
+    <td><div class="who">${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${esc((u.name||u.email)[0].toUpperCase())}</span>`}
+      <div><b>${esc(u.name)}${u.email === ME.email ? ' <span class="tag">you</span>' : ''}${u.lastLogin ? '' : ' <span class="tag wait">not signed in yet</span>'}</b><small>${esc(u.email)}</small></div></div></td>
+    <td><select data-f="department" aria-label="Department for ${esc(u.email)}"><option value="">— none —</option>${DEPTS.map(d => `<option value="${d.id}" ${u.department === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></td>
+    <td class="c"><input type="checkbox" data-f="isAdmin" ${u.isAdmin ? 'checked' : ''} ${u.adminByEnv || u.email === ME.email ? 'disabled' : ''}
+      title="${u.adminByEnv ? 'Admin via ADMIN_EMAILS in dashboard/.env' : u.email === ME.email ? "You can't remove your own admin rights" : 'Admin: sees every app and this page'}" aria-label="Admin"></td>
+    <td class="c"><input type="checkbox" data-f="disabled" ${u.disabled ? 'checked' : ''} ${u.email === ME.email ? 'disabled' : ''} title="Blocked people can't sign in" aria-label="Blocked"></td>
+    <td class="muted">${when(u.lastLogin)}</td>
+    <td><div class="acts"><button class="btn" data-edit aria-label="Edit ${esc(u.email)}">Edit</button>
+      <button class="btn danger" data-del ${u.email === ME.email || u.adminByEnv ? 'disabled' : ''} aria-label="Delete ${esc(u.email)}"
+        title="${u.email === ME.email ? "You can't delete yourself" : u.adminByEnv ? 'Admin via ADMIN_EMAILS in dashboard/.env' : 'Delete this person'}">Delete</button></div></td></tr>`).join('')
+    || `<tr><td colspan="6" class="muted">Nobody yet.</td></tr>`;
+  document.querySelectorAll('#users [data-f]').forEach(el => el.onchange = async () => {
+    const email = el.closest('tr').dataset.e, f = el.dataset.f, v = el.type === 'checkbox' ? el.checked : (el.value || null);
+    try { await post('/api/admin/users', { email, [f]: v }); toast('Saved'); users(); } catch (e) { toast(e.message, true); users(); }
+  });
+  document.querySelectorAll('#users [data-edit]').forEach(b => b.onclick = () => openDialog(USERS.find(u => u.email === b.closest('tr').dataset.e)));
+  document.querySelectorAll('#users [data-del]').forEach(b => b.onclick = async () => {
+    const u = USERS.find(x => x.email === b.closest('tr').dataset.e);
+    if (!confirm(`Delete ${u.name} (${u.email})?\n\nThey lose access straight away. Because fourdm accounts can sign up on their own, they could sign in again later — use Blocked to keep someone out.`)) return;
+    try { await post('/api/admin/users/delete', { email: u.email }); toast('Deleted ' + u.email); users(); } catch (e) { toast(e.message, true); }
+  });
+}
+
+// One dialog for "Add user" (no user) and "Edit" (existing user).
+let EDITING = null;
+function openDialog(u){
+  EDITING = u || null;
+  $('#dlgTitle').textContent = u ? 'Edit ' + (u.name || u.email) : 'Add user';
+  $('#fEmail').value = u ? u.email : ''; $('#fEmail').disabled = !!u;
+  $('#fName').value = u && u.name !== u.email ? u.name : '';
+  $('#fDept').value = (u && u.department) || '';
+  $('#fAdmin').checked = !!(u && u.isAdmin); $('#fAdmin').disabled = !!(u && (u.adminByEnv || u.email === ME.email));
+  $('#blockRow').hidden = !u; $('#fBlocked').checked = !!(u && u.disabled); $('#fBlocked').disabled = !!(u && u.email === ME.email);
+  $('#fErr').hidden = true; $('#save').disabled = false;
+  $('#dlg').showModal(); (u ? $('#fName') : $('#fEmail')).focus();
+}
+$('#add').onclick = () => openDialog(null);
+$('#cancel').onclick = () => $('#dlg').close();
+$('#form').onsubmit = async e => {
+  e.preventDefault();
+  const body = { name: $('#fName').value.trim(), department: $('#fDept').value || null };
+  if (!$('#fAdmin').disabled) body.isAdmin = $('#fAdmin').checked;
+  if (EDITING && !$('#fBlocked').disabled) body.disabled = $('#fBlocked').checked;
+  $('#save').disabled = true;
+  try {
+    if (EDITING) await post('/api/admin/users', { email: EDITING.email, ...body });
+    else await post('/api/admin/users/new', { email: $('#fEmail').value.trim(), ...body });
+    $('#dlg').close(); toast(EDITING ? 'Saved' : 'Added ' + $('#fEmail').value.trim()); users();
+  } catch (err) { $('#fErr').textContent = err.message; $('#fErr').hidden = false; $('#save').disabled = false; }
+};
+
+async function access(){
+  const [{ access }, apps] = await Promise.all([(await fetch('/api/admin/access')).json(), (await fetch('/api/apps')).json()]);
+  $('#ahead').innerHTML = `<tr><th>App</th>${DEPTS.map(d => `<th class="c">${esc(d.name)}</th>`).join('')}</tr>`;
+  $('#access').innerHTML = apps.map(a => `<tr data-k="${a.key}"><td><div class="app"><span>${a.emoji}</span>${esc(a.name)}
+      ${DEPTS.some(d => access[d.id].includes(a.key)) ? '' : '<span class="tag off">admin only</span>'}</div></td>
+    ${DEPTS.map(d => `<td class="c"><input type="checkbox" data-d="${d.id}" ${access[d.id].includes(a.key) ? 'checked' : ''} aria-label="${esc(d.name)} can use ${esc(a.name)}"></td>`).join('')}</tr>`).join('');
+  document.querySelectorAll('#access input').forEach(el => el.onchange = async () => {
+    const key = el.closest('tr').dataset.k;
+    try { await post('/api/admin/access', { department: el.dataset.d, key, allowed: el.checked }); toast('Saved'); access(); }
+    catch (e) { toast(e.message, true); el.checked = !el.checked; }
+  });
+}
+
+(async () => {
+  const me = await fetch('/api/me'); if (!me.ok) return location.replace('/login?next=/admin');
+  const j = await me.json(); ME = j.user; DEPTS = j.departments;
+  if (!ME.isAdmin) return location.replace('/');
+  $('#fDept').insertAdjacentHTML('beforeend', DEPTS.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join(''));
+  users(); access();
+})();
+</script>
+</body>
+</html>

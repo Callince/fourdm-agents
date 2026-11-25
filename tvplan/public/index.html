@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Planner</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">TV</div>
+      <div>
+        <div class="brand-name">TV Planner</div>
+        <div class="brand-sub">Stage 1 + programme layer</div>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="nav-item active" data-view="overview">Overview</button>
+      <button class="nav-item" data-view="channels">Channel universe</button>
+      <button class="nav-item" data-view="geography">Geography</button>
+      <button class="nav-item" data-view="taxonomy">Taxonomy</button>
+      <button class="nav-item" data-view="languages">Languages</button>
+      <button class="nav-item" data-view="carriage">Carriage</button>
+      <div class="nav-group">Programmes</div>
+      <button class="nav-item" data-view="charts">Programme charts</button>
+      <button class="nav-item" data-view="programmes">Programme search</button>
+      <button class="nav-item" data-view="ratings">TV ratings</button>
+      <div class="nav-group">Commons</div>
+      <button class="nav-item" data-view="d1">Capture log</button>
+      <button class="nav-item" data-view="reconciliation">Verification gate</button>
+      <button class="nav-item" data-view="sources">Sources &amp; provenance</button>
+      <button class="nav-item" data-view="guardrails">Guardrails</button>
+      <button class="nav-item" data-view="settings">Settings</button>
+    </nav>
+    <div class="side-actions">
+      <button id="btn-ingest" class="btn primary">Run ingest</button>
+      <button id="btn-capture" class="btn">Refresh charts</button>
+      <button id="btn-cancel" class="btn" hidden>Stop job</button>
+      <div id="job-status" class="job-status"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="view" class="view"><div class="loading">Loading…</div></div>
+  </main>
+</div>
+
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-panel">
+    <button class="drawer-close" id="drawer-close">&times;</button>
+    <div id="drawer-body"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script src="/programmes.js"></script>
+</body>
+</html>

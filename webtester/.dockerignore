@@ -1,0 +1,6 @@
+data
+node_modules
+brain
+*.log
+.DS_Store
+Start WebTester+.command

@@ -1,0 +1,7 @@
+<section class="s s-compare" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><div class="table" role="region" aria-label="{s.title}" tabindex="0"><table><thead><tr><td></td><th scope="col">{s.colA}</th><th scope="col">{s.colB}</th></tr></thead><tbody><For each="s.items" as="it"><tr><th scope="row">{it.label}</th><td>{it.a}</td><td>{it.b}</td></tr></For></tbody></table></div></div>
+</section>

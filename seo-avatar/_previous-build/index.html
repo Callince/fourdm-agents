@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0A1F44">
+<title>SEO Avatar — Automated SEO Strategy Builder</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230A1F44'/><text x='50' y='64' font-size='44' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>SA</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ SPLASH ============ -->
+<div id="splash">
+  <div class="splash-inner">
+    <div class="splash-logo">
+      <svg viewBox="0 0 120 120" class="logo-mark" aria-hidden="true">
+        <circle class="orbit orbit-1" cx="60" cy="60" r="52" />
+        <circle class="orbit orbit-2" cx="60" cy="60" r="40" />
+        <g class="logo-core">
+          <circle cx="60" cy="60" r="26" fill="#FFFFFF"/>
+          <path d="M48 66 L56 56 L63 62 L74 48" stroke="#0A1F44" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="74" cy="48" r="3.5" fill="#0A1F44"/>
+        </g>
+        <circle class="satellite" cx="60" cy="8" r="4.5"/>
+      </svg>
+      <h1 class="splash-word"><span>S</span><span>E</span><span>O</span>&nbsp;<span>A</span><span>v</span><span>a</span><span>t</span><span>a</span><span>r</span></h1>
+      <p class="splash-tag">Automated SEO Strategy Intelligence</p>
+      <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <button id="menuBtn" class="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>
+    <div class="brand">
+      <svg viewBox="0 0 120 120" class="brand-mark" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" fill="#0A1F44"/>
+        <circle cx="60" cy="60" r="42" fill="none" stroke="#3E63DD" stroke-width="3" opacity=".55"/>
+        <circle cx="60" cy="60" r="26" fill="#FFFFFF"/>
+        <path d="M48 66 L56 56 L63 62 L74 48" stroke="#0A1F44" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="74" cy="48" r="3.5" fill="#0A1F44"/>
+      </svg>
+      <span class="brand-name">SEO <b>Avatar</b></span>
+    </div>
+    <div class="topbar-right">
+      <span id="connBadge" class="conn-badge demo" title="Data source">Demo Mode</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav id="sidebar" class="sidebar">
+      <a href="#new" class="nav-item" data-nav="new">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.2" stroke-linecap="round"/></svg>
+        New Strategy</a>
+      <a href="#projects" class="nav-item" data-nav="projects">
+        <svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke-width="2"/><path d="M3 7V5a2 2 0 0 1 2-2h4l2 2" stroke-width="2"/></svg>
+        Projects</a>
+      <a href="#settings" class="nav-item" data-nav="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" stroke-width="2"/><path d="M19.4 15a7.9 7.9 0 0 0 .1-6l-2.1-.4a6 6 0 0 0-1-1.7l.7-2-1.7-1-1.6 1.4a6.2 6.2 0 0 0-2-.1L10.4 3l-1.9.5.1 2.1a6 6 0 0 0-1.5 1.2l-2-.6-1 1.7 1.5 1.5a6.2 6.2 0 0 0-.2 2L3.6 13l.6 1.9 2.1-.2a6 6 0 0 0 1.2 1.5l-.5 2 1.7 1 1.4-1.5a6.2 6.2 0 0 0 2 .1l1.3 1.7 1.9-.6-.2-2.1a6 6 0 0 0 1.6-1.2l2 .6z" stroke-width="1.6"/></svg>
+        Settings</a>
+      <div class="sidebar-foot">
+        <div class="agents-legend">
+          <p>Intelligence Engine</p>
+          <span>8 AI agents · parallel analysis</span>
+        </div>
+      </div>
+    </nav>
+    <div id="scrim" class="scrim"></div>
+
+    <main id="view" class="view"></main>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

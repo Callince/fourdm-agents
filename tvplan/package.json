@@ -1,0 +1,14 @@
+{
+  "name": "tvplan",
+  "version": "0.2.0",
+  "private": true,
+  "description": "India TV + Digital media planning platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "audit": "node audit.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.125.0"
+  }
+}

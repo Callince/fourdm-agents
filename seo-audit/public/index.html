@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B132B">
+<title>SEO Audit Team — Agentic Organic Search Auditing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230B132B'/><path d='M26 68 L40 44 L52 58 L64 32 L76 50' fill='none' stroke='%2322b4a6' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><circle cx='40' cy='44' r='5' fill='%235B7CFA'/></svg>">
+</head>
+<body>
+
+<!-- ============ SPLASH ============ -->
+<section id="splash" class="splash">
+  <div class="splash-inner">
+    <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="orbit orbit-1" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <circle class="orbit orbit-2" cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <circle cx="60" cy="60" r="26" fill="#fff"/>
+      <text x="60" y="69" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="19" fill="#0B132B">SEO</text>
+      <circle class="satellite" cx="60" cy="8" r="5" fill="#22b4a6"/>
+    </svg>
+    <h1 class="splash-word">SEO&nbsp;<span>AUDIT</span></h1>
+    <p class="splash-tag">Measure the period. Find the cause. Fix it.</p>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</section>
+
+<!-- ============ APP CHROME ============ -->
+<header class="appbar hidden" id="appbar">
+  <div class="appbar-brand">
+    <div class="mark">SEO</div>
+    <div class="brandtext"><strong>SEO Audit Team</strong><span>Agentic organic-search auditing</span></div>
+  </div>
+  <div class="appbar-right">
+    <span class="pill" id="pill-open" title="OpenRouter — runs every agent, on the open-source model chosen for its job"><span class="dot"></span><span id="pill-open-txt">Open models</span></span>
+    <span class="pill" id="pill-anthropic" title="Anthropic — the alternate path. Built and selectable per agent; never chosen automatically."><span class="dot"></span><span id="pill-anthropic-txt">Anthropic</span></span>
+    <span class="pill" id="pill-data" title="Live SEO data connectors"><span class="dot"></span><span id="pill-data-txt">Connectors</span></span>
+    <button class="iconbtn" id="btn-settings" title="Connections & agent models" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="hidden" id="app">
+  <div class="grid">
+
+    <!-- ======= AGENT 1 · THE AUDIT BRIEF ======= -->
+    <section class="card" id="form-card">
+      <div class="card-head">
+        <span class="eyebrow">Agent 1 · Form Builder</span>
+        <h2>Audit Brief</h2>
+        <p>Who the brand is, who it is measured against, the window being audited, the two periods being compared, and which audits to run. Saved to the database against the brand, and read by every agent below. Nothing is ever re-run on unchanged inputs unless you ask for it.</p>
+      </div>
+      <div class="card-body">
+
+        <div class="autofill" id="autofill">
+          <b id="autofill-txt">Existing brand found.</b> Prefilled from the last audit.
+          <button class="btn ghost small" id="autofill-dismiss" type="button">Start fresh</button>
+        </div>
+
+        <form id="brief" autocomplete="off" novalidate>
+          <div class="section-label">The client</div>
+          <div class="row3">
+            <div class="field">
+              <label>Brand <span class="req">*</span></label>
+              <input name="brand" id="f-brand" placeholder="e.g. Jawa Yezdi Motorcycles" list="brandlist" required>
+              <datalist id="brandlist"></datalist>
+            </div>
+            <div class="field">
+              <label>Category of the brand</label>
+              <input name="category" placeholder="e.g. Motorcycles">
+            </div>
+            <div class="field">
+              <label>Brand URL</label>
+              <input name="url" placeholder="https://…">
+            </div>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label>Competitors <span class="opt">up to 6 — every score is reported against each one</span></label>
+              <textarea name="competitors" placeholder="One per line or comma-separated — e.g. Royal Enfield, Triumph, Honda CB"></textarea>
+              <div class="hint">Agent 1 resolves each name to its real domain, and says which of them actually compete in organic search.</div>
+            </div>
+            <div class="field">
+              <label>Market / geography <span class="opt">sets the locale on every data call</span></label>
+              <textarea name="geography" placeholder="e.g. India — South focus, Tamil Nadu"></textarea>
+            </div>
+          </div>
+
+          <!-- ---- THE WINDOW ---- -->
+          <div class="section-label">The audit window</div>
+          <div class="plan-grid">
+            <div class="plan-row">
+              <div class="pr-head">
+                <span class="pr-name">Audit type</span>
+                <span class="pr-note">Whether this audits one window, or measures the movement between two.</span>
+              </div>
+              <div class="chips" id="audit-modes"></div>
+            </div>
+            <div class="plan-row">
+              <div class="pr-head">
+                <span class="pr-name">Audit time range</span>
+                <span class="pr-note">Every figure in the audit belongs to this window unless a line says otherwise.</span>
+              </div>
+              <div class="row2">
+                <div class="field">
+                  <label>Start date</label>
+                  <input type="date" name="audit_start" id="f-audit-start">
+                </div>
+                <div class="field">
+                  <label>End date</label>
+                  <input type="date" name="audit_end" id="f-audit-end">
+                </div>
+              </div>
+            </div>
+            <div class="plan-row" id="compare-row">
+              <div class="pr-head">
+                <span class="pr-name">Compare SEO status</span>
+                <span class="pr-note">The two periods laid side by side, with every movement marked green or red and attributed to a cause.</span>
+              </div>
+              <div class="row3">
+                <div class="field">
+                  <label>Basis</label>
+                  <select name="compare_basis" id="f-compare-basis">
+                    <option value="month">Month on month</option>
+                    <option value="year">Year on year</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Previous</label>
+                  <input type="month" name="compare_previous" id="f-compare-prev">
+                </div>
+                <div class="field">
+                  <label>Current</label>
+                  <input type="month" name="compare_current" id="f-compare-curr">
+                </div>
+              </div>
+              <div class="hint" id="compare-hint">Month on month: pick two months. Switch the basis to year on year and these become years.</div>
+            </div>
+          </div>
+
+          <!-- ---- WHAT TO AUDIT ---- -->
+          <div class="section-label">Type of audit to be done <span class="opt" style="text-transform:none;letter-spacing:0">— tick everything that applies</span></div>
+          <div class="audit-picker">
+            <div class="audit-actions">
+              <button class="btn ghost small" type="button" id="audits-all">Select all</button>
+              <button class="btn ghost small" type="button" id="audits-none">Clear</button>
+              <span class="audit-count"><b id="audits-count">0</b> of 13 selected · each one adds a specialist agent to the run</span>
+            </div>
+            <div class="audit-grid" id="audit-types"></div>
+          </div>
+
+          <div class="section-label">Context &amp; output</div>
+          <div class="field">
+            <label>Competitor properties
+              <span class="opt">found automatically — nothing to fill in</span>
+              <span class="disco-state" id="disco-state"></span>
+            </label>
+            <div class="disco" id="disco">
+              <div class="disco-empty" id="disco-empty">Enter a brand above and the official website — for it and for every competitor — is detected automatically, so the audit measures the right domains.</div>
+              <div class="disco-groups" id="disco-groups"></div>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>Notes for the auditor <span class="opt">optional</span></label>
+              <textarea name="notes" placeholder="Anything the audit should know — a migration, a redesign, a penalty, a campaign that ran in the window, pages that are known to be broken"></textarea>
+              <div class="hint">This is where a known event in the window belongs. It is what stops a movement being attributed to the wrong cause.</div>
+            </div>
+            <div class="field">
+              <label>SEO &amp; analytics accounts <span class="opt">optional</span></label>
+              <textarea name="seo_accounts" placeholder="One per line — source: account&#10;search console: https://example.com&#10;ga4: 123456789&#10;gbp: Business Profile name&#10;merchant center: 1234567"></textarea>
+              <div class="hint">Search Console and GA4 are read for the exact audit window when connected in Settings.</div>
+            </div>
+          </div>
+          <div class="field" style="max-width:320px">
+            <label>Output Format</label>
+            <select name="output_format">
+              <option value="docx">.docx — Document</option>
+              <option value="pptx">.pptx — Presentation</option>
+              <option value="xlsx">.xlsx — Spreadsheet</option>
+              <option value="pdf">.pdf — PDF</option>
+            </select>
+          </div>
+
+          <div class="section-label">Skills — attach as requirements</div>
+          <div class="skills-groups" id="skills"></div>
+          <div class="skills-meta"><span id="skills-count">0</span> skills selected · these become hard requirements in every agent prompt.</div>
+
+          <div class="section-label">Context files — any extension</div>
+          <div class="context-bar">
+            <div class="context-head">
+              <span class="context-note">Attach a previous audit, a crawl export, a keyword sheet, a Search Console export or anything else the auditor should treat as ground truth. Text is extracted and given to every agent. Files attach to this brief (saved automatically when you add the first one).</span>
+            </div>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="context-input" multiple hidden>
+              <span class="dz-inner"><b>Drop files here</b> or click to browse · any extension</span>
+            </label>
+            <div class="context-files" id="context-files"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit" id="submit-btn">Update</button>
+            <button class="btn ghost" type="reset" id="reset-btn">Clear</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======= SIDE RAIL ======= -->
+    <aside class="rail">
+      <section class="card saved hidden" id="saved-card">
+        <div class="card-head">
+          <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:#cdd6f2">Brief saved</span>
+          <h2 id="saved-brand">—</h2>
+          <p>Stored to the database and ready for the audit network.</p>
+        </div>
+        <div class="card-body" id="saved-kvs"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Agent Network</h2>
+          <p>Agents 1–4 always run: the brief, the category context, the algorithm, and the top-line audit. Agents 5–17 are the deep dives, and only the ones you tick take part. Agent 18 turns everything into one execution plan. Each carries the open-source model picked for its job.</p>
+        </div>
+        <div class="card-body">
+          <ol class="pipe" id="pipe"></ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Recent briefs</h2></div>
+        <div class="card-body">
+          <div class="recent" id="recent"><div class="empty">No briefs yet.</div></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ======= PIPELINE RUNNER ======= -->
+  <section class="card runner hidden" id="runner">
+    <div class="card-head">
+      <div class="runner-head">
+        <div>
+          <span class="eyebrow">Run the audit</span>
+          <h2>Audit <span id="runner-brand">—</span></h2>
+          <p>Agents run <b>one at a time, top to bottom</b>. Each reads the complete output of every agent above it, synthesises it, and builds its own findings on that — which is why the deep dives genuinely start from the top line rather than repeating it. <b>Every agent runs on the open-source model chosen for its job</b>, named on its row; open any row to watch that model work, step by step, with its own clock. Results are stored against the brand: <b>Run</b> serves the saved result, <b>ReRun</b> forces a fresh model call.</p>
+          <span id="runner-mode-note"></span>
+        </div>
+        <div class="runner-actions">
+          <span class="run-clock hidden" id="run-clock" title="How long this audit has been running">⏱ 0s</span>
+          <label class="fresh-toggle" title="Ignore saved results and re-run the models"><input type="checkbox" id="force-fresh"> Force re-run</label>
+          <button class="btn" id="run-all">Run the audit</button>
+          <button class="btn ghost" id="verify-btn" title="Run the Fact &amp; Source Verifier and apply its changes — the moderated output becomes the one you see and export">✓ Verify &amp; clean output</button>
+          <button class="btn ghost" id="sharpen-btn" title="Score the core agents on the 11-point rubric and refine them toward the calibrated bar">✨ Sharpen to the bar</button>
+          <button class="btn ghost" id="calibrate-btn" title="One-time: run the core agents on Claude for this brief and set each bar to what Claude scores (Anthropic-billable)">Calibrate bar (Claude)</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="runner-list" id="runner-list"></div>
+
+      <div class="export-bar">
+        <div class="export-left">
+          <span class="export-title">Export the audit</span>
+          <select id="export-format" title="Output format">
+            <option value="docx">.docx — Document</option>
+            <option value="pptx">.pptx — Presentation</option>
+            <option value="xlsx">.xlsx — Spreadsheet</option>
+            <option value="pdf">.pdf — PDF</option>
+          </select>
+          <button class="btn small" id="export-btn">Generate &amp; download</button>
+          <span class="export-note" id="export-note">Compiles the brief + every agent's findings into one file.</span>
+        </div>
+        <div class="export-files" id="export-files"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal hidden" id="settings-modal">
+  <div class="box">
+    <div class="mhead"><h3>Connections &amp; Agent Models</h3><button class="iconbtn" id="settings-close">✕</button></div>
+    <div class="card-body">
+
+      <div class="section-label">Model providers</div>
+      <div class="field">
+        <label>Anthropic API key <span class="opt">Agent 1 runs on Claude Sonnet 5</span></label>
+        <input type="password" id="s-key" placeholder="sk-ant-… (leave blank to keep current)">
+        <div class="note" id="s-key-note">Not connected.</div>
+        <div class="note">The Form Builder validates the brief on Sonnet 5 — resolving domains, checking the audit window and stating what can actually be measured. Sonnet 5 and Opus 5 are also selectable for any other agent, at the bottom of each dropdown.</div>
+      </div>
+      <div class="field">
+        <label>OpenRouter API key <span class="opt">runs the five open-source audit models</span></label>
+        <input type="password" id="s-openrouter" placeholder="sk-or-… (leave blank to keep current)">
+        <div class="note" id="s-open-note">Not connected.</div>
+        <div class="note">Every agent from 2 down draws from one roster of five open-source frontier models — DeepSeek V4 Pro, GLM-5.2, Qwen3.8 Max, Kimi K3 and MiniMax M2.5 — all through this one key, at maximum reasoning effort with live web research on every run.</div>
+      </div>
+
+      <div class="section-label">SEO data connectors <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— layered together on every agent run</span></div>
+      <div class="row2">
+        <div class="field">
+          <label>DataForSEO Login ID <span class="opt">the account email</span></label>
+          <input id="s-dfs-login" placeholder="you@company.com">
+        </div>
+        <div class="field">
+          <label>DataForSEO API key <span class="opt">leave blank to keep current</span></label>
+          <input type="password" id="s-dfs-key" placeholder="API password from the dashboard">
+        </div>
+      </div>
+      <div class="note" id="s-dfs-note">Not connected.</div>
+      <div class="note"><b>The API key is not your website sign-in password.</b> Both values are on the DataForSEO dashboard under <span class="mono">API Access</span> — the Login ID is your account email and the API key is the separate API password shown there. Using the sign-in password is the usual cause of a 401. You can also paste <span class="mono">login:key</span> or the base64 token from their cURL example into the key box and it will be split correctly.</div>
+      <div class="note">Supplies keyword demand, ranked keywords, SERPs, backlink profiles, on-page snapshots, Lighthouse / Core Web Vitals — and the <b>historical rank overviews</b> that make a period-on-period audit possible.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-dfs-test" type="button">Save &amp; test DataForSEO</button></div>
+
+      <div class="row3">
+        <div class="field">
+          <label>Ahrefs Login name <span class="opt">account email</span></label>
+          <input id="s-ahrefs-login" placeholder="you@company.com">
+        </div>
+        <div class="field">
+          <label>Ahrefs Password <span class="opt">leave blank to keep current</span></label>
+          <input type="password" id="s-ahrefs-pass" placeholder="web sign-in password">
+        </div>
+        <div class="field">
+          <label>Ahrefs API key <span class="opt">this is what authenticates</span></label>
+          <input type="password" id="s-ahrefs" placeholder="leave blank to keep current">
+        </div>
+      </div>
+      <div class="note" id="s-ahrefs-note">Not connected.</div>
+      <div class="note"><b>Only the API key is used to call Ahrefs.</b> Their API v3 authenticates with a bearer token, so the login name and password sign in to the Ahrefs web app but carry no API rights — they are stored here against the workspace for reference. Generate the API key in Ahrefs under <span class="mono">Account settings → API keys</span>. Supplies DR, backlink stats, organic keywords, referring domains — and the <b>metric, DR and referring-domain histories</b> the audit window is measured from.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-ahrefs-test" type="button">Save &amp; test Ahrefs</button></div>
+
+      <div class="field">
+        <label>Semrush API key <span class="opt">the cross-check layer</span></label>
+        <input type="password" id="s-semrush" placeholder="leave blank to keep current">
+        <div class="note" id="s-semrush-note">Not connected.</div>
+        <div class="note">Used to reconcile Ahrefs and DataForSEO. Where they disagree, agents are required to show both figures and say which they trust.</div>
+      </div>
+
+      <div class="section-label">Master scraper</div>
+      <div class="field">
+        <label>Apify API key <span class="opt">every page, SERP and document is scraped through this</span></label>
+        <input type="password" id="s-apify" placeholder="apify_api_… (leave blank to keep current)">
+        <div class="note" id="s-apify-note">Not connected.</div>
+        <div class="note">Apify is the master scraper for the whole network: deep site crawls to Markdown, raw HTML for the meta ledger, heading map, image inventory and JSON-LD audits, Google SERPs with their features, and open-web research. Actors are selected automatically — override below only if yours differ.</div>
+        <div class="row3">
+          <div class="field"><label>Site crawler</label><input id="s-actor-site" placeholder="apify/website-content-crawler"></div>
+          <div class="field"><label>Web research</label><input id="s-actor-rag" placeholder="apify/rag-web-browser"></div>
+          <div class="field"><label>SERP scraper</label><input id="s-actor-serp" placeholder="apify/google-search-scraper"></div>
+        </div>
+      </div>
+
+      <div class="section-label">Project Brain</div>
+      <div class="field">
+        <label>Upload files or a folder <span class="opt">any extension</span></label>
+        <div class="brain-upload">
+          <label class="btn ghost small"><input type="file" id="brain-files" multiple hidden>+ Add files</label>
+          <label class="btn ghost small"><input type="file" id="brain-folder" hidden>+ Add folder</label>
+        </div>
+        <div class="brain-list" id="brain-list"></div>
+        <div class="note">Files land in the app's <span class="mono">brain/</span> folder and are read into every agent, for every brand. Text is extracted from .txt/.md/.csv/.json/.html, .docx/.pptx/.xlsx and .pdf.</div>
+      </div>
+      <div class="field">
+        <label>Pasted brand knowledge</label>
+        <textarea id="s-brain" placeholder="Paste context every agent must adhere to." style="min-height:90px"></textarea>
+        <div class="note"><span id="s-brain-chars">0</span> characters loaded (files + pasted).</div>
+      </div>
+
+      <div class="section-label">Optional connectors <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— not required, but each one closes a real gap</span></div>
+      <div class="field">
+        <label>Windsor.ai API key <span class="opt">Google Search Console · GA4</span></label>
+        <input type="password" id="s-windsor" placeholder="leave blank to keep current">
+        <div class="note" id="s-windsor-note">Not connected.</div>
+        <div class="note"><b>The only source of real numbers in this app.</b> Impressions, clicks, CTR and average position for the exact audit window and for both comparison periods. Without it, blog CTR, AI-Overview traffic effects and true branded/non-branded splits come back as <span class="mono">[data needed]</span> rather than as estimates dressed up as measurements.</div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>WordPress site URL</label><input id="s-wp-url" placeholder="https://example.com"></div>
+        <div class="field"><label>Username</label><input id="s-wp-user" placeholder="admin"></div>
+        <div class="field"><label>Application password</label><input type="password" id="s-wp-pass" placeholder="xxxx xxxx xxxx xxxx"></div>
+      </div>
+      <div class="note" id="s-wp-note">Not connected.</div>
+      <div class="note">Read-only. Where the site runs on WordPress, the technical and meta audits read themes, plugins, pages, posts and media from the backend instead of inferring them from the rendered HTML. Use an <b>application password</b>, never the account password.</div>
+
+      <div class="section-label">Connection test</div>
+      <div class="note">A saved credential is not the same as a working one — an invalid key looks connected everywhere until a run quietly comes back with no data. This calls each API for real and reports what actually answers.</div>
+      <div class="conn-test" id="conn-test"><div class="empty">Not tested yet.</div></div>
+      <div class="actions" style="margin-top:8px"><button class="btn ghost small" id="conn-test-btn" type="button">Test all connections</button></div>
+
+      <div class="section-label">Speed</div>
+      <div class="note">Agents are ordered by <b>dependency</b>, not by number, so ones that do not depend on each other run together. On a full brief that turns 18 sequential deep-research generations into 7 waves. Each agent still waits for everything it actually consumes.</div>
+      <div class="row2">
+        <div class="field">
+          <label>Agents in flight at once <span class="opt">per wave</span></label>
+          <input type="number" id="s-wave-width" min="1" max="8" step="1" placeholder="4">
+          <div class="hint">The ceiling is the providers' rate limits, not this machine. 4 is comfortably inside OpenRouter, Ahrefs and DataForSEO.</div>
+        </div>
+        <div class="field">
+          <label>Web results per search <span class="opt">where an agent searches at all</span></label>
+          <input type="number" id="s-web-results" min="1" max="10" step="1" placeholder="3">
+          <div class="hint">The plugin searches and fetches <em>before</em> the model writes a word, so each extra result is dead time at the front of the call. Agents whose evidence is already in the prompt — the meta, image, technical, keyword, listing, blog, on-page and structure audits — do not search at all.</div>
+        </div>
+      </div>
+
+      <div class="section-label">Cognition — how hard each agent thinks</div>
+      <div class="field" style="max-width:420px">
+        <label>Deliberation mode</label>
+        <select id="s-cognition">
+          <option value="off">Off — single pass (fastest, cheapest)</option>
+          <option value="standard">Standard — deliberate + review where it pays</option>
+          <option value="deep">Deep — deliberate + review on every agent</option>
+        </select>
+      </div>
+      <div class="note">Before a high-stakes agent writes, <b>two other models</b> examine the task — one stress-tests where the reasoning will break, one names what an ordinary version would miss — and their findings become constraints on the generation. Afterwards a <b>different model attacks the output</b>, checking for invented figures, generic filler, missing deliverables and internal contradictions; the agent's own model then revises. The critic is always a different model from the writer, because a model reviewing itself mostly agrees with itself.</div>
+      <div class="note">Every agent then reports a <b>confidence derived from evidence separation</b> — whether live data grounded it, whether the audit window could be measured, how far the tools disagreed, and whether the critic broke anything — never from the model's own claim about itself.</div>
+
+      <div class="section-label">Knowledge base — Pinecone <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— optional; every agent output is stored and reused instead of re-bought</span></div>
+      <div class="field">
+        <label>Pinecone API key</label>
+        <input type="password" id="s-pinecone" placeholder="pcsk_… (leave blank to keep current)">
+        <div class="note" id="s-pinecone-note">Not connected.</div>
+        <div class="note">The index is created automatically on first use. Every completed agent run is chunked, embedded and stored; a later run with identical inputs is served from it verbatim, with no model call. Prior work for the same brand is also recalled by relevance and injected as grounding — which matters here, because last quarter's audit is exactly the context this quarter's needs.</div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Index name</label><input id="s-pc-index" placeholder="seo-audit"></div>
+        <div class="field"><label>Cloud</label><input id="s-pc-cloud" placeholder="aws"></div>
+        <div class="field"><label>Region</label><input id="s-pc-region" placeholder="us-east-1"></div>
+      </div>
+      <div class="vector-stats" id="vector-stats"></div>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn ghost small" id="vector-refresh" type="button">Refresh stats</button>
+        <button class="btn ghost small" id="vector-dry" type="button">Preview optimisation</button>
+        <button class="btn ghost small" id="vector-optimise" type="button">Optimise now</button>
+        <button class="btn ghost small" id="vector-consolidate" type="button">Consolidate memory</button>
+      </div>
+
+      <div class="section-label">Model roster — live from OpenRouter</div>
+      <div class="roster-state" id="roster-state">Reading the catalogue…</div>
+      <div class="note"><b>Every agent runs on an open-source model, and no model id is hardcoded anywhere in this app.</b> The roster is read live from OpenRouter's catalogue and filtered to models with published open weights, a reasoning mode, and a context window big enough for this network (200k+). Each agent's default is then computed from the job it actually does — synthesis, structured tables, code, research, intake or adversarial review — scored against each model's context window, output ceiling, price and published Artificial Analysis benchmarks.</div>
+      <div class="note">The assignment is also <b>load-balanced across vendors</b>: scored purely on merit one lab's current flagship wins nearly every profile, which would put the whole audit behind one provider and waste the roster. Reuse is penalised, so a genuinely better model still wins where the gap is real and the work spreads where it is not. The Fact &amp; Source Verifier is barred from the vendors running the top-line audit and the fix register — a critic from the same lab shares the same blind spots.</div>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn ghost small" id="models-refresh" type="button">Refresh the roster from OpenRouter</button>
+        <button class="btn ghost small" id="models-reset" type="button">Reset every agent to the recommended model</button>
+      </div>
+      <div class="section-label">Per-agent models</div>
+      <div id="s-models"></div>
+      <div class="note">Each dropdown is ordered by fit for <em>that</em> agent's job, best first — the top entry is what the app would choose. Every option shows the vendor, the benchmark scores, the context window and the estimated cost per run of this app. Claude Sonnet 5 and Opus 5 sit at the bottom of every list; nothing selects them automatically.</div>
+      <div class="actions">
+        <button class="btn" id="settings-save">Save settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

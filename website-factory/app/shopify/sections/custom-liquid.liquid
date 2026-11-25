@@ -1,0 +1,12 @@
+<section class="s s-custom" data-tone="{{ section.settings.tone }}"><div class="wrap">{{ section.settings.custom_liquid }}</div></section>
+
+{% schema %}
+{
+  "name": "Custom Liquid",
+  "settings": [
+    { "type": "liquid", "id": "custom_liquid", "label": "Liquid code", "info": "Add app snippets or other code" },
+    { "type": "select", "id": "tone", "label": "Tone", "options": %TONES%, "default": "base" }
+  ],
+  "presets": [{ "name": "Custom Liquid" }]
+}
+{% endschema %}

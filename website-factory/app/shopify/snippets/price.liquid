@@ -1,0 +1,34 @@
+{%- comment -%} product, variant (optional), large (optional) {%- endcomment -%}
+{%- liquid
+  assign shown = variant | default: product
+  assign now = shown.price
+  assign was = shown.compare_at_price
+  if variant == blank
+    assign now = product.price_min
+    assign was = product.compare_at_price
+  endif
+  assign unit_from = variant | default: product.selected_or_first_available_variant
+-%}
+<div class="price{% if large %} price-lg{% endif %}">
+  {%- if was > now -%}
+    <s><span class="vh">{{ 'products.regular_price' | t }}</span>{{ was | money }}</s>
+    <span class="vh">{{ 'products.sale_price' | t }}</span>
+  {%- endif -%}
+  <strong>
+    {%- if variant == blank and product.price_varies -%}
+      {%- assign from = now | money -%}
+      {{ 'products.from_price' | t: price: from }}
+    {%- else -%}
+      {{ now | money }}
+    {%- endif -%}
+  </strong>
+  {%- if unit_from.unit_price_measurement -%}
+    <small>
+      <span class="vh">{{ 'products.unit_price' | t }}</span>
+      {{ unit_from.unit_price | money }} / {% if unit_from.unit_price_measurement.reference_value != 1 %}{{ unit_from.unit_price_measurement.reference_value }}{% endif %}{{ unit_from.unit_price_measurement.reference_unit }}
+    </small>
+  {%- endif -%}
+  {%- if shown.available == false -%}<span class="badge">{{ 'products.sold_out' | t }}</span>
+  {%- elsif was > now -%}<span class="badge sale">{{ 'products.on_sale' | t }}</span>
+  {%- endif -%}
+</div>

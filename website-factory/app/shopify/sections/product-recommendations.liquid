@@ -1,0 +1,25 @@
+<section class="s s-recommend" data-tone="{{ section.settings.tone }}" data-recommend data-url="{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit={{ section.settings.count }}&intent=related">
+  {%- if recommendations.performed and recommendations.products_count > 0 -%}
+    <div class="wrap">
+      <header class="head"><h2 class="h2">{{ section.settings.title | escape }}</h2></header>
+      <div class="pgrid">
+        {%- for item in recommendations.products -%}
+          {%- render 'product-card', product: item, sizes: '(min-width: 900px) 23vw, 50vw' -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Related products",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Heading", "default": "You may also like" },
+    { "type": "range", "id": "count", "label": "Products", "min": 2, "max": 8, "step": 1, "default": 4 },
+    { "type": "select", "id": "tone", "label": "Tone", "options": %TONES%, "default": "base" }
+  ],
+  "enabled_on": { "templates": ["product"] },
+  "presets": [{ "name": "Related products" }]
+}
+{% endschema %}

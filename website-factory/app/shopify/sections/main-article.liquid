@@ -1,0 +1,34 @@
+<article>
+  <section class="s s-page-hero" data-tone="base">
+    <div class="wrap">
+      <div class="copy"><h1 class="h0">{{ article.title | escape }}</h1><p class="mutes">{{ article.published_at | time_tag: format: 'date' }} &middot; {{ article.author | escape }}</p></div>
+      {%- if article.image -%}<div class="band"><span class="pic">{{ article.image | image_url: width: 2400 | image_tag: loading: 'eager', fetchpriority: 'high', sizes: '100vw', widths: '720, 1200, 1800, 2400' }}</span></div>{%- endif -%}
+    </div>
+  </section>
+  <section class="s s-article" data-tone="base"><div class="wrap"><div class="rich">{{ article.content }}</div></div></section>
+</article>
+{%- if blog.comments_enabled? -%}
+  <section class="s s-comments" data-tone="tint" id="comments">
+    <div class="wrap">
+      <h2 class="h2">{{ 'blog.comments' | t: count: article.comments_count }}</h2>
+      {%- paginate article.comments by 10 -%}
+        <ul class="comments">
+          {%- for comment in article.comments -%}<li id="{{ comment.id }}"><div class="rich">{{ comment.content }}</div><p class="mutes">{{ comment.author | escape }}, {{ comment.created_at | time_tag: format: 'date' }}</p></li>{%- endfor -%}
+        </ul>
+        {%- render 'pagination', paginate: paginate -%}
+      {%- endpaginate -%}
+      {%- form 'new_comment', article, class: 'form', data-native: '' -%}
+        {%- if form.errors -%}<div class="full err" role="alert">{{ form.errors | default_errors }}</div>{%- endif -%}
+        {%- if form.posted_successfully? -%}<p class="full" role="status">{% if blog.moderated? %}{{ 'blog.waiting' | t }}{% else %}{{ 'blog.posted' | t }}{% endif %}</p>{%- endif -%}
+        <div class="f"><label for="c-name">{{ 'blog.name' | t }}</label><input id="c-name" type="text" name="comment[author]" value="{{ form.author | escape }}" autocomplete="name" required aria-describedby="c-name-err"><span class="err" id="c-name-err" role="alert"></span></div>
+        <div class="f"><label for="c-mail">{{ 'blog.email' | t }}</label><input id="c-mail" type="email" name="comment[email]" value="{{ form.email | escape }}" autocomplete="email" required aria-describedby="c-mail-err"><span class="err" id="c-mail-err" role="alert"></span></div>
+        <div class="f full"><label for="c-text">{{ 'blog.comment' | t }}</label><textarea id="c-text" name="comment[body]" required aria-describedby="c-text-err">{{ form.body | escape }}</textarea><span class="err" id="c-text-err" role="alert"></span></div>
+        <div class="full"><button class="btn primary" type="submit">{{ 'blog.send' | t }}</button></div>
+      {%- endform -%}
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{ "name": "Article", "settings": [] }
+{% endschema %}

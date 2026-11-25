@@ -1,0 +1,805 @@
+{
+  "verified_on": "2026-11-18",
+  "source": "Apify Store via MCP search-actors / fetch-actor-details (input schema + inferred output schema from recent successful runs). No actor was run.",
+  "conventions": {
+    "placeholders": "{{handle}}, {{url}}, {{query}}, {{limit}}, {{country}} are filled by code. {{limit}} MUST be substituted as a JSON integer (not a string). {{country}} casing differs per actor - see each job's notes. amazon_search additionally uses {{domain}} (e.g. amazon.in).",
+    "pricing": "All actors are PAY_PER_EVENT. Prices quoted are USD per event at the FREE tier and at the SILVER tier (the tier this Apify account reported). Higher tiers are cheaper.",
+    "output_paths": "Dot paths; numeric segments are array indexes; '[]' means map over the array. null = the actor does not return it (or it was not present in the inferred schema).",
+    "inferred_schema_caveat": "Output schemas are Apify's inferred TypeScript shape from recent runs. Fields typed '{...} | null' were collapsed by the tool, so sub-keys under them are flagged in notes as unverified."
+  },
+  "jobs": {
+    "instagram_profile": {
+      "actor": "apify/instagram-profile-scraper",
+      "fallback": null,
+      "title": "Instagram Profile Scraper",
+      "pricing": "PAY_PER_EVENT: $0.0026 per profile (FREE tier), $0.0020 (SILVER). Add-on 'About account' $0.007/$0.005 only if includeAboutSection=true.",
+      "popularity": { "total_users": 294581, "monthly_users": 46215, "modified_at": "2026-11-18", "official_apify": true },
+      "needs_login": false,
+      "input": { "usernames": ["{{handle}}"], "includeAboutSection": false },
+      "items_are": "profiles_with_nested_posts",
+      "posts_path": "latestPosts",
+      "output": {
+        "profile": {
+          "name": "fullName",
+          "handle": "username",
+          "followers": "followersCount",
+          "following": "followsCount",
+          "posts_count": "postsCount",
+          "bio": "biography",
+          "verified": "verified",
+          "url": "url",
+          "extra": { "is_private": "private", "is_business": "isBusinessAccount", "category": "businessCategoryName", "external_url": "externalUrl", "avatar": "profilePicUrlHD" }
+        },
+        "item": {
+          "id": "id",
+          "url": "url",
+          "text": "caption",
+          "date": "timestamp",
+          "likes": "likesCount",
+          "comments": "commentsCount",
+          "shares": null,
+          "views": null,
+          "type": "type",
+          "hashtags": "hashtags",
+          "media_url": "displayUrl",
+          "extra": { "shortcode": "shortCode", "video_url": "videoUrl", "video_duration": "videoDuration", "is_pinned": "isPinned", "mentions": "mentions" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "Only required field is usernames (array of strings; usernames or IDs, not full URLs per the schema description). No limit field: latestPosts is whatever Instagram serves on the profile page (typically ~12 posts). The inferred latestPosts schema contains NO view/play count field, so views is null here - use instagram_posts (videoPlayCount) for views. 'private' profiles return no posts."
+    },
+    "instagram_posts": {
+      "actor": "apify/instagram-post-scraper",
+      "fallback": null,
+      "title": "Instagram Post Scraper",
+      "pricing": "PAY_PER_EVENT: $0.0017 per post (FREE), $0.0013 (SILVER) PLUS 'Post details' $0.0010 (FREE) / $0.0007 (SILVER) per post when dataDetailLevel=detailedData (the default).",
+      "popularity": { "total_users": 160117, "monthly_users": 21510, "modified_at": "2026-11-18", "official_apify": true },
+      "needs_login": false,
+      "input": { "username": ["{{handle}}"], "resultsLimit": "{{limit}}", "skipPinnedPosts": false, "dataDetailLevel": "detailedData" },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": { "name": "ownerFullName", "handle": "ownerUsername", "followers": null, "following": null, "posts_count": null, "bio": null, "verified": null, "url": null },
+        "item": {
+          "id": "id",
+          "url": "url",
+          "text": "caption",
+          "date": "timestamp",
+          "likes": "likesCount",
+          "comments": "commentsCount",
+          "shares": null,
+          "views": "videoPlayCount",
+          "type": "type",
+          "hashtags": "hashtags",
+          "media_url": "displayUrl",
+          "extra": { "views_alt": "videoViewCount", "product_type": "productType", "shortcode": "shortCode", "video_url": "videoUrl", "video_duration": "videoDuration", "is_pinned": "isPinned", "paid_partnership": "paidPartnership", "mentions": "mentions" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "The field is named 'username' (singular) but is an ARRAY of strings; it accepts usernames, profile URLs or post URLs. resultsLimit is per profile. dataDetailLevel enum: basicData | detailedData (default detailedData). The output schema above was inferred from detailedData runs; which fields basicData drops is not verified, so keep detailedData. videoViewCount was null in the samples - use videoPlayCount for reels/videos. Optional onlyPostsNewerThan accepts 'YYYY-MM-DD' or relative ('3 months')."
+    },
+    "facebook_page": {
+      "actor": "apify/facebook-pages-scraper",
+      "fallback": null,
+      "title": "Facebook Pages Scraper",
+      "pricing": "PAY_PER_EVENT: $0.012 per page (FREE), $0.0065 (SILVER).",
+      "popularity": { "total_users": 77410, "monthly_users": 9516, "modified_at": "2026-11-16", "official_apify": true },
+      "needs_login": false,
+      "input": { "startUrls": [{ "url": "{{url}}" }] },
+      "items_are": "profiles",
+      "posts_path": null,
+      "output": {
+        "profile": {
+          "name": "title",
+          "handle": "pageName",
+          "followers": "followers",
+          "following": "followings",
+          "posts_count": null,
+          "bio": "intro",
+          "verified": "showVerifiedBadge",
+          "url": "pageUrl",
+          "extra": { "likes": "likes", "category": "category", "categories": "categories", "about_lines": "info", "website": "website", "websites": "websites", "email": "email", "phone": "phone", "address": "address", "rating_text": "rating", "rating_overall": "ratingOverall", "rating_count": "ratingCount", "page_id": "pageId", "facebook_id": "facebookId", "creation_date": "creation_date", "ad_status": "ad_status", "ad_library_page_id": "pageAdLibrary.id", "instagram": "instagram[].url", "error": "error" }
+        },
+        "item": null
+      },
+      "confidence": "schema-confirmed",
+      "notes": "startUrls is an array of {url} objects. Pages only - personal profiles (even public) are not supported. On failure the item carries 'error' and 'errorDescription' instead of data, so check for them. 'title' is the display name and 'pageName' the vanity slug (inferred from field names; confirm on first run). pageAdLibrary.id is the page id usable in a Meta Ad Library URL (view_all_page_id=...)."
+    },
+    "facebook_posts": {
+      "actor": "apify/facebook-posts-scraper",
+      "fallback": null,
+      "title": "Facebook Posts Scraper",
+      "pricing": "PAY_PER_EVENT: $0.005 per post (FREE), $0.0025 (SILVER) + $0.001 actor start. Date-filter add-on $0.002/$0.0008 per post if onlyPostsNewerThan/OlderThan is used.",
+      "popularity": { "total_users": 143967, "monthly_users": 19410, "modified_at": "2026-11-16", "official_apify": true },
+      "needs_login": false,
+      "input": { "startUrls": [{ "url": "{{url}}" }], "resultsLimit": "{{limit}}", "captionText": false },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": { "name": "user.name", "handle": "pageName", "followers": null, "following": null, "posts_count": null, "bio": null, "verified": null, "url": "facebookUrl" },
+        "item": {
+          "id": "postId",
+          "url": "url",
+          "text": "text",
+          "date": "time",
+          "likes": "likes",
+          "comments": "comments",
+          "shares": "shares",
+          "views": "viewsCount",
+          "type": "isVideo",
+          "hashtags": null,
+          "media_url": "media.0.thumbnail",
+          "extra": { "timestamp_unix": "timestamp", "top_level_url": "topLevelUrl", "reactions_like": "reactionLikeCount", "reactions_love": "reactionLoveCount", "reactions_haha": "reactionHahaCount", "reactions_wow": "reactionWowCount", "reactions_sad": "reactionSadCount", "reactions_angry": "reactionAngryCount", "reactions_care": "reactionCareCount", "media_typename": "media.0.__typename", "media_photo": "media.0.photo_image.uri", "link": "link", "paid_partnership": "paidPartnership", "top_comments": "topComments", "error": "error" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "startUrls is an array of {url} objects; resultsLimit is per page (omit = as many as possible). 'time' is an ISO string, 'timestamp' a unix number. There is no single type field: derive it from isVideo (boolean) and media.0.__typename (e.g. Photo/Video). Hashtags are not returned - parse them from text. 'likes' is the total reaction count; the per-reaction counts are separate fields. The inferred schema also shows alternates likesCount/commentsCount/sharesCount on some items - fall back to them if likes/comments/shares are missing. Failed pages yield an item with 'error'."
+    },
+    "youtube_channel": {
+      "actor": "streamers/youtube-scraper",
+      "fallback": {
+        "actor": "streamers/youtube-channel-scraper",
+        "title": "Fast YouTube Channel Scraper",
+        "pricing": "PAY_PER_EVENT: $0.0013 per video (FREE), $0.0008 (SILVER).",
+        "needs_login": false,
+        "input": { "startUrls": [{ "url": "{{url}}" }], "maxResults": "{{limit}}", "maxResultsShorts": 0, "maxResultStreams": 0, "sortVideosBy": "NEWEST" },
+        "confidence": "input-confirmed; output schema not fetched (expected to be lighter - likes/comments may be absent)"
+      },
+      "title": "YouTube Scraper",
+      "pricing": "PAY_PER_EVENT: $0.004 per video (FREE), $0.0026 (SILVER). Date-range add-on $0.0013/$0.0008 per video only if oldestPostDate is set.",
+      "popularity": { "total_users": 211138, "monthly_users": 18321, "modified_at": "2026-11-18", "official_apify": true },
+      "needs_login": false,
+      "input": { "startUrls": [{ "url": "{{url}}" }], "maxResults": "{{limit}}", "maxResultsShorts": 10, "maxResultStreams": 0, "sortVideosBy": "NEWEST", "transcriptionAndSubtitle": "NONE" },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": {
+          "name": "channelName",
+          "handle": "channelUsername",
+          "followers": "numberOfSubscribers",
+          "following": null,
+          "posts_count": "channelTotalVideos",
+          "bio": "channelDescription",
+          "verified": "isChannelVerified",
+          "url": "channelUrl",
+          "extra": { "total_views": "channelTotalViews", "joined": "channelJoinedDate", "location": "channelLocation", "channel_id": "channelId", "nested_copy": "aboutChannelInfo" }
+        },
+        "item": {
+          "id": "id",
+          "url": "url",
+          "text": "title",
+          "date": "date",
+          "likes": "likes",
+          "comments": "commentsCount",
+          "shares": null,
+          "views": "viewCount",
+          "type": "type",
+          "hashtags": "hashtags",
+          "media_url": "thumbnailUrl",
+          "extra": { "description": "text", "duration": "duration", "comments_off": "commentsTurnedOff", "is_members_only": "isMembersOnly" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "Channel stats are repeated on every video item (and again under aboutChannelInfo); there is no separate channel item. startUrls takes a channel URL such as https://www.youtube.com/@handle. maxResults = regular videos per channel, maxResultsShorts = Shorts, maxResultStreams = streams; all default to 0, so set at least one or nothing is returned. 'type' distinguishes video / shorts / stream (exact string values not listed in the schema - log them on first run; URL containing /shorts/ is a safe secondary test). 'duration' is a string (HH:MM:SS). sortVideosBy enum: NEWEST | POPULAR | OLDEST."
+    },
+    "linkedin_company_posts": {
+      "actor": "harvestapi/linkedin-company-posts",
+      "fallback": {
+        "actor": "apimaestro/linkedin-company-posts",
+        "title": "Company Posts Scraper for LinkedIn - No Cookies",
+        "pricing": "PAY_PER_EVENT: $0.005 per result (SILVER).",
+        "needs_login": false,
+        "input": { "company_name": "{{handle}}", "limit": "{{limit}}", "page_number": 1, "sort": "recent" },
+        "confidence": "input field names from the Store card only (company_name is required); the 'sort' enum values and the output schema were not fetched"
+      },
+      "title": "LinkedIn Company Posts Scraper (No Cookies)",
+      "pricing": "PAY_PER_EVENT: $0.002 per post (FREE), $0.00175 (SILVER); $0.001 for a URL that returns 0 posts. Reactions/comments are separate $0.00175 events only if scrapeReactions/scrapeComments are true.",
+      "popularity": { "total_users": 18773, "monthly_users": 6381, "modified_at": "2026-10-29", "official_apify": false, "rating": "4.33 (22)" },
+      "needs_login": false,
+      "input": { "targetUrls": ["{{url}}"], "maxPosts": "{{limit}}", "includeReposts": false, "includeQuotePosts": true, "scrapeReactions": false, "scrapeComments": false },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": { "name": "author.name", "handle": "author.universalName", "followers": "author.info", "following": null, "posts_count": null, "bio": null, "verified": null, "url": "author.linkedinUrl" },
+        "item": {
+          "id": "id",
+          "url": "linkedinUrl",
+          "text": "content",
+          "date": "postedAt.date",
+          "likes": "engagement.likes",
+          "comments": "engagement.comments",
+          "shares": "engagement.shares",
+          "views": null,
+          "type": "type",
+          "hashtags": null,
+          "media_url": "postImages.0.url",
+          "extra": { "timestamp_ms": "postedAt.timestamp", "reaction_breakdown": "engagement.reactions", "video_url": "postVideo.videoUrl", "video_thumb": "postVideo.thumbnailUrl", "document_title": "document.title", "article_link": "article.link", "article_title": "article.title", "repost": "repost", "poll": "poll" }
+        }
+      },
+      "confidence": "schema-confirmed for posts; uncertain for follower count",
+      "notes": "No cookies/account. targetUrls is an array of plain strings (company URL like https://www.linkedin.com/company/<slug>). maxPosts 0 = all posts. FOLLOWER COUNT IS UNCERTAIN: the only candidate is author.info, a free-text string (expected like '12,345 followers') - parse the number and treat as best-effort. For a reliable follower count call harvestapi/linkedin-company ($0.003 per company, input {\"companies\": [\"<url>\"]}, 34.5k users, no cookies) - its output schema was not fetched. Post format must be derived from presence of postVideo / postImages / document / article / poll; 'type' is a generic string. Hashtags are not a field - parse from content. postedLimit enum: any|1h|24h|week|month|3months|6months|year."
+    },
+    "x_posts": {
+      "actor": "apidojo/tweet-scraper",
+      "fallback": {
+        "actor": "xquik/x-tweet-scraper",
+        "title": "X (Twitter) Tweet Scraper",
+        "pricing": "PAY_PER_EVENT: $0.00015 per tweet (SILVER).",
+        "needs_login": false,
+        "input": { "twitterHandles": ["{{handle}}"], "maxItems": "{{limit}}" },
+        "confidence": "input field names from the Store card only (100 input fields in total); output schema not fetched. 10.2k users, rating 4.67 (16)"
+      },
+      "title": "Tweet Scraper V2 - X / Twitter Scraper",
+      "pricing": "PAY_PER_EVENT: $0.0004 per tweet (all tiers).",
+      "popularity": { "total_users": 134005, "monthly_users": 11162, "modified_at": "2026-11-18", "official_apify": false },
+      "needs_login": false,
+      "input": { "twitterHandles": ["{{handle}}"], "maxItems": "{{limit}}", "sort": "Latest" },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": { "name": "author.name", "handle": "author.userName", "followers": "author.followers", "following": "author.following", "posts_count": "author.statusesCount", "bio": "author.description", "verified": "author.isBlueVerified", "url": "author.url" },
+        "item": {
+          "id": "id",
+          "url": "url",
+          "text": "fullText",
+          "date": "createdAt",
+          "likes": "likeCount",
+          "comments": "replyCount",
+          "shares": "retweetCount",
+          "views": "viewCount",
+          "type": "type",
+          "hashtags": "entities.hashtags[].text",
+          "media_url": "media.0",
+          "extra": { "text_short": "text", "quotes": "quoteCount", "bookmarks": "bookmarkCount", "is_retweet": "isRetweet", "is_reply": "isReply", "is_quote": "isQuote", "lang": "lang", "legacy_verified": "author.isVerified", "no_results_marker": "noResults" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "twitterHandles is an array of handles without '@'. sort enum: Top | Latest | 'Latest + Top'. An empty result set comes back as a single item with noResults=true - filter it out. 'type' is a generic string; classify with isRetweet / isReply / isQuote. 'media' is an array of URL strings. For a brand-mention search instead of a timeline use {\"searchTerms\": [\"{{query}}\"], \"maxItems\": {{limit}}, \"sort\": \"Latest\"}. UNVERIFIED (from memory, not in the README summary returned today): this actor has historically refused runs from free-plan Apify accounts and discouraged very small maxItems per query - if a run aborts immediately, that is the likely cause; switch to the fallback."
+    },
+    "tiktok_profile": {
+      "actor": "clockworks/tiktok-scraper",
+      "fallback": {
+        "actor": "clockworks/tiktok-profile-scraper",
+        "title": "TikTok Profile Scraper",
+        "pricing": "PAY_PER_EVENT: $0.003 per result (FREE), $0.0015 (SILVER).",
+        "needs_login": false,
+        "input": null,
+        "confidence": "existence, pricing and popularity confirmed (67.8k users, official); input and output schema NOT fetched - fetch before wiring"
+      },
+      "title": "TikTok Scraper",
+      "pricing": "PAY_PER_EVENT: $0.0037 per result (FREE), $0.0023 (SILVER) + $0.001 actor start. Date/popularity filters, comments, downloads are separate paid add-ons - leave them unset.",
+      "popularity": { "total_users": 395882, "monthly_users": 37556, "modified_at": "2026-11-17", "official_apify": true },
+      "needs_login": false,
+      "input": { "profiles": ["{{handle}}"], "resultsPerPage": "{{limit}}", "profileScrapeSections": ["videos"], "profileSorting": "latest", "excludePinnedPosts": false, "shouldDownloadVideos": false, "shouldDownloadCovers": false, "proxyCountryCode": "None" },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": {
+          "name": "authorMeta.nickName",
+          "handle": "authorMeta.name",
+          "followers": "authorMeta.fans",
+          "following": "authorMeta.following",
+          "posts_count": "authorMeta.video",
+          "bio": "authorMeta.signature",
+          "verified": "authorMeta.verified",
+          "url": "authorMeta.profileUrl",
+          "extra": { "total_likes": "authorMeta.heart", "bio_link": "authorMeta.bioLink", "is_private": "authorMeta.privateAccount", "is_seller": "authorMeta.ttSeller" }
+        },
+        "item": {
+          "id": "id",
+          "url": "webVideoUrl",
+          "text": "text",
+          "date": "createTimeISO",
+          "likes": "diggCount",
+          "comments": "commentCount",
+          "shares": "shareCount",
+          "views": "playCount",
+          "type": "isSlideshow",
+          "hashtags": "hashtags[].name",
+          "media_url": "videoMeta.coverUrl",
+          "extra": { "saves": "collectCount", "reposts": "repostCount", "create_time_unix": "createTime", "duration_sec": "videoMeta.duration", "is_ad": "isAd", "is_sponsored": "isSponsored", "is_pinned": "isPinned", "music": "musicMeta.musicName", "error": "error" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "profiles is an array of usernames (no '@'). resultsPerPage defaults to 1, so always set it. Profile stats are repeated under authorMeta on every video item; a profile with zero videos yields no profile data. No explicit type field: isSlideshow=true means photo carousel, otherwise video. profileSorting enum: latest | popular | oldest. proxyCountryCode 'None' avoids the paid 'Scrape as in country' add-on. TikTok is banned in India, so Indian brands often have no account - handle empty datasets and items carrying 'error'/'errorCode'."
+    },
+    "pinterest_profile": {
+      "actor": "epctex/pinterest-scraper",
+      "fallback": {
+        "actor": "automation-lab/pinterest-scraper",
+        "title": "Pinterest Scraper - Pins, Videos, Boards, Profiles & Search",
+        "pricing": "PAY_PER_EVENT: $0.01 per run start + $0.00234 per pin (SILVER).",
+        "needs_login": false,
+        "input": { "profileUrls": ["https://www.pinterest.com/{{handle}}/"], "maxPins": "{{limit}}" },
+        "confidence": "input field names from the Store card only; output schema not fetched. 2.2k users"
+      },
+      "title": "Pinterest Scraper - Pins, Boards, Comments & User Profiles",
+      "pricing": "PAY_PER_EVENT (SILVER): $0.00294 per user profile + $0.00392 per profile-pins query (first ~47 pins included) + $0.00245 per profile-boards query + $0.000098 per dataset item. FREE tier is ~2% higher.",
+      "popularity": { "total_users": 4161, "monthly_users": 587, "modified_at": "2026-11-18", "official_apify": false, "rating": "5.0 (9)" },
+      "needs_login": false,
+      "input": { "startUrls": ["https://www.pinterest.com/{{handle}}/"], "maxItems": "{{limit}}", "endPage": 1, "getDetails": false, "includeComments": false, "includeUserInfoOnly": false },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": { "name": "pinner.full_name", "handle": "pinner.username", "followers": null, "following": null, "posts_count": null, "bio": null, "verified": null, "url": null },
+        "item": {
+          "id": "id",
+          "url": "url",
+          "text": "description",
+          "date": "created_at",
+          "likes": "like_count",
+          "comments": null,
+          "shares": null,
+          "views": null,
+          "type": "type",
+          "hashtags": null,
+          "media_url": "images.orig.url",
+          "extra": { "title": "grid_title", "outbound_link": "link", "domain": "domain", "board_name": "board.name", "board_url": "board.url", "input_source": "inputSource" }
+        }
+      },
+      "confidence": "input-confirmed-output-from-readme for the profile record; schema-confirmed for pins",
+      "notes": "startUrls is an array of plain URL strings (a user URL /{username}/ returns the user's pins and boards). The inferred output schema only showed PIN items; the pricing table states a separate 'User Profile' record is produced 'including bio, follower count, and account stats' but its field names were NOT visible - dump the first run's items where type != pin and map followers/bio from that before relying on it. Set includeUserInfoOnly=true to get only the profile record. Mixed item types in one dataset: branch on 'type'. Pinterest pins expose no public comment/share/view counts here. Moderate usage (587 monthly users) - treat as best-effort."
+    },
+    "threads_profile": {
+      "actor": "apify/threads-profile-api-scraper",
+      "fallback": {
+        "actor": "lergassy/threads-scraper",
+        "title": "Threads Scraper - Posts, Profiles, Search & Replies, No Login",
+        "pricing": "PAY_PER_EVENT: $0.0016 per post, $0.0032 per profile (SILVER).",
+        "needs_login": false,
+        "input": { "usernames": ["{{handle}}"], "maxPosts": "{{limit}}", "includeProfile": true, "includeViews": true },
+        "confidence": "input field names from the Store card only; 'mode' enum and output schema not fetched. Low usage (721 users) but returns view counts"
+      },
+      "title": "Meta Threads Profile Scraper",
+      "pricing": "PAY_PER_EVENT: $0.005 per profile (flat).",
+      "popularity": { "total_users": 5780, "monthly_users": 774, "modified_at": "2026-11-03", "official_apify": true, "rating": "4.99 (7)" },
+      "needs_login": false,
+      "input": { "usernames": ["{{handle}}"] },
+      "items_are": "profiles_with_nested_posts",
+      "posts_path": "latestPosts",
+      "output": {
+        "profile": { "name": "full_name", "handle": "username", "followers": "follower_count", "following": null, "posts_count": null, "bio": "biography", "verified": "is_verified", "url": "url" },
+        "item": {
+          "id": "id",
+          "url": null,
+          "text": "caption.text",
+          "date": "taken_at",
+          "likes": "like_count",
+          "comments": "text_post_app_info.direct_reply_count",
+          "shares": "text_post_app_info.repost_count",
+          "views": null,
+          "type": "media_type",
+          "hashtags": null,
+          "media_url": "image_versions2.candidates.0.url",
+          "extra": { "code": "code", "quotes": "text_post_app_info.quote_count", "reshares": "text_post_app_info.reshare_count", "is_reply": "text_post_app_info.is_reply", "is_pinned": "text_post_app_info.pinned_post_info.is_pinned_to_profile", "plain_text_fragments": "text_post_app_info.text_fragments.fragments[].plaintext", "author_username": "user.username" }
+        }
+      },
+      "confidence": "schema-confirmed (one sub-key uncertain)",
+      "notes": "Only input is usernames (array of strings). No limit: latestPosts is whatever the profile page serves. Post URL is not returned - build https://www.threads.net/@{user.username}/post/{code}. taken_at is a unix timestamp in SECONDS. media_type is a NUMBER (Instagram convention: 1 image, 2 video, 8 carousel; 19 is commonly text-only - verify on first run). 'caption' was typed 'null | {...}' so the '.text' sub-key is the standard Instagram shape but was not visible; the safe alternative is to join text_post_app_info.text_fragments.fragments[].plaintext. Following count and post count are not returned."
+    },
+    "reddit_search": {
+      "actor": "harshmaur/reddit-scraper",
+      "fallback": {
+        "actor": "trudax/reddit-scraper-lite",
+        "title": "Reddit Scraper Lite",
+        "pricing": "PAY_PER_EVENT: $0.0036 per result + $0.02 actor start per GB (SILVER).",
+        "needs_login": false,
+        "input": { "searches": ["{{query}}"], "searchPosts": true, "searchComments": false, "searchCommunities": false, "searchUsers": false, "sort": "new", "time": "year", "maxItems": "{{limit}}", "skipComments": true },
+        "confidence": "input field names from the Store card only (28 fields; enums and output schema not fetched). It exposes an OPTIONAL sessionToken field - leave it unset. 53.5k users, rating 4.35 (40)"
+      },
+      "title": "Reddit Scraper - Posts, Comments, Search & Subreddits",
+      "pricing": "PAY_PER_EVENT: $0.002 per saved post/comment (FREE), $0.0016 (SILVER) + $0.02 actor start per GB of memory. AI-analysis events only if aiAnalysis/flags are enabled - keep them false.",
+      "popularity": { "total_users": 23012, "monthly_users": 6493, "modified_at": "2026-11-16", "official_apify": false, "rating": "4.66 (42)" },
+      "needs_login": false,
+      "input": { "searchTerms": ["{{query}}"], "searchPosts": true, "searchComments": false, "searchCommunities": false, "searchSort": "new", "searchTime": "year", "maxPostsCount": "{{limit}}", "crawlCommentsPerPost": false, "includeNSFW": false, "aiAnalysis": false },
+      "items_are": "posts",
+      "posts_path": null,
+      "output": {
+        "profile": null,
+        "item": {
+          "id": "id",
+          "url": "postUrl",
+          "title": "title",
+          "text": "body",
+          "subreddit": "communityName",
+          "date": "createdAt",
+          "likes": "score",
+          "comments": "commentsCount",
+          "shares": "numCrossposts",
+          "views": null,
+          "type": "dataType",
+          "hashtags": null,
+          "media_url": "thumbnail",
+          "extra": { "upvotes": "upVotes", "upvote_ratio": "upvoteRatio", "author": "authorName", "flair": "flair", "subreddit_subscribers": "subredditSubscribers", "post_type": "postType", "search_term": "searchTerm", "comment_created_at": "commentCreatedAt", "parent_post_id": "postId", "bare_subreddit": "parsedCommunityName" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "No login, API key or cookies. maxPostsCount is PER search term (default 50). searchSort enum: relevance|hot|top|new|comments; searchTime enum: all|hour|day|week|month|year. Posts and comments share one dataset - branch on dataType. To also get brand mentions inside comments set searchComments=true and maxCommentsCount (each comment is a billed result). Wrap a multi-word brand in quotes for exact phrase (returns fewer posts). The $0.02 start fee per GB makes many tiny runs expensive - batch several brand terms into one run via searchTerms."
+    },
+    "quora_search": {
+      "actor": "fatihtahta/quora-scraper",
+      "fallback": {
+        "actor": "memo23/quora-scraper",
+        "title": "Quora Scraper - Questions, Answers, Spaces, No Login",
+        "pricing": "PAY_PER_EVENT: $0.00125 per result + $0.005 actor start (SILVER).",
+        "needs_login": false,
+        "input": { "searchQueries": ["{{query}}"], "maxItems": "{{limit}}" },
+        "confidence": "input field names from the Store card only; it has an optional 'cookies' field - leave unset. Very low usage (153 users)"
+      },
+      "title": "Quora Scraper | No Cookies",
+      "pricing": "PAY_PER_EVENT: $0.00099 per record (flat).",
+      "popularity": { "total_users": 33978, "monthly_users": 409, "modified_at": "2026-09-15", "official_apify": false, "rating": "5.0 (3)" },
+      "needs_login": false,
+      "input": { "queries": ["{{query}}"], "searchType": "Question", "timeFilter": "All Time", "maxItemsPerQuery": "{{limit}}" },
+      "items_are": "results",
+      "posts_path": null,
+      "output": {
+        "profile": null,
+        "item": {
+          "id": "question.id",
+          "url": "url",
+          "title": "title",
+          "text": "text",
+          "date": "posted_at",
+          "likes": "metrics.upvotes",
+          "comments": "metrics.comments",
+          "shares": "metrics.shares",
+          "views": "metrics.views",
+          "type": "record_type",
+          "hashtags": null,
+          "media_url": null,
+          "extra": { "answers_count": "metrics.answers", "followers": "metrics.followers", "author": "author.name", "author_credential": "author.credential", "question_title": "question.title", "question_url": "question.url", "answer_text": "answer.text", "answer_upvotes": "answer.metrics.upvotes", "answer_views": "answer.metrics.views", "has_results": "status.has_results", "status_note": "status.note" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "No login/cookies in the input schema. searchType enum (exact strings, capitalised): 'All types' | Question | Answer | Post | Profile | Space | Topic (default Question). timeFilter enum: 'All Time' | 'Past Hour' | 'Past Day' | 'Past Week' | 'Past Month' | 'Past Year'. Record shape varies by record_type (question vs answer vs profile) - branch on it; answers carry the nested 'question' and 'answer' objects. A query with no hits can return a status record (status.has_results=false) - filter it. Caveats on soundness: only 409 monthly users and last modified 2026-09-15, so treat as best-effort and tolerate failures. Quora Topics and Spaces are different entities - do not conflate."
+    },
+    "meta_ad_library": {
+      "actor": "apify/facebook-ads-scraper",
+      "fallback": {
+        "actor": "curious_coder/facebook-ads-library-scraper",
+        "title": "Facebook Ad Library Scraper",
+        "pricing": "PAY_PER_EVENT: $0.00075 per ad + $0.00005 actor start.",
+        "needs_login": false,
+        "input": { "urls": [{ "url": "{{url}}" }], "count": "{{limit}}", "scrapeAdDetails": false, "scrapePageAds.activeStatus": "active" },
+        "confidence": "input field names from the Store card only ('urls' is required; whether its items are {url} objects or strings, the minimum for 'count', and the output schema were not fetched). 54.2k users, rating 4.80 (114)"
+      },
+      "title": "Facebook Ads Library Scraper",
+      "pricing": "PAY_PER_EVENT: $0.0058 per ad (FREE), $0.0042 (SILVER). E-commerce enrichment add-on only if enrichWithEcommerceData=true.",
+      "popularity": { "total_users": 54584, "monthly_users": 11445, "modified_at": "2026-11-16", "official_apify": true, "rating": "3.99 (59)" },
+      "needs_login": false,
+      "input": { "startUrls": [{ "url": "{{url}}" }], "resultsLimit": "{{limit}}", "activeStatus": "active", "isDetailsPerAd": false, "includeAboutPage": false, "enrichWithEcommerceData": false },
+      "items_are": "ads",
+      "posts_path": null,
+      "output": {
+        "profile": { "name": "pageName", "handle": null, "followers": "snapshot.pageLikeCount", "following": null, "posts_count": null, "bio": null, "verified": null, "url": "snapshot.pageProfileUri" },
+        "item": {
+          "id": "adArchiveID",
+          "text": "snapshot.body.text",
+          "start_date": "startDateFormatted",
+          "format": "snapshot.displayFormat",
+          "platforms": "publisherPlatform",
+          "cta": "snapshot.ctaText",
+          "landing_url": "snapshot.linkUrl",
+          "extra": { "start_unix": "startDate", "end_date": "endDateFormatted", "is_active": "isActive", "cta_type": "snapshot.ctaType", "title": "snapshot.title", "caption_domain": "snapshot.caption", "link_description": "snapshot.linkDescription", "page_id": "pageId", "page_categories": "snapshot.pageCategories", "image": "snapshot.images.0.originalImageUrl", "video": "snapshot.videos.0.videoHdUrl", "carousel_cards": "snapshot.cards", "card_text": "snapshot.cards[].body", "card_cta": "snapshot.cards[].ctaText", "card_link": "snapshot.cards[].linkUrl", "collation_count": "collationCount", "total_active_time": "totalActiveTime", "total_count": "totalCount" }
+        }
+      },
+      "confidence": "schema-confirmed (one sub-key uncertain)",
+      "notes": "startUrls is an array of {url} objects; each url is EITHER a Facebook Page URL (https://www.facebook.com/<page>) OR a Meta Ad Library URL. For a brand keyword use https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={{country}}&q=<urlencoded query>&search_type=keyword_unordered (country = uppercase ISO-2 such as IN, or ALL); for a known page use ...&search_type=page&view_all_page_id=<pageId> (pageId comes from facebook_page -> pageAdLibrary.id). activeStatus enum: active | inactive (empty string = both); a status inside the URL overrides it. 'snapshot.body' was typed '{...} | null' so the '.text' sub-key is the usual shape but was not visible - also accept a plain string. Carousel/DCO ads keep their copy in snapshot.cards[] with snapshot.body possibly templated ({{product.brand}}) - fall back to cards. startDate/endDate are unix seconds. Leave resultsLimit set: empty means unlimited."
+    },
+    "google_ads_transparency": {
+      "actor": "silva95gustavo/google-ads-scraper",
+      "fallback": {
+        "actor": "scrapesage/google-ads-transparency-scraper",
+        "title": "Google Ads Transparency Center Scraper & API",
+        "pricing": "PAY_PER_EVENT: $0.002 per ad; +$0.003 with full details; +$0.002 with ad text.",
+        "needs_login": false,
+        "input": { "domains": ["{{url}}"], "region": "{{country}}", "maxAdsPerSearch": "{{limit}}", "includeDetails": false, "includeAdText": true },
+        "confidence": "input field names from the Store card only; enums and output schema not fetched. 3.8k users"
+      },
+      "title": "Google Ads Scraper",
+      "pricing": "PAY_PER_EVENT: $0.0019 per ad (FREE), $0.0013 (SILVER) + $0.00005 actor start. Video download $0.004/$0.002 only if shouldDownloadAssets=true.",
+      "popularity": { "total_users": 5739, "monthly_users": 1025, "modified_at": "2026-11-14", "official_apify": false, "rating": "4.97 (20)" },
+      "needs_login": false,
+      "input": { "domains": ["{{url}}"], "region": "{{country}}", "resultsLimit": "{{limit}}", "skipDetails": false, "shouldDownloadAssets": false, "shouldDownloadPreviews": false, "ocr": false },
+      "items_are": "ads",
+      "posts_path": null,
+      "output": {
+        "profile": { "name": "advertiserName", "handle": "advertiserId", "followers": null, "following": null, "posts_count": null, "bio": null, "verified": null, "url": null },
+        "item": {
+          "id": "creativeId",
+          "text": "variations.0.headline",
+          "start_date": "firstShown",
+          "format": "format",
+          "platforms": "regionStats[].surfaceServingStats[].surfaceName",
+          "cta": "variations.0.cta",
+          "landing_url": "variations.0.clickUrl",
+          "extra": { "description": "variations.0.description", "body": "variations.0.body", "image": "variations.0.imageUrl", "video": "variations.0.videoUrl", "all_variations": "variations", "last_shown": "lastShown", "days_served": "numServedDays", "regions": "creativeRegions", "ad_library_url": "adLibraryUrl", "preview_url": "previewUrl", "impressions_low": "regionStats.0.impressions.lowerBound", "impressions_high": "regionStats.0.impressions.upperBound" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "domains is an array of bare domains ('nike.com' or 'https://nike.com'); alternatively queries: [\"Brand name\"] (then maxAdvertisersPerQuery 1-20, default 5) or advertiserIds: [\"AR...\"]. region is an UPPERCASE ISO-2 code (IN, US) or the literal ANYWHERE; empty = anywhere. resultsLimit empty/null = UNLIMITED, so always set it. With skipDetails=true the run is ~4x faster but the 'variations' text (headline/description/clickUrl/cta) may be missing - keep false when ad copy is needed. Text ads rendered as images have no copyable text unless ocr=true (slow). An ad can have several variations - iterate the array. surfaceServingStats (platform split) is populated mainly for EU-region stats; otherwise filter by the 'platforms' input (suggested values SEARCH, YOUTUBE, SHOPPING, MAPS, PLAY)."
+    },
+    "google_maps_reviews": {
+      "actor": "compass/crawler-google-places",
+      "fallback": {
+        "actor": "compass/Google-Maps-Reviews-Scraper",
+        "title": "Google Maps Reviews Scraper",
+        "pricing": "PAY_PER_EVENT: $0.0004 per review + $0.00005 actor start (SILVER).",
+        "needs_login": false,
+        "input": { "startUrls": [{ "url": "{{url}}" }], "maxReviews": "{{limit}}", "reviewsSort": "newest", "language": "en", "personalData": true },
+        "confidence": "input field names from the Store card only (also accepts placeIds array); output schema not fetched. Official (compass), 70.8k users, rating 4.86 (198). Needs a place URL or placeId, not a search term"
+      },
+      "title": "Google Maps Scraper",
+      "pricing": "PAY_PER_EVENT (SILVER, from the Store card): $0.002 per scraped place + $0.0015 'additional place details' per place when reviews are requested + $0.00037 per review + $0.00005 actor start. FREE-tier prices were not returned.",
+      "popularity": { "total_users": 703271, "monthly_users": 49054, "modified_at": "2026-11-18", "official_apify": true, "rating": "4.71 (1820)" },
+      "needs_login": false,
+      "input": { "searchStringsArray": ["{{query}}"], "countryCode": "{{country}}", "maxCrawledPlacesPerSearch": 1, "language": "en", "maxReviews": "{{limit}}", "reviewsSort": "newest", "reviewsOrigin": "google", "scrapeReviewsPersonalData": true, "scrapePlaceDetailPage": false, "maxImages": 0, "maxQuestions": 0 },
+      "items_are": "profiles_with_nested_posts",
+      "posts_path": "reviews",
+      "output": {
+        "profile": {
+          "name": "title",
+          "handle": "placeId",
+          "followers": null,
+          "following": null,
+          "posts_count": "reviewsCount",
+          "bio": "description",
+          "verified": null,
+          "url": "url",
+          "extra": { "rating": "totalScore", "reviews_count": "reviewsCount", "reviews_distribution": "reviewsDistribution", "category": "categoryName", "categories": "categories", "address": "address", "city": "city", "website": "website", "phone": "phone", "permanently_closed": "permanentlyClosed", "is_advertisement": "isAdvertisement", "search_string": "searchString" }
+        },
+        "item": {
+          "rating": "stars",
+          "text": "text",
+          "date": "publishedAtDate",
+          "author": "name",
+          "extra": { "id": "reviewId", "url": "reviewUrl", "relative_date": "publishAt", "text_translated": "textTranslated", "likes": "likesCount", "owner_reply": "responseFromOwnerText", "origin": "reviewOrigin", "is_local_guide": "isLocalGuide", "language": "originalLanguage" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "countryCode is a LOWERCASE ISO-2 enum (in, us, gb...). For a specific outlet pass locationQuery (free text, 'City, Country') or use startUrls: [{\"url\": \"<google maps url>\"}] / placeIds: [\"ChIJ...\"] instead of a search term. maxReviews defaults to 0 = no reviews; 99999 = all. Each place is ONE item with a nested 'reviews' array. In review items 'stars' is the score ('rating' was null in samples). name/reviewUrl/reviewerId appear only when scrapeReviewsPersonalData=true (default true; personal data - handle accordingly). A brand search may return a wrong or sponsored place first (isAdvertisement) - raise maxCrawledPlacesPerSearch to 3-5 and pick by title match; searchMatching 'only_exact' is a paid filter. reviewsFilterString is currently ignored by the actor."
+    },
+    "amazon_search": {
+      "actor": "junglee/Amazon-crawler",
+      "fallback": {
+        "actor": "apt_marble/amazon-search-results-scraper",
+        "title": "Amazon Search Results Scraper",
+        "pricing": "PAY_PER_EVENT: $0.001 per search result (FREE), $0.00055 (SILVER).",
+        "needs_login": false,
+        "input": { "keywords": ["{{query}}"], "maxResultsPerKeyword": "{{limit}}", "marketplace": "in", "sortBy": "relevance", "excludeSponsored": false },
+        "output": { "item": { "title": "title", "url": "url", "price": "price", "currency": "currency", "rating": "rating", "reviews_count": "ratingsCount", "brand": "brand", "sponsored": "isSponsored", "extra": { "asin": "asin", "position": "position", "organic_position": "organicPosition", "list_price": "listPrice", "badge": "badge", "bought_past_month": "boughtInPastMonth", "is_prime": "isPrime", "image": "image", "keyword": "keyword" } } },
+        "confidence": "schema-confirmed (input + inferred output). marketplace enum: us|uk|de|fr|es|it|ca|au|jp|in|mx|br|nl|se|pl|ae|sa|sg|tr|eg|be|ie. Keyword-native, ~6x cheaper and flags sponsored + organic rank, but community actor with 1.5k users and no rating; no seller field"
+      },
+      "title": "Amazon Product Scraper",
+      "pricing": "PAY_PER_EVENT: $0.005 per result (FREE), $0.0035 (SILVER). Offers/sellers ($0.0025/$0.0017 each) and delivery location ($0.06/$0.04 per result) are add-ons - leave maxOffers=0, scrapeSellers=false and do not set countryCode/zipCode.",
+      "popularity": { "total_users": 32521, "monthly_users": 3782, "modified_at": "2026-11-17", "official_apify": true },
+      "needs_login": false,
+      "input": { "categoryOrProductUrls": [{ "url": "https://www.{{domain}}/s?k={{query}}" }], "maxItemsPerStartUrl": "{{limit}}", "maxSearchPagesPerStartUrl": 2, "scrapeProductDetails": true, "maxOffers": 0, "scrapeSellers": false, "proxyCountry": "AUTO_SELECT_PROXY_COUNTRY" },
+      "items_are": "products",
+      "posts_path": null,
+      "output": {
+        "profile": null,
+        "item": {
+          "title": "title",
+          "url": "url",
+          "price": "price.value",
+          "currency": "price.currency",
+          "rating": "stars",
+          "reviews_count": "reviewsCount",
+          "brand": "brand",
+          "sponsored": "isSponsored",
+          "extra": { "asin": "asin", "seller": "seller.name", "position": "position", "list_price": "listPrice", "in_stock": "inStock", "is_amazon_choice": "isAmazonChoice", "bestseller_badge": "bestsellerBadge", "monthly_purchase_volume": "monthlyPurchaseVolume", "breadcrumbs": "breadCrumbs", "image": "thumbnailImage", "stars_breakdown": "starsBreakdown", "loaded_country": "loadedCountryCode", "input_url": "input" }
+        }
+      },
+      "confidence": "schema-confirmed (sponsored flag conditional)",
+      "notes": "There is NO keyword field: build a search URL and pass it as {url}. {{domain}} is the marketplace host, e.g. amazon.in (India is supported - the marketplace is taken from the URL and the proxy country auto-selected). URL-encode the query (spaces -> +). The inferred schema is a union of two record shapes: full product-detail records (scrapeProductDetails=true: brand, seller, stars, reviewsCount, price{value,currency}) and lightweight search-card records (scrapeProductDetails=false: adds isSponsored, position, imageUrl). Whether isSponsored/position are present on DETAILED records is not verified - if the sponsored flag is essential either run with scrapeProductDetails=false (then brand/seller may be absent) or use the fallback, which always returns isSponsored + organicPosition. Do not set the 'countryCode' input: it is a delivery-location add-on charged $0.04-0.06 per result. Amazon caps search at ~7 pages. useCaptchaSolver only works well on .com."
+    },
+    "flipkart_search": {
+      "actor": "scrapesage/flipkart-scraper",
+      "fallback": {
+        "actor": "shahidirfan/Flipkart-Product-Scraper",
+        "title": "Flipkart Product Scraper",
+        "pricing": "PAY_PER_EVENT: $0.0013 per result + $0.0005 actor start (SILVER).",
+        "needs_login": false,
+        "input": { "keyword": "{{query}}", "results_wanted": "{{limit}}" },
+        "confidence": "input field names from the Store card only; output schema not fetched. 367 users, rating 5.0 (5)"
+      },
+      "title": "Flipkart Scraper - Products, Prices, Specs & Reviews",
+      "pricing": "PAY_PER_EVENT: $0.005 actor start + $0.0015 per product from search results (includeProductDetails=false) or $0.003 per product with full page. Reviews $0.001 each and seller leads $0.008 each only if enabled.",
+      "popularity": { "total_users": 166, "monthly_users": 58, "modified_at": "2026-11-06", "official_apify": false },
+      "needs_login": false,
+      "input": { "searchTerms": ["{{query}}"], "maxProducts": "{{limit}}", "sort": "relevance", "includeProductDetails": false, "includeReviews": false, "outputSellerLeads": false, "deduplicateProducts": true, "monitorMode": false },
+      "items_are": "products",
+      "posts_path": null,
+      "output": {
+        "profile": null,
+        "item": {
+          "title": "title",
+          "url": "url",
+          "price": "price",
+          "currency": "currency",
+          "rating": "rating",
+          "reviews_count": "ratingCount",
+          "brand": "brand",
+          "sponsored": "sponsored",
+          "extra": { "written_reviews": "reviewCount", "mrp": "mrp", "discount_percent": "discountPercent", "in_stock": "inStock", "product_id": "productId", "seller": "sellerName", "search_rank": "searchRank", "search_term": "searchTerm", "category": "category", "image": "image", "badge": "badge", "flipkart_assured": "flipkartAssured", "record_type": "type", "detail_fetched": "detailFetched" }
+        }
+      },
+      "confidence": "schema-confirmed, but soundness is uncertain",
+      "notes": "Schema is fully confirmed, but this is a low-usage community actor (166 total users, no rating) - no Flipkart actor on the Store has high usage, so treat this job as best-effort and tolerate failure. sort enum: relevance|popularity|price_asc|price_desc|recency_desc. maxProducts is shared across all search terms (default 100). ratingCount = number of ratings, reviewCount = written reviews. sellerName and several fields need includeProductDetails=true (doubles the price). A keyword Flipkart does not recognise returns nothing. Dataset can mix record types when reviews/seller leads are on - filter on type."
+    },
+    "google_play_app": {
+      "actor": "neatrat/google-play-store-reviews-scraper",
+      "fallback": {
+        "actor": "thewolves/google-play-reviews-scraper",
+        "title": "Google Play Reviews Scraper API",
+        "pricing": "PAY_PER_EVENT: $0.0001 per review.",
+        "needs_login": false,
+        "input": { "appIds": ["{{handle}}"], "country": "{{country}}", "language": "en", "sort": "newest", "maxItems": "{{limit}}" },
+        "confidence": "input field names from the Store card only; 'sort' enum values and output schema not fetched. 2.5k users, rating 3.97 (8)"
+      },
+      "title": "Google Play Store Reviews Scraper",
+      "pricing": "PAY_PER_EVENT: $0.00015 per review (FREE), $0.00011 (SILVER).",
+      "popularity": { "total_users": 3622, "monthly_users": 446, "modified_at": "2026-11-12", "official_apify": false, "rating": "4.95 (10)" },
+      "needs_login": false,
+      "input": { "appIdOrUrl": "{{handle}}", "sortBy": "newest", "maxReviews": "{{limit}}", "pagesToScrape": 1, "reviewsPerPage": 100, "deviceType": "mobile", "uniqueOnly": true },
+      "items_are": "reviews",
+      "posts_path": null,
+      "output": {
+        "profile": null,
+        "item": {
+          "rating": "rating",
+          "text": "body",
+          "date": "date",
+          "author": "reviewer",
+          "extra": { "id": "reviewId", "app_id": "appId", "timestamp_unix": "timestamp", "helpful": "helpfulCounts", "app_version": "appVersion", "language": "language", "reviewed_in": "reviewedIn" }
+        }
+      },
+      "confidence": "schema-confirmed for reviews; app-level rating NOT available",
+      "notes": "appIdOrUrl is a single STRING: the package name (com.example.app) or the full Play Store URL. This actor returns reviews only - it does NOT return the app's overall rating, rating count or installs (profile is null). Compute an average from the sampled reviews (biased) or read the rating from the Play Store page / google_search knowledge panel; no app-details actor was verified. sortBy enum: mostRelevant|newest|rating. No country field (language filter is an array, e.g. [\"en\"]). pagesToScrape x reviewsPerPage caps the run before maxReviews does - raise pagesToScrape if {{limit}} > 100. Non-paying Apify users are limited to 5 runs / 500 reviews in total."
+    },
+    "app_store_app": {
+      "actor": "thewolves/appstore-reviews-scraper",
+      "fallback": {
+        "actor": "johnvc/apple-app-store-reviews-api",
+        "title": "Apple App Store Reviews API",
+        "pricing": "PAY_PER_EVENT: $0.0175 setup per run + $0.000675 per review (SILVER).",
+        "needs_login": false,
+        "input": { "product_ids": ["{{handle}}"], "country": "{{country}}", "sort": "mostrecent", "max_reviews": "{{limit}}" },
+        "confidence": "input field names from the Store card only; 'sort' enum values and output schema not fetched. 714 users, rating 5.0 (6)"
+      },
+      "title": "App Store Reviews Scraper API",
+      "pricing": "PAY_PER_EVENT: $0.0001 per review (flat).",
+      "popularity": { "total_users": 3468, "monthly_users": 678, "modified_at": "2026-11-18", "official_apify": false, "rating": "4.98 (10)" },
+      "needs_login": false,
+      "input": { "appIds": ["{{handle}}"], "country": "{{country}}", "maxItems": "{{limit}}" },
+      "items_are": "reviews",
+      "posts_path": null,
+      "output": {
+        "profile": null,
+        "item": {
+          "rating": "score",
+          "text": "text",
+          "date": "date",
+          "author": "userName",
+          "extra": { "id": "id", "title": "title", "url": "url", "app_id": "appId", "country": "country", "version": "version", "no_results_marker": "noResults", "error": "error", "error_message": "message" }
+        }
+      },
+      "confidence": "schema-confirmed for reviews; app-level rating NOT available",
+      "notes": "appIds is an array of NUMERIC App Store ids as strings WITHOUT the 'id' prefix (e.g. \"389801252\"); alternatively startUrls: [\"https://apps.apple.com/in/app/<slug>/id<digits>\"] (plain strings). country is a LOWERCASE ISO-2 enum (in, us, gb...), default us - reviews are per storefront. Returns reviews only, not the app's overall rating/rating count (profile is null); the public iTunes Lookup API (https://itunes.apple.com/lookup?id=<id>&country=<cc>) gives averageUserRating and userRatingCount for free. Filter out items with noResults=true or error=true. Do not use customMapFunction for filtering (the actor bans it)."
+    },
+    "trustpilot_reviews": {
+      "actor": "automation-lab/trustpilot",
+      "fallback": {
+        "actor": "memo23/trustpilot-scraper-ppe",
+        "title": "Trustpilot All Reviews Scraper",
+        "pricing": "PAY_PER_EVENT: $0.03 actor start + $0.0006 per result (SILVER); per-company add-ons if insights are enabled.",
+        "needs_login": false,
+        "input": { "startUrls": [{ "url": "https://www.trustpilot.com/review/{{url}}" }], "sortBy": "recency" },
+        "confidence": "input field names from the Store card only (34 fields); item shape of startUrls, the results-limit field name, enums and output schema were not fetched. 3.6k users, rating 4.88 (21)"
+      },
+      "title": "Trustpilot Reviews Scraper",
+      "pricing": "PAY_PER_EVENT: $0.005 per run start + $0.000575 per review (FREE), $0.00039 (SILVER).",
+      "popularity": { "total_users": 4396, "monthly_users": 1356, "modified_at": "2026-11-18", "official_apify": false, "rating": "5.0 (1)" },
+      "needs_login": false,
+      "input": { "companyUrls": ["{{url}}"], "maxReviewsPerCompany": "{{limit}}", "sort": "recency", "languages": ["all"], "includeCompanyInfo": true, "verified": false, "withReplies": false },
+      "items_are": "reviews",
+      "posts_path": null,
+      "output": {
+        "profile": {
+          "name": "companyName",
+          "handle": "companyDomain",
+          "followers": null,
+          "following": null,
+          "posts_count": "companyTotalReviews",
+          "bio": null,
+          "verified": null,
+          "url": "companyUrl",
+          "extra": { "trust_score": "companyTrustScore", "stars": "companyStars", "total_reviews": "companyTotalReviews", "categories": "companyCategories" }
+        },
+        "item": {
+          "rating": "rating",
+          "text": "text",
+          "date": "publishedDate",
+          "author": "authorName",
+          "extra": { "id": "reviewId", "url": "reviewUrl", "title": "title", "experience_date": "experienceDate", "is_verified": "isVerified", "country": "country", "language": "language", "likes": "likes", "reply": "replyMessage", "reply_date": "replyPublishedDate" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "companyUrls is an array of strings: a bare domain ('example.com'), the company website, or a full https://www.trustpilot.com/review/<domain> URL. Company-level facts (TrustScore, total reviews) are repeated on every review item when includeCompanyInfo=true; a company with zero reviews therefore yields no company data. maxReviewsPerCompany 0 = everything Trustpilot shows. languages: leaving it empty returns Trustpilot's default view (usually English only) - pass [\"all\"] for every language. sort enum: relevance|recency. date enum: last30days|last3months|last6months|last12months. A brand not listed on Trustpilot returns an empty dataset (common for India-only brands)."
+    },
+    "google_news": {
+      "actor": "lhotanova/google-news-scraper",
+      "fallback": {
+        "actor": "automation-lab/google-news-scraper",
+        "title": "Google News Scraper",
+        "pricing": "PAY_PER_EVENT: $0.005 per run start + $0.00156 per article (SILVER).",
+        "needs_login": false,
+        "input": { "queries": ["{{query}}"], "country": "{{country}}", "language": "en", "maxArticles": "{{limit}}", "decodeUrls": true },
+        "confidence": "input field names from the Store card only; country/language value format and output schema not fetched. 910 users"
+      },
+      "title": "Google News Scraper",
+      "pricing": "PAY_PER_EVENT: actor start $0.005 (FREE) / $0.004 (SILVER) per GB of memory (1 GB when both add-ons are off, 4 GB otherwise) + $0.002 / $0.0016 per news result. Add-ons: resolved article URL +$0.001/$0.0008, article page +$0.001/$0.0008 per article.",
+      "popularity": { "total_users": 3737, "monthly_users": 436, "modified_at": "2026-11-12", "official_apify": false, "rating": "4.39 (12)" },
+      "needs_login": false,
+      "input": { "query": "{{query}}", "language": "{{country}}:en", "maxItems": "{{limit}}", "fetchArticleDetails": false, "fetchArticlePage": false, "openEndedDateRange": "30d" },
+      "items_are": "results",
+      "posts_path": null,
+      "output": {
+        "profile": null,
+        "item": {
+          "title": "title",
+          "url": "link",
+          "snippet": null,
+          "source": "source",
+          "date": "publishedAt",
+          "extra": { "resolved_url": "loadedUrl", "source_url": "sourceUrl", "image": "image", "guid": "guid", "rss_link": "rssLink" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "Optional job (a free RSS route exists and returns the same fields). 'query' and 'language' are both required. 'language' is a combined REGION:lang enum with the country UPPERCASE, e.g. IN:en, IN:hi, IN:ta, IN:te, IN:bn, IN:mr, IN:ml, US:en, GB:en, AU:en, SG:en, AE:ar - '{{country}}:en' is only valid for countries that have an ':en' entry (US, AU, BW, CA, ET, GH, IN, ID, IE, IL, KE, LV, MY, NA, NZ, NG, PK, PH, SG, ZA, TZ, UG, GB, ZW); anything else fails input validation, so map explicitly. With fetchArticleDetails=false 'link' is a news.google.com redirect and loadedUrl is null; set it true (+$0.0008-0.001 per article, 4 GB start fee) to get the publisher URL in loadedUrl. No snippet/description is returned. openEndedDateRange format: whole number + h|d|y (e.g. 7d); it overrides dateFrom/dateTo. Up to ~100 results per single search page when maxItems <= 90."
+    },
+    "google_search": {
+      "actor": "apify/google-search-scraper",
+      "fallback": {
+        "actor": "scraperlink/google-search-results-serp-scraper",
+        "title": "Google Search Results (SERP) Scraper",
+        "pricing": "PAY_PER_EVENT: $0.0005 per result page (~10 results).",
+        "needs_login": false,
+        "input": { "keyword": "{{query}}", "gl": "{{country}}", "hl": "en", "page": 1 },
+        "confidence": "input field names from the Store card only ('keyword' required; 'limit' is typed string); output schema not fetched. 16.9k users, rating 4.80 (44)"
+      },
+      "title": "Google Search Results Scraper",
+      "pricing": "PAY_PER_EVENT: $0.0045 per scraped result page (FREE), $0.00195 (SILVER) + $0.00005 actor start. Every AI/ads/leads/content add-on is separately charged - leave them off.",
+      "popularity": { "total_users": 237862, "monthly_users": 27648, "modified_at": "2026-11-18", "official_apify": true, "rating": "4.66 (219)" },
+      "needs_login": false,
+      "input": { "queries": "{{query}}", "countryCode": "{{country}}", "languageCode": "en", "maxPagesPerQuery": 1, "mobileResults": false, "focusOnPaidAds": false, "saveHtml": false, "saveHtmlToKeyValueStore": false, "includeIcons": false },
+      "items_are": "results",
+      "posts_path": "organicResults",
+      "output": {
+        "profile": {
+          "query": "searchQuery.term",
+          "country": "searchQuery.countryCode",
+          "page": "searchQuery.page",
+          "people_also_ask": "peopleAlsoAsk[].question",
+          "related_searches": "relatedQueries[].title",
+          "ai_overview_text": "aiOverview.content",
+          "paid_results": "paidResults",
+          "has_next_page": "hasNextPage",
+          "error_flag": "#error"
+        },
+        "item": {
+          "title": "title",
+          "url": "url",
+          "snippet": "description",
+          "source": "displayedUrl",
+          "date": "date",
+          "extra": { "position": "position", "site_links": "siteLinks", "emphasized_keywords": "emphasizedKeywords", "result_type": "type", "rating": "averageRating", "reviews": "numberOfReviews" }
+        }
+      },
+      "confidence": "schema-confirmed",
+      "notes": "IMPORTANT: 'queries' is a single STRING, not an array - multiple queries are separated by newlines (\\n); a Google Search URL is also accepted. countryCode is a LOWERCASE ISO-2 enum (in, us, gb...). The dataset has ONE ITEM PER RESULT PAGE (not per result): organic results are the nested organicResults array, with peopleAlsoAsk and relatedQueries as sibling arrays on the same page item. In the sampled runs peopleAlsoAsk items had only 'question' populated (answer/url/title null). Each page holds ~10 results; raise maxPagesPerQuery for more (billed per page). saveHtmlToKeyValueStore defaults to TRUE - set false to avoid storage writes. Check the '#error' flag on the page item. Use the 'site' input (e.g. 'reddit.com') or operators inside the query for site-restricted searches."
+    }
+  }
+}

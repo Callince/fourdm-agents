@@ -1,0 +1,3491 @@
+{
+ "as_of": "2026-06",
+ "assets": [
+  {
+   "asset": "website",
+   "label": "Website",
+   "platforms": [
+    {
+     "key": "site_experience",
+     "label": "Site experience",
+     "surfaces": [
+      "Crawling",
+      "Rendering",
+      "Indexing",
+      "Page experience",
+      "Rich results"
+     ],
+     "pointers": [
+      {
+       "id": "site_experience-01",
+       "pointer": "Core Web Vitals pass marks are LCP 2.5 s, INP 200 ms and CLS 0.1",
+       "detail": "Google's core ranking systems use Core Web Vitals taken from real Chrome user data, not lab tests. A page is rated good when loading (LCP) is within 2.5 seconds, responsiveness (INP) under 200 milliseconds and layout shift (CLS) under 0.1. Brands should track field data in Search Console and CrUX per template, because a Lighthouse score alone does not show what Google measures.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/core-web-vitals",
+       "applies_to": [
+        "technical",
+        "design",
+        "seo"
+       ]
+      },
+      {
+       "id": "site_experience-02",
+       "pointer": "Page experience is a set of aligned signals, not one score, and relevance still wins",
+       "detail": "Google states there is no single page experience signal. Its core systems look at several aspects together: Core Web Vitals, HTTPS, mobile usability, absence of intrusive interstitials and clearly distinguishable main content. Google also says great content can rank despite a weak experience. Treat speed and stability as a tie-breaker and conversion lever, not as a substitute for relevance.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/page-experience",
+       "applies_to": [
+        "technical",
+        "seo",
+        "design"
+       ]
+      },
+      {
+       "id": "site_experience-03",
+       "pointer": "INP replaced First Input Delay as the responsiveness vital in March 2024",
+       "detail": "Interaction to Next Paint observes every click, tap and key press across the whole visit and reports close to the slowest one, whereas FID measured only the first input delay. Heavy JavaScript, large tag-manager containers and third-party widgets are the usual cause of failure. Audit main-thread work on interactive templates such as filters, menus, carts and forms rather than only the landing view.",
+       "status": "confirmed",
+       "source": "https://web.dev/articles/inp",
+       "applies_to": [
+        "technical"
+       ]
+      },
+      {
+       "id": "site_experience-04",
+       "pointer": "Google indexes and ranks from the mobile version of a page",
+       "detail": "With mobile-first indexing, Googlebot Smartphone crawls the site and the mobile rendering is what gets indexed and ranked. Content, headings, structured data, meta robots tags, images and alt text that exist only on desktop are effectively invisible. Brands should keep mobile and desktop content equivalent and avoid hiding primary content behind interactions that the mobile layout never loads.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing",
+       "applies_to": [
+        "technical",
+        "seo",
+        "design"
+       ]
+      },
+      {
+       "id": "site_experience-05",
+       "pointer": "JavaScript pages are processed in three phases: crawl, render, index",
+       "detail": "Googlebot first fetches the HTML, then queues the page for rendering in an evergreen headless Chromium, then indexes the rendered output. Rendering can lag behind crawling, and content that depends on blocked scripts or failing API calls never reaches the index. Critical content, titles, canonical tags and links should be present in the initial HTML through server-side rendering or static generation.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "site_experience-06",
+       "pointer": "Googlebot follows only real anchor links and does not click, scroll or type",
+       "detail": "Google can reliably discover a URL only from an a element with an href attribute. Navigation built on click handlers, buttons or fragment routes is not followed, and content loaded only on scroll or user action may never render. Use standard links for pagination, facets and menus, and load lazy content when it enters the viewport instead of on a scroll event.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/links-crawlable",
+       "applies_to": [
+        "technical",
+        "seo",
+        "design"
+       ]
+      },
+      {
+       "id": "site_experience-07",
+       "pointer": "Structured data makes pages eligible for rich results but guarantees nothing",
+       "detail": "Google reads schema.org markup, preferably JSON-LD, to understand entities and to qualify pages for rich results such as product, review, recipe, video and breadcrumb displays. Markup must describe content visible on the page and follow the feature-specific guidelines; misleading markup can bring a manual action that removes rich-result eligibility. Validate with the Rich Results Test and monitor the enhancement reports.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data",
+       "applies_to": [
+        "technical",
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "site_experience-08",
+       "pointer": "HTTPS is a lightweight ranking signal and a canonical preference",
+       "detail": "Google confirmed in 2014 that secure pages receive a small ranking benefit, and its canonicalisation logic prefers the HTTPS version of a duplicate pair. HTTPS is also part of the page experience aspects. Serve every URL over HTTPS with a single redirect hop from HTTP, fix mixed content, and keep certificates valid so crawling is not interrupted by security errors.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/blog/2014/08/https-as-ranking-signal",
+       "applies_to": [
+        "technical"
+       ]
+      },
+      {
+       "id": "site_experience-09",
+       "pointer": "Google chooses the canonical URL itself; rel=canonical is a hint, not a command",
+       "detail": "For duplicate or near-duplicate pages Google weighs redirects, rel=canonical annotations, sitemap inclusion, HTTPS and internal linking to select one canonical, and may ignore the declared one when signals conflict. Parameter, faceted and tracking URLs are the common source of conflict. Make all signals point to the same URL, and check the Google-selected canonical in URL Inspection.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "site_experience-10",
+       "pointer": "Crawl budget is crawl capacity plus crawl demand and matters mainly for large sites",
+       "detail": "Google sets how much it crawls from how fast and reliably the server responds and from how popular and stale the URLs are. Its guidance is aimed at sites with around a million or more pages, or ten thousand or more pages changing daily. Smaller sites rarely need to manage it. Large catalogues should remove infinite URL spaces, return proper 404 or 410 codes and keep sitemaps current.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/large-site-managing-crawl-budget",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "site_experience-11",
+       "pointer": "robots.txt controls crawling, not indexing; noindex needs the page to be crawlable",
+       "detail": "A URL blocked in robots.txt can still be indexed without content if other pages link to it, and Google cannot see a noindex tag on a page it is not allowed to fetch. To keep a page out of results, allow crawling and serve noindex, or protect it with authentication. Never block the CSS and JavaScript files needed to render the page.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/robots/intro",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "site_experience-12",
+       "pointer": "Intrusive interstitials that cover content can hurt how Google sees a page",
+       "detail": "Google's guidance warns against pop-ups and overlays that obscure the main content, especially on arrival from search on mobile. Legally required dialogs such as cookie consent and age gates are exempt, and small banners are acceptable. Marketing teams should replace full-screen newsletter, app-install and offer overlays with banners or delayed prompts, and never redirect visitors to a separate interstitial page.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials",
+       "applies_to": [
+        "design",
+        "technical",
+        "paid"
+       ]
+      },
+      {
+       "id": "site_experience-13",
+       "pointer": "Alt text and surrounding context are how Google understands images",
+       "detail": "Google uses alt text together with computer vision and the content around an image to decide what it shows, and uses alt text as anchor text when an image is a link. It also asks for standard img elements rather than CSS backgrounds for meaningful images. Write descriptive, non-stuffed alt text; the same work serves screen-reader users, although accessibility conformance itself is not a stated ranking factor.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/google-images",
+       "applies_to": [
+        "design",
+        "content",
+        "seo"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://developers.google.com/search/updates/search_docs_updates.rss",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://feeds.feedburner.com/blogspot/amDG",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://web.dev/blog",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "asset": "search",
+   "label": "Search",
+   "platforms": [
+    {
+     "key": "google_search",
+     "label": "Google Search",
+     "surfaces": [
+      "Web results",
+      "AI Overviews",
+      "AI Mode",
+      "Discover",
+      "Local pack",
+      "Top stories",
+      "Images"
+     ],
+     "pointers": [
+      {
+       "id": "google_search-01",
+       "pointer": "Ranking is done by many named systems, mostly page-level with some site-wide signals",
+       "detail": "Google documents its ranking systems, among them BERT, neural matching, RankBrain, PageRank, passage ranking, freshness, original content, deduplication, reviews, site diversity and spam detection. They mainly assess individual pages, but site-wide signals and classifiers also contribute. A weak section can therefore weigh on a strong one. Brands should audit quality across the whole indexable site, not only on priority landing pages.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/ranking-systems-guide",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "google_search-02",
+       "pointer": "The helpful content system was folded into core ranking in March 2024",
+       "detail": "There is no longer a separate helpful content classifier or update. Google says its core systems now use a variety of signals to show helpful content, and that the March 2024 change was designed to reduce unhelpful, unoriginal content in results. Recovery from weak content therefore follows core-system reassessment over months. Remove or rework pages written mainly to capture search traffic.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/blog/2024/03/core-update-spam-policies",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "google_search-03",
+       "pointer": "E-E-A-T is not a ranking factor in itself; trust is the aspect that matters most",
+       "detail": "Google says its systems look for a mix of signals that align with experience, expertise, authoritativeness and trust, giving more weight to them on topics affecting health, money or safety. Quality raters use E-E-A-T to evaluate results, but their ratings do not directly rank pages. Show who wrote the content, how it was produced and why, with verifiable first-hand evidence and accurate sourcing.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+       "applies_to": [
+        "seo",
+        "content",
+        "brand",
+        "pr"
+       ]
+      },
+      {
+       "id": "google_search-04",
+       "pointer": "Core updates reassess content broadly several times a year; a drop is not a penalty",
+       "detail": "Google releases broad core updates a few times a year and lists them on its Search Status Dashboard. They re-evaluate how pages compare with one another rather than targeting specific sites. Google advises waiting until a rollout has finished, comparing the right date ranges in Search Console, and warns that improvements may take months and are not guaranteed to restore positions.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/core-updates",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "google_search-05",
+       "pointer": "Spam policies target scaled content, expired domains and site reputation abuse",
+       "detail": "Beyond cloaking, doorway pages, hidden text and keyword stuffing, Google's policies name scaled content abuse (mass-produced pages with little value, however they are made), expired domain abuse and site reputation abuse (third-party content hosted to exploit a host site's signals). Violations lead to lower rankings or removal through automated systems such as SpamBrain or manual actions. Brands should vet partner, coupon and advertorial sections.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/essentials/spam-policies",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "google_search-06",
+       "pointer": "The reviews system rewards first-hand, evidence-backed reviews",
+       "detail": "This system evaluates articles, comparisons and round-ups that review products, services, destinations or media, mainly page by page, and site-wide where a site publishes many reviews. It favours insightful analysis and original research: measurements, own photographs, comparisons with alternatives, and stated pros and cons. Thin summaries of manufacturer copy are demoted. It does not assess third-party user reviews on product pages.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/reviews-system",
+       "applies_to": [
+        "seo",
+        "content",
+        "pr"
+       ]
+      },
+      {
+       "id": "google_search-07",
+       "pointer": "Links still count, but paid and user-generated links must be qualified",
+       "detail": "PageRank and link analysis remain among Google's core systems. Links bought or exchanged for ranking breach the link spam policy, and SpamBrain is used to neutralise them rather than reward them. Sponsored placements, affiliate links and paid partnerships should carry rel=sponsored, forum and comment links rel=ugc, or nofollow. Digital PR should aim for editorial coverage on relevant publications, not volume.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links",
+       "applies_to": [
+        "seo",
+        "pr",
+        "paid"
+       ]
+      },
+      {
+       "id": "google_search-08",
+       "pointer": "Freshness systems lift newer content only where the query expects it",
+       "detail": "Google's query-deserves-freshness systems show more recent content for searches about news, recent events or regularly updated information, such as a newly released film or a natural disaster. For stable topics, recency carries little weight. Update content when facts change and show accurate dates. Changing a date without substantive revision does not help and conflicts with Google's guidance on helpful content.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/ranking-systems-guide",
+       "applies_to": [
+        "seo",
+        "content",
+        "pr"
+       ]
+      },
+      {
+       "id": "google_search-09",
+       "pointer": "Passage ranking can surface one section of a long page",
+       "detail": "Google's passage ranking system identifies individual sections of a page to judge relevance to a query, so a specific answer buried in a long article can rank even when the page overall covers a broader topic. The page is still indexed as a whole. Structure long content with clear descriptive headings and self-contained sections that answer one question fully.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/ranking-systems-guide",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "google_search-10",
+       "pointer": "Local results are ranked on relevance, distance and prominence",
+       "detail": "For local packs and Maps, Google matches the Business Profile to the search (relevance), measures how far the business is from the searcher or named place (distance), and gauges how well known it is from links, articles, directories, review count and rating (prominence). Complete, accurate profiles with correct categories, hours and attributes, plus genuine reviews and replies, are the levers a brand controls.",
+       "status": "confirmed",
+       "source": "https://support.google.com/business/answer/7091",
+       "applies_to": [
+        "seo",
+        "brand",
+        "pr"
+       ]
+      },
+      {
+       "id": "google_search-11",
+       "pointer": "AI Overviews and AI Mode need no special markup; indexed, snippet-eligible pages qualify",
+       "detail": "Google says the same SEO fundamentals apply to its AI features. A page must be indexed and eligible to show a snippet to appear as a supporting link. Both features use query fan-out, issuing several related searches across subtopics, so a wider set of pages gets cited. Controls such as nosnippet, data-nosnippet and max-snippet limit use. Cover the sub-questions of a topic thoroughly.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/ai-features",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "google_search-12",
+       "pointer": "Discover is an interest feed with no query and volatile traffic",
+       "detail": "Discover shows content based on a person's Web and App Activity rather than on a search. Any indexed page that meets Discover's content policies is eligible; no markup is required. Google recommends compelling high-quality images at least 1200 pixels wide enabled by max-image-preview:large, and titles that are not clickbait. It also warns Discover traffic is less predictable than search traffic.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/google-discover",
+       "applies_to": [
+        "content",
+        "seo",
+        "design"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://status.search.google.com/incidents.json",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://feeds.feedburner.com/blogspot/amDG",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://developers.google.com/search/updates/search_docs_updates.rss",
+       "kind": "rss",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "bing_search",
+     "label": "Bing and Copilot",
+     "surfaces": [
+      "Web results",
+      "Copilot Search",
+      "Copilot answers",
+      "Bing Places",
+      "Images"
+     ],
+     "pointers": [
+      {
+       "id": "bing_search-01",
+       "pointer": "Bing names its ranking criteria: relevance, quality and credibility, engagement, freshness, location, load time",
+       "detail": "Bing's Webmaster Guidelines list these as the main parameters its ranking uses, in rough order of importance. Quality and credibility covers author and site reputation, completeness of content and transparency of authorship. Brands should name authors, cite sources, keep content current and make pages load quickly, since Bing states these outright rather than leaving them to inference.",
+       "status": "confirmed",
+       "source": "https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "bing_search-02",
+       "pointer": "Bing openly uses searcher engagement with results as a ranking input",
+       "detail": "The guidelines say Bing considers how users interact with search results: whether they click a result, how long they spend on the page, and whether they return quickly or reformulate the query. Titles and descriptions that set accurate expectations, and pages that answer the query immediately, matter more here than on engines that play down click signals.",
+       "status": "confirmed",
+       "source": "https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a",
+       "applies_to": [
+        "seo",
+        "content",
+        "design"
+       ]
+      },
+      {
+       "id": "bing_search-03",
+       "pointer": "IndexNow lets a site push URL changes instead of waiting to be crawled",
+       "detail": "IndexNow is an open protocol backed by Bing and adopted by engines such as Yandex, Naver and Seznam. A site notifies one endpoint when a URL is added, updated or deleted, and participating engines share the ping. Submission prompts a crawl but does not guarantee indexing. Enable it through the CMS, CDN or a plugin; it matters most for fast-changing inventory and news.",
+       "status": "confirmed",
+       "source": "https://www.indexnow.org/documentation",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "bing_search-04",
+       "pointer": "Bing relies on sitemap lastmod and ignores changefreq and priority",
+       "detail": "Bing has said that an accurate lastmod value in XML sitemaps is a key signal for deciding which URLs to recrawl, and that changefreq and priority are not used. The value must reflect the date of the last meaningful content change, in ISO 8601 format. Sites that stamp every URL with the generation time waste this signal.",
+       "status": "confirmed",
+       "source": "https://blogs.bing.com/webmaster/",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "bing_search-05",
+       "pointer": "Copilot answers are grounded in the Bing index and controlled by existing meta tags",
+       "detail": "Microsoft Copilot retrieves and cites pages from Bing's index, so being crawled and indexed by Bingbot is the entry condition. Bing documented that NOCACHE limits the answer to using only the URL, title and snippet, while NOARCHIVE excludes the page from chat answers. Check these tags are not set by accident on pages the brand wants cited.",
+       "status": "confirmed",
+       "source": "https://blogs.bing.com/webmaster/september-2023/Announcing-new-options-for-webmasters-to-control-usage-of-their-content-in-Bing-Chat",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "bing_search-06",
+       "pointer": "Bing Webmaster Tools reports how often a site is cited in AI answers",
+       "detail": "Microsoft added an AI Performance report to Bing Webmaster Tools in public preview in early 2026. It shows citation counts across Copilot and Bing's AI summaries, the pages cited and the grounding queries that led to retrieval. It is the first first-party report of this kind from a major engine. Use it to see which pages are being retrieved and for what phrasing.",
+       "status": "confirmed",
+       "source": "https://blogs.bing.com/webmaster/",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "bing_search-07",
+       "pointer": "Bingbot renders JavaScript but Bing still recommends serving it complete HTML",
+       "detail": "Bing's crawler runs an evergreen Chromium-based Edge renderer, yet the guidelines note that processing JavaScript at scale is limited and suggest dynamic rendering for large or script-heavy sites. Content and links should be in the HTML Bingbot receives. Verify with the URL Inspection tool in Bing Webmaster Tools rather than assuming parity with Google's rendering.",
+       "status": "confirmed",
+       "source": "https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "bing_search-08",
+       "pointer": "Bing's abuse rules explicitly list prompt injection alongside cloaking and link schemes",
+       "detail": "The guidelines' section on things to avoid covers keyword stuffing, cloaking, link buying, scraped and auto-generated content, misleading structured data and, since the generative era, adding text intended to manipulate the language models Bing uses. Violations can mean demotion or delisting. Hidden instructions aimed at AI assistants on a brand's pages are a policy breach, not a clever optimisation.",
+       "status": "confirmed",
+       "source": "https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "bing_search-09",
+       "pointer": "Bing honours crawl-delay and offers crawl scheduling in Webmaster Tools",
+       "detail": "Unlike Googlebot, Bingbot respects the crawl-delay directive in robots.txt, and Bing Webmaster Tools has a crawl control setting to shift crawling to off-peak hours. An overly large crawl-delay left in place by a developer can starve a large site of crawling. Review robots.txt for Bing-specific directives during any technical audit.",
+       "status": "confirmed",
+       "source": "https://www.bing.com/webmasters/help",
+       "applies_to": [
+        "technical"
+       ]
+      },
+      {
+       "id": "bing_search-10",
+       "pointer": "Bing appears to weight literal keyword matches in titles and headings more than Google",
+       "detail": "Practitioner comparisons consistently find Bing rankings track exact query terms in the title, H1, URL and anchor text more closely than Google's, and Bing's guidelines stress using the words searchers use. Bing does not publish weights. Where Bing or Copilot traffic matters, keep primary terms explicit in titles and headings instead of relying on semantic matching alone.",
+       "status": "inferred",
+       "source": "https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "bing_search-11",
+       "pointer": "Social sharing is treated by practitioners as a secondary Bing signal",
+       "detail": "Earlier versions of Bing's guidelines stated that social shares indicate content people value and can influence organic ranking over time. Current wording is less explicit, and no weight has been published. Treat it as a possible minor corroborating signal: active, genuine brand profiles do no harm, but social activity should not be bought or planned for the sake of Bing rankings.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "seo",
+        "pr"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://blogs.bing.com/webmaster/feed",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://blogs.bing.com/search",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "youtube_search",
+     "label": "YouTube search and discovery",
+     "surfaces": [
+      "Search results",
+      "Home",
+      "Suggested videos",
+      "Shorts feed",
+      "Google Search video results"
+     ],
+     "pointers": [
+      {
+       "id": "youtube_search-01",
+       "pointer": "YouTube search ranks on relevance, engagement and quality",
+       "detail": "YouTube says search weighs how well the title, tags, description and video content match the query, the aggregate engagement of users for that query such as watch time, and signals of expertise, authority and trust on the topic. It is not a list of the most-viewed videos. Use the viewer's wording in the title and description and make the video deliver on it.",
+       "status": "confirmed",
+       "source": "https://www.youtube.com/howyoutubeworks/product-features/search/",
+       "applies_to": [
+        "seo",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "youtube_search-02",
+       "pointer": "Search results are personalised by watch and search history where enabled",
+       "detail": "If a viewer has history turned on, YouTube may tailor results to what they have watched and searched, so two people see different rankings for the same query. Rank tracking from one logged-in account is therefore unreliable. Check positions in a clean session and rely on the traffic-source and search-term reports in YouTube Analytics for real demand.",
+       "status": "confirmed",
+       "source": "https://www.youtube.com/howyoutubeworks/product-features/search/",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "youtube_search-03",
+       "pointer": "Recommendations learn from clicks, watch time, survey responses, shares, likes and dislikes",
+       "detail": "YouTube's own account of its recommendation system lists these signals and says the system compares a viewer's habits with those of similar viewers. Home and Suggested account for far more viewing than search or subscriptions. No single signal dominates, and the system is rebuilt around each viewer, so packaging and satisfaction must both work.",
+       "status": "confirmed",
+       "source": "https://blog.youtube/inside-youtube/on-youtubes-recommendation-system/",
+       "applies_to": [
+        "content",
+        "creative",
+        "social"
+       ]
+      },
+      {
+       "id": "youtube_search-04",
+       "pointer": "Satisfaction surveys turn raw watch time into valued watch time",
+       "detail": "YouTube asks viewers to rate videos from one to five stars and trains a model to predict that rating; only highly rated viewing counts as valued watch time. It also reads dislikes and not-interested feedback. A video that holds attention but leaves viewers regretful is not rewarded. Avoid misleading titles and thumbnails that inflate clicks at the cost of satisfaction.",
+       "status": "confirmed",
+       "source": "https://blog.youtube/inside-youtube/on-youtubes-recommendation-system/",
+       "applies_to": [
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "youtube_search-05",
+       "pointer": "Suggested videos draw on the current video's topic and what viewers watch together",
+       "detail": "YouTube describes Suggested as a ranked set based on the video being watched, related topics, and the viewer's history, including videos commonly watched by the same audience. Series, consistent topics and deliberate sequels increase the chance that a brand's next video is suggested after its own. End screens and playlists support the same session path.",
+       "status": "confirmed",
+       "source": "https://www.youtube.com/howyoutubeworks/product-features/recommendations/",
+       "applies_to": [
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "youtube_search-06",
+       "pointer": "Authoritative sources are raised and borderline content is reduced on sensitive topics",
+       "detail": "For news, health, science and similar subjects, YouTube says it elevates authoritative sources in search and recommendations and limits recommendation of content that comes close to breaking its policies or could misinform, using human evaluators to train the classifiers. Brands in health or finance should present credentials clearly and avoid sensational claims that risk a borderline classification.",
+       "status": "confirmed",
+       "source": "https://www.youtube.com/howyoutubeworks/product-features/recommendations/",
+       "applies_to": [
+        "content",
+        "pr",
+        "narrative"
+       ]
+      },
+      {
+       "id": "youtube_search-07",
+       "pointer": "A Shorts view is counted when the Short starts to play or replays",
+       "detail": "From 31 March 2025 YouTube changed Shorts view counting to remove the minimum watch time, bringing it in line with other short-video platforms. The earlier measure is kept as engaged views in Analytics and is still the one used for monetisation eligibility. Compare Shorts performance over time on engaged views and retention, not on the headline view count.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "youtube_search-08",
+       "pointer": "In the Shorts feed, the share of viewers who watch rather than swipe is decisive",
+       "detail": "Shorts are served in a swipe feed, so there is no thumbnail click to earn; YouTube Analytics reports viewed versus swiped away for each Short. Creator-liaison guidance and practitioner testing treat this ratio, together with how much of the Short is watched, as the main levers. YouTube publishes no thresholds. Open with the subject in the first second.",
+       "status": "inferred",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "youtube_search-09",
+       "pointer": "Thumbnail testing in YouTube Studio picks the winner by watch time share, not clicks",
+       "detail": "The Test and Compare feature shows up to three thumbnails to different viewers and reports each one's share of watch time. YouTube chose this measure because a thumbnail that wins clicks but loses viewers quickly is a worse outcome for the system. Design thumbnails and titles to attract the viewers who will stay.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "creative",
+        "content",
+        "design"
+       ]
+      },
+      {
+       "id": "youtube_search-10",
+       "pointer": "Chapters and timestamps let Google Search show key moments from a YouTube video",
+       "detail": "For YouTube-hosted videos, Google can display key moments in search results from timestamps in the description or from chapters detected automatically. Accurate, descriptive chapter labels therefore create additional entry points from Google results into the middle of a video. Add timestamps starting at 0:00 with plain labels that match what people search for.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/structured-data/video",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "youtube_search-11",
+       "pointer": "YouTube says upload frequency and channel breaks are not ranking factors in themselves",
+       "detail": "YouTube's search and discovery guidance states that the system does not favour channels for posting more often or punish them for a gap; it follows how viewers respond to each video. The same guidance says video length is not preferred as such. Plan output around what the audience finishes and returns for, not a fixed cadence.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "content",
+        "social"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://blog.youtube/rss/",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://www.youtube.com/howyoutubeworks/",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "ai_answer_engines",
+     "label": "AI answer engines",
+     "surfaces": [
+      "ChatGPT search",
+      "Perplexity",
+      "Gemini and Google AI Mode",
+      "Claude web search",
+      "Microsoft Copilot"
+     ],
+     "pointers": [
+      {
+       "id": "ai_answer_engines-01",
+       "pointer": "OpenAI runs separate crawlers for search, training and user-triggered fetches",
+       "detail": "OAI-SearchBot indexes pages so they can be shown and linked in ChatGPT search; GPTBot collects content for model training; ChatGPT-User fetches a page when a person or custom GPT asks for it. Each is controlled independently in robots.txt. A site that wants citations but not training can allow OAI-SearchBot and disallow GPTBot. Check the CDN or firewall is not blocking them.",
+       "status": "confirmed",
+       "source": "https://platform.openai.com/docs/bots",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-02",
+       "pointer": "ChatGPT search rewrites the question into queries sent to search providers",
+       "detail": "OpenAI's help documentation says ChatGPT search may rewrite a prompt into one or more targeted queries and send them to third-party search providers such as Bing, alongside content from its own crawler and publisher partners. Results are then summarised with inline citations. Visibility therefore depends partly on ranking in those providers' indexes for the rewritten, often longer, queries.",
+       "status": "confirmed",
+       "source": "https://help.openai.com/en/articles/9237897-chatgpt-search",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-03",
+       "pointer": "Perplexity uses PerplexityBot for indexing and Perplexity-User for live fetches",
+       "detail": "Perplexity documents two agents: PerplexityBot, which builds its search index and respects robots.txt, and Perplexity-User, which retrieves a page in response to a specific user request and, being user-initiated, generally does not follow robots.txt rules. It publishes IP ranges for both. Allow PerplexityBot if the brand wants to be cited, and whitelist the published ranges in the firewall.",
+       "status": "confirmed",
+       "source": "https://docs.perplexity.ai/guides/bots",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-04",
+       "pointer": "Anthropic separates ClaudeBot, Claude-SearchBot and Claude-User",
+       "detail": "Anthropic states that ClaudeBot gathers public web content that may be used for training, Claude-SearchBot crawls to improve the quality of search results shown to users, and Claude-User fetches pages when a person asks Claude a question. All three respect robots.txt and can be allowed or blocked separately. Blocking Claude-SearchBot may reduce how well a site is represented in Claude's answers.",
+       "status": "confirmed",
+       "source": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-05",
+       "pointer": "Google-Extended governs Gemini training and grounding, not Google Search",
+       "detail": "Google-Extended is a robots.txt token, not a separate crawler. Disallowing it stops content being used to train Gemini models and for grounding in the Gemini apps and Vertex AI. Google states it does not affect inclusion or ranking in Google Search; AI Overviews and AI Mode follow Googlebot and the snippet controls instead.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-06",
+       "pointer": "Answer engines fan one question out into many sub-queries before choosing sources",
+       "detail": "Google confirms that AI Overviews and AI Mode issue multiple related searches across subtopics and data sources, and OpenAI describes similar query rewriting. Sources are picked for answering a sub-question well, not for ranking on the head term. Content that addresses the specific comparisons, constraints and follow-ups within a topic has more chances of retrieval.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/ai-features",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-07",
+       "pointer": "Microsoft Copilot grounds answers in the Bing index",
+       "detail": "Copilot retrieves web results through Bing and cites them, so Bing indexing, IndexNow submission and Bing's own ranking criteria determine eligibility. Because ChatGPT search also draws on Bing among its providers, Bing Webmaster Tools is worth setting up even for brands with little direct Bing traffic. Its AI Performance report shows cited pages and grounding queries.",
+       "status": "confirmed",
+       "source": "https://blogs.bing.com/webmaster/",
+       "applies_to": [
+        "seo",
+        "technical"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-08",
+       "pointer": "Most AI crawlers do not execute JavaScript",
+       "detail": "Log-file studies by hosting providers found that the crawlers of OpenAI, Anthropic and Perplexity fetch HTML and sometimes script files but do not render client-side JavaScript, unlike Googlebot. The vendors do not document rendering behaviour. Content that appears only after hydration is likely to be invisible to these engines, so key facts, prices and specifications should be in server-rendered HTML.",
+       "status": "inferred",
+       "source": "https://vercel.com/blog/the-rise-of-the-ai-crawler",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-09",
+       "pointer": "llms.txt is a proposal that no major engine has confirmed using",
+       "detail": "The llms.txt file is a community proposal for giving language models a curated map of a site. Google representatives have said its search and AI features do not use it, and neither OpenAI, Anthropic nor Perplexity documents support for it in retrieval. It is harmless and cheap to publish, but it should not be presented to clients as a ranking or citation lever.",
+       "status": "inferred",
+       "source": "https://llmstxt.org/",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-10",
+       "pointer": "Engines cite third-party mentions of a brand more readily than the brand's own claims",
+       "detail": "Citation studies by analytics vendors repeatedly show answer engines drawing heavily on forums such as Reddit, Wikipedia, review platforms, comparison articles and trade press when asked for recommendations. No vendor publishes source weights, and the mix shifts between models and over time. Earned coverage, accurate listings and genuine community presence shape what the engines say about a brand.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "pr",
+        "brand",
+        "content",
+        "narrative"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-11",
+       "pointer": "ChatGPT shopping results are organic and built from structured product data",
+       "detail": "OpenAI states that product results in ChatGPT are chosen independently and are not advertisements, drawing on structured metadata from third-party providers and other sources such as price, description and reviews, and that merchants can supply product feeds. Keep product schema, feed attributes, pricing and availability complete and consistent across the site and marketplaces.",
+       "status": "confirmed",
+       "source": "https://help.openai.com/",
+       "applies_to": [
+        "seo",
+        "paid",
+        "technical"
+       ]
+      },
+      {
+       "id": "ai_answer_engines-12",
+       "pointer": "ChatGPT tags outbound citation clicks with utm_source=chatgpt.com",
+       "detail": "OpenAI's publisher guidance says referral links from ChatGPT search carry the utm_source=chatgpt.com parameter so that sites can measure the traffic in their analytics. Other engines are identifiable mainly by referrer, and some in-app browsers pass none. Set up a dedicated AI-referral channel grouping in analytics and treat the reported figures as a floor, not a total.",
+       "status": "confirmed",
+       "source": "https://help.openai.com/",
+       "applies_to": [
+        "technical",
+        "seo"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://openai.com/news/rss.xml",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://www.anthropic.com/news",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://www.perplexity.ai/hub",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "amazon_search",
+     "label": "Amazon retail search",
+     "surfaces": [
+      "Search results",
+      "Sponsored placements",
+      "Product detail page",
+      "Featured Offer",
+      "Rufus assistant"
+     ],
+     "pointers": [
+      {
+       "id": "amazon_search-01",
+       "pointer": "Amazon says search weighs text match, price, availability, selection and sales history",
+       "detail": "Seller Central's guidance on optimising listings for search states that factors such as degree of text match, price, availability, selection and sales history help determine where a product appears. It is the only general statement Amazon makes about organic ranking. Relevant, complete product information gets a listing into the candidate set; commercial performance then orders it.",
+       "status": "confirmed",
+       "source": "https://sellercentral.amazon.com/help/hub/reference/external/G10471",
+       "applies_to": [
+        "seo",
+        "content",
+        "paid"
+       ]
+      },
+      {
+       "id": "amazon_search-02",
+       "pointer": "Backend search terms are capped and should not repeat the visible listing",
+       "detail": "Amazon's guidance on search terms sets a length limit of under 250 bytes for the generic keywords field, and tells sellers not to repeat words already in the title or bullets, nor to include brand names, ASINs, competitor names or subjective claims. Exceeding the limit can stop the field being indexed. Use it for synonyms, alternative spellings and use cases.",
+       "status": "confirmed",
+       "source": "https://sellercentral.amazon.com/help/hub/reference/external/G23501",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "amazon_search-03",
+       "pointer": "Product titles must follow length and repetition rules or be altered",
+       "detail": "Amazon's title requirements, tightened in January 2025, limit most categories to 200 characters including spaces, prohibit certain special characters and bar using the same word more than twice, with exceptions for prepositions, articles and conjunctions. Non-compliant titles may be corrected automatically or the listing suppressed from search. Lead with brand, product type and the main distinguishing attribute.",
+       "status": "confirmed",
+       "source": "https://sellercentral.amazon.com/help/hub/reference/external/GYTR6SYGFA5E3EQC2",
+       "applies_to": [
+        "content",
+        "seo",
+        "design"
+       ]
+      },
+      {
+       "id": "amazon_search-04",
+       "pointer": "Conversion rate and sales velocity are treated as the strongest organic drivers",
+       "detail": "Amazon confirms that sales history matters but not how. Sellers and agencies consistently observe that listings converting well for a given search term, and selling steadily at volume, rise for that term, while those with poor click-to-purchase rates fall. Work on main image, price, reviews and delivery promise, because these move conversion for the specific queries targeted.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "paid",
+        "content",
+        "design"
+       ]
+      },
+      {
+       "id": "amazon_search-05",
+       "pointer": "Going out of stock costs ranking that takes time to rebuild",
+       "detail": "Availability is one of Amazon's stated factors, and an unavailable offer cannot win the Featured Offer. Sellers widely report that after a stock-out a listing returns at lower positions and regains them only as sales history rebuilds. Amazon does not document the decay. Inventory planning and replenishment alerts are therefore part of search management, not only operations.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "paid",
+        "technical"
+       ]
+      },
+      {
+       "id": "amazon_search-06",
+       "pointer": "The Featured Offer is awarded on price, delivery and seller performance",
+       "detail": "Amazon explains that the offer shown with the Add to Cart button is selected from eligible offers using factors including landed price, delivery speed, availability and the seller's customer-service metrics. If no offer is competitive enough, Amazon may show none. Without the Featured Offer, most sales and Sponsored Products eligibility are lost, so monitor it per ASIN.",
+       "status": "confirmed",
+       "source": "https://sellercentral.amazon.com/help/hub/reference/external/G37911",
+       "applies_to": [
+        "paid",
+        "technical"
+       ]
+      },
+      {
+       "id": "amazon_search-07",
+       "pointer": "Sponsored ads are ranked by bid and relevance, and need a winning offer",
+       "detail": "Amazon Ads states that Sponsored Products placement is decided in an auction that considers the bid and the relevance of the product to the shopper's search, and that ads show only when the product is in stock and eligible for the Featured Offer. A high bid on an irrelevant or poorly converting product buys little. Fix the listing before scaling spend.",
+       "status": "confirmed",
+       "source": "https://advertising.amazon.com/help",
+       "applies_to": [
+        "paid"
+       ]
+      },
+      {
+       "id": "amazon_search-08",
+       "pointer": "Ad-driven sales appear to lift organic rank for the same search term",
+       "detail": "Amazon does not say that advertising influences organic results. Because a sale counts towards sales history whichever placement produced it, practitioners find that sustained sponsored sales on a keyword are usually followed by organic gains on it, particularly at launch. Treat this as an indirect effect: the benefit lasts only if the listing keeps converting once spend falls.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "paid",
+        "seo"
+       ]
+      },
+      {
+       "id": "amazon_search-09",
+       "pointer": "Star ratings are a machine-learned score, not a simple average",
+       "detail": "Amazon states that a product's overall star rating is calculated by models that consider factors such as how recent a rating or review is and whether it comes from a verified purchase, instead of averaging raw scores. Recent verified feedback therefore moves the rating more. Incentivised or manipulated reviews breach policy and risk removal of the listing or account.",
+       "status": "confirmed",
+       "source": "https://www.amazon.com/gp/help/customer/display.html?nodeId=GQUXAMY73JFRVJHE",
+       "applies_to": [
+        "pr",
+        "brand",
+        "content"
+       ]
+      },
+      {
+       "id": "amazon_search-10",
+       "pointer": "Amazon's search is moving from keyword matching to intent and attribute understanding",
+       "detail": "Amazon researchers have published work on COSMO, a system that infers the purpose behind shopping behaviour, and the Rufus assistant answers conversational questions from listing content, reviews and community answers. How far these alter organic ranking is not disclosed. Complete structured attributes and copy that states who the product is for and in which situations it is used make a listing answerable.",
+       "status": "inferred",
+       "source": "https://www.amazon.science/publications/cosmo-a-large-scale-e-commerce-common-sense-knowledge-generation-and-serving-system-at-amazon",
+       "applies_to": [
+        "content",
+        "seo",
+        "creative"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://sell.amazon.com/blog",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://advertising.amazon.com/blog",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "app_store_search",
+     "label": "App store search",
+     "surfaces": [
+      "App Store search",
+      "App Store Today and browse",
+      "Apple Search Ads",
+      "Google Play search",
+      "Google Play Apps home"
+     ],
+     "pointers": [
+      {
+       "id": "app_store_search-01",
+       "pointer": "App Store search combines text relevance with user behaviour",
+       "detail": "Apple states that the main factors are text relevance, meaning how well the app's title, keywords and primary category match the query, and user behaviour, such as downloads and the number and quality of ratings and reviews. Date of launch may also be considered for relevant searches. Metadata gets an app considered; adoption and ratings decide how high it appears.",
+       "status": "confirmed",
+       "source": "https://developer.apple.com/app-store/search/",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "app_store_search-02",
+       "pointer": "Apple indexes a 30-character name, 30-character subtitle and a 100-character keyword field",
+       "detail": "The app name and subtitle are each limited to 30 characters and the hidden keyword field to 100 characters, with terms separated by commas. Apple advises against repeating words across these fields, using competitor names or irrelevant terms. Each localisation has its own set, so a market such as India can carry English and Hindi terms.",
+       "status": "confirmed",
+       "source": "https://developer.apple.com/app-store/product-page/",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "app_store_search-03",
+       "pointer": "Promotional text on the App Store does not affect search ranking",
+       "detail": "Apple says the 170-character promotional text at the top of the description can be changed at any time without a new app version and has no effect on search. The long description is not listed among Apple's search factors and can be edited only with a new version. Use both to persuade people, and the name, subtitle and keyword field to be found.",
+       "status": "confirmed",
+       "source": "https://developer.apple.com/app-store/product-page/",
+       "applies_to": [
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "app_store_search-04",
+       "pointer": "In-app events appear in App Store search results and editorial surfaces",
+       "detail": "Apple shows event cards in search results, on the product page and in the Today, Games and Apps tabs. People who have not downloaded the app see the event card alongside it, and existing users see it in place of screenshots. Event name and short description are searchable. Time-bound launches, challenges and live moments give an app extra search inventory.",
+       "status": "confirmed",
+       "source": "https://developer.apple.com/app-store/in-app-events/",
+       "applies_to": [
+        "content",
+        "creative",
+        "seo"
+       ]
+      },
+      {
+       "id": "app_store_search-05",
+       "pointer": "Custom product pages can be mapped to keywords for organic search",
+       "detail": "Apple allows up to 35 custom product pages with different screenshots, previews and promotional text. Originally reachable only through links and Apple Search Ads, they can now be assigned keywords so that the matching page is shown in organic search results. Build variants for distinct intents, such as individual features or audiences, and assign keywords accordingly.",
+       "status": "confirmed",
+       "source": "https://developer.apple.com/app-store/custom-product-pages/",
+       "applies_to": [
+        "creative",
+        "paid",
+        "seo"
+       ]
+      },
+      {
+       "id": "app_store_search-06",
+       "pointer": "Apple Search Ads placement depends on relevance as well as bid",
+       "detail": "Apple states that if an app is not relevant to what the person searched for it will not be shown, whatever the bid. Relevance is drawn from the App Store metadata and from how users respond to the ad. Paid and organic work therefore share one foundation: accurate metadata and a product page that converts for the query.",
+       "status": "confirmed",
+       "source": "https://ads.apple.com/",
+       "applies_to": [
+        "paid"
+       ]
+      },
+      {
+       "id": "app_store_search-07",
+       "pointer": "Google Play reads the title, short description and full description for keywords",
+       "detail": "Play allows a 30-character app title, an 80-character short description and a 4,000-character full description, and its guidance says to use relevant keywords naturally in them, since there is no hidden keyword field. Repetitive or irrelevant keyword use breaches metadata policy. The description therefore does search work on Play that it does not do on the App Store.",
+       "status": "confirmed",
+       "source": "https://support.google.com/googleplay/android-developer/answer/4448378",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "app_store_search-08",
+       "pointer": "Play metadata policy bans rank and price claims, emojis and all-capitals in titles",
+       "detail": "Google Play's store listing policy disallows words implying store performance or promotion such as best, number one, free or sale in the title, icon and developer name, along with emojis, repeated punctuation and capitalised words that are not the brand name. Listings that breach it can be rejected or have promotion limited. Check titles and icons before each release.",
+       "status": "confirmed",
+       "source": "https://support.google.com/googleplay/android-developer/answer/9898842",
+       "applies_to": [
+        "content",
+        "design",
+        "seo"
+       ]
+      },
+      {
+       "id": "app_store_search-09",
+       "pointer": "Poor Android vitals reduce an app's visibility on Google Play",
+       "detail": "Google sets bad-behaviour thresholds for core vitals: a user-perceived crash rate of 1.09 per cent and a user-perceived ANR rate of 0.47 per cent across devices, with a separate per-device threshold. Apps that exceed them can be made less discoverable and may carry a warning on the store listing. Stability is thus a ranking input; monitor it in Play Console.",
+       "status": "confirmed",
+       "source": "https://developer.android.com/topic/performance/vitals",
+       "applies_to": [
+        "technical",
+        "design"
+       ]
+      },
+      {
+       "id": "app_store_search-10",
+       "pointer": "Play discovery weighs user relevance, quality of experience and editorial value",
+       "detail": "Google's explanation of app discovery and ranking says recommendations and search consider how relevant the app is to the user, the quality of the app experience including technical performance and listing quality, editorial value, advertisements and overall user experience. It does not give weights. Ratings, retention-friendly design and a complete, accurate listing each feed these criteria.",
+       "status": "confirmed",
+       "source": "https://support.google.com/googleplay/android-developer/answer/9958766",
+       "applies_to": [
+        "seo",
+        "content",
+        "design"
+       ]
+      },
+      {
+       "id": "app_store_search-11",
+       "pointer": "Download velocity and retention are believed to move rank on both stores",
+       "detail": "Apple names downloads as a behavioural factor and Google names quality of experience, but neither discloses how recency, uninstalls or engagement are weighted. App marketers observe that bursts of installs raise keyword and chart positions briefly, and that positions hold only when installs are retained. Paid install campaigns should target users likely to keep the app.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "paid",
+        "seo"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://developer.apple.com/news/rss/news.rss",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://android-developers.googleblog.com/",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "asset": "social",
+   "label": "Social media",
+   "platforms": [
+    {
+     "key": "facebook",
+     "label": "Facebook",
+     "surfaces": [
+      "Feed",
+      "Reels",
+      "Stories",
+      "Groups",
+      "Search"
+     ],
+     "pointers": [
+      {
+       "id": "facebook-01",
+       "pointer": "Feed ranking runs in four steps: inventory, signals, predictions, relevance score",
+       "detail": "Meta explains that Feed gathers all eligible posts from friends, Pages, groups and recommendations, reads thousands of signals about each, predicts how likely the person is to engage with or value it, and combines the predictions into a score that orders the feed. Each person's ranking is individual. A brand post competes on predicted value to that viewer, not on posting time alone.",
+       "status": "confirmed",
+       "source": "https://transparency.meta.com/features/ranking-and-content/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "facebook-02",
+       "pointer": "Meta's Feed system card names the predictions that drive ranking",
+       "detail": "The published AI system card for Facebook Feed lists predictions such as the likelihood that a person will comment, share, react, open the post, spend time on it or report it, and input signals including who posted, the content type and past interactions with that author. Formats and topics that the audience has previously engaged with therefore compound.",
+       "status": "confirmed",
+       "source": "https://transparency.meta.com/features/explaining-ranking/fb-feed/",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "facebook-03",
+       "pointer": "Facebook Reels are ranked on predicted watch, replay and share behaviour",
+       "detail": "The Reels system card describes predictions including how long a person will watch, whether they will watch to the end, like, share or follow, and survey-based predictions of whether they found the reel worth their time. Reels reach people who do not follow the Page, so the opening seconds and completion decide distribution more than follower count.",
+       "status": "confirmed",
+       "source": "https://transparency.meta.com/features/explaining-ranking/fb-reels/",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "facebook-04",
+       "pointer": "Content Distribution Guidelines list what Feed demotes without removing",
+       "detail": "Meta publishes the categories it shows lower in Feed: clickbait, engagement bait, links to low-quality or ad-heavy pages, unoriginal or repurposed content, sensational health claims, posts from repeat policy violators and more. Demotion is applied by classifiers and is not notified. Brands should not ask for likes, tags or shares in copy, and should link only to fast, substantive landing pages.",
+       "status": "confirmed",
+       "source": "https://transparency.meta.com/features/approach-to-ranking/content-distribution-guidelines/",
+       "applies_to": [
+        "social",
+        "content",
+        "pr",
+        "narrative"
+       ]
+      },
+      {
+       "id": "facebook-05",
+       "pointer": "Recommendations to non-followers follow stricter rules than the Community Standards",
+       "detail": "Facebook's Recommendation Guidelines exclude from suggested content anything that is sensitive, low quality, about health or finance in exaggerated terms, or from accounts that recently broke rules, even when the content is allowed on the platform. A Page that is not recommendable reaches only its existing followers. Check Page Quality and Professional Dashboard status regularly.",
+       "status": "confirmed",
+       "source": "https://www.facebook.com/help/1257205004624246",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "facebook-06",
+       "pointer": "Most Feed views in the United States go to posts without links",
+       "detail": "Meta's quarterly Widely Viewed Content Report consistently shows that the large majority of Feed content views are of posts that contain no link to an outside source. Meta presents this as a description of consumption, not as a rule. For brands it means link posts are a small share of what people see; native formats carry reach, links carry clicks.",
+       "status": "confirmed",
+       "source": "https://transparency.meta.com/data/widely-viewed-content-report/",
+       "applies_to": [
+        "social",
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "facebook-07",
+       "pointer": "Accounts that repeatedly reuse others' content lose distribution and monetisation",
+       "detail": "In July 2025 Meta announced stronger action on unoriginal content: accounts that repeatedly repost other creators' videos, photos or text without meaningful change have their distribution reduced and are excluded from monetisation programmes, and duplicate videos get reduced reach so the original is favoured. Reaction, commentary and licensed use are distinguished. Brands using creator content should add substance and credit.",
+       "status": "confirmed",
+       "source": "https://creators.facebook.com/",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "facebook-08",
+       "pointer": "Civic content is recommended again, and US fact-check demotions gave way to Community Notes",
+       "detail": "In January 2025 Meta said it would end third-party fact-checking in the United States in favour of Community Notes, narrow automated enforcement to serious violations, and return to recommending political and civic content in a personalised way after having reduced it. Outside the United States the fact-checking programme, with reduced distribution for rated content, continued. Policy posture therefore differs by market.",
+       "status": "confirmed",
+       "source": "https://about.fb.com/news/2025/01/meta-more-speech-fewer-mistakes/",
+       "applies_to": [
+        "pr",
+        "narrative",
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "facebook-09",
+       "pointer": "All new Facebook videos are now published as Reels",
+       "detail": "Meta announced in 2025 that every video uploaded to Facebook, whatever its length or orientation, would be shared as a reel with a single creation flow and recommended through the same system. The earlier split between long video and short reels no longer shapes distribution. Plan Facebook video as vertical-first content judged on retention, with longer pieces justified by watch time.",
+       "status": "confirmed",
+       "source": "https://about.fb.com/news/",
+       "applies_to": [
+        "social",
+        "creative",
+        "content"
+       ]
+      },
+      {
+       "id": "facebook-10",
+       "pointer": "Organic Page reach is a small fraction of followers, so paid carries scale",
+       "detail": "Meta does not publish organic reach rates, but Page Insights and industry benchmarks have shown for years that an ordinary Page post reaches only a small percentage of followers, since Feed favours friends, groups and recommended content. Use organic posting to prove creative and to serve the existing community, and plan paid distribution for anything that must reach a defined audience.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "paid",
+        "social"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://about.fb.com/news/feed/",
+       "kind": "rss",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "instagram",
+     "label": "Instagram",
+     "surfaces": [
+      "Feed",
+      "Stories",
+      "Reels",
+      "Explore",
+      "Search"
+     ],
+     "pointers": [
+      {
+       "id": "instagram-01",
+       "pointer": "Instagram has no single algorithm; each surface ranks with its own signals",
+       "detail": "Instagram states that Feed, Stories, Explore, Reels and Search each use separate classifiers and processes suited to how people use that surface. People look for friends in Feed and Stories and for discovery in Explore and Reels. A content plan should assign each piece to a surface and judge it against that surface's signals, not one account-wide engagement rate.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog/announcements/instagram-ranking-explained",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "instagram-02",
+       "pointer": "Feed ranks on your activity, the post, the poster and your history with them",
+       "detail": "For Feed, Instagram lists as inputs the viewer's recent activity, information about the post such as popularity, time and location, information about the author, and the interaction history between the two. It predicts time spent, commenting, liking, sharing and tapping the profile. Feed now mixes followed and recommended posts, so relationship signals such as replies and comments keep a brand visible.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog/announcements/instagram-ranking-explained",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-03",
+       "pointer": "Stories are ordered by viewing history, engagement history and closeness",
+       "detail": "Instagram says Stories ranking looks at how often a person views an account's stories, how often they engage with them through likes or direct messages, and how likely the two are to be connected as friends or family. Stories reach existing followers, not new ones. Consistent posting with reply prompts, polls and stickers builds the viewing habit that keeps a brand near the front of the tray.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog/announcements/instagram-ranking-explained",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-04",
+       "pointer": "Reels reach is driven by watch time, likes per reach and sends per reach",
+       "detail": "Instagram's leadership has said the three signals that matter most for ranking are watch time, likes relative to reach and sends relative to reach, with likes weighing more for followers and sends more for people who do not yet follow. The published guidance also lists reshares and watching to the end. Make reels people forward in direct messages.",
+       "status": "confirmed",
+       "source": "https://creators.instagram.com/",
+       "applies_to": [
+        "social",
+        "creative",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-05",
+       "pointer": "Low-resolution, watermarked, muted or mostly-text reels are shown less",
+       "detail": "Instagram says it avoids recommending reels that are low resolution, carry a watermark from another app, have no sound, contain a border, or consist mainly of text, as well as reels about political issues from non-followed accounts by default. Export natively at full resolution, remove third-party watermarks and add audio before posting recycled short video.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog/announcements/instagram-ranking-explained",
+       "applies_to": [
+        "creative",
+        "design",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-06",
+       "pointer": "Recommendations favour original creators over aggregators and reposts",
+       "detail": "Instagram announced in 2024 that it would replace reposted content with the original in recommendations where it finds duplicates, label reposts with the original creator, and remove accounts that repeatedly repost others' content from recommendations. It also began giving all eligible content a chance with a small initial audience regardless of follower count. Brands should publish their own footage and use collaboration tools.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "instagram-07",
+       "pointer": "Explore is built from unconnected content ranked on post popularity and your past activity",
+       "detail": "Explore shows posts from accounts a person does not follow. Instagram lists the most important signals as how quickly and how much other people like, comment on, share and save the post, the viewer's own history in Explore, and their history with the poster. Saves and shares are the actions it predicts. Useful, reference-style posts earn them.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog/announcements/instagram-ranking-explained",
+       "applies_to": [
+        "social",
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "instagram-08",
+       "pointer": "Recommendation Guidelines and Account Status decide eligibility for non-follower reach",
+       "detail": "Content that is allowed on Instagram may still be ineligible for Explore, Reels and suggested posts under the Recommendation Guidelines, for example sensitive topics, exaggerated health or finance claims, or regulated products. Professional accounts can check in Account Status whether their content can be recommended and appeal decisions. An ineligible account can grow only through followers and paid media.",
+       "status": "confirmed",
+       "source": "https://help.instagram.com/313829416281232",
+       "applies_to": [
+        "social",
+        "brand",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-09",
+       "pointer": "Instagram search matches query text against names, handles, bios, captions and places",
+       "detail": "Instagram says search results are ranked using the text entered, the person's activity such as accounts followed and posts viewed, and popularity signals like clicks, likes, shares and follows. It advises a relevant handle and profile name, keywords and locations in the bio, and keywords in captions instead of comments. Write captions with the words people would type.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog/announcements/break-down-how-instagram-search-works",
+       "applies_to": [
+        "seo",
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-10",
+       "pointer": "Public posts from professional accounts can be indexed by Google and Bing",
+       "detail": "From July 2025 Instagram allowed search engines to index public photos, videos, carousels and reels from professional accounts of adults, with a setting to opt out. Instagram captions and on-screen topics can now surface in web search for brand and category queries. Treat captions and alt text as search copy, and audit older posts that should not be found.",
+       "status": "confirmed",
+       "source": "https://help.instagram.com/",
+       "applies_to": [
+        "seo",
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-11",
+       "pointer": "Trial reels are shown to non-followers first, before the creator's own audience",
+       "detail": "Instagram's trial reels let a professional account publish a reel only to people who do not follow it, review performance after about a day, and then share it with followers manually or automatically if it does well. They do not appear on the profile grid initially. This is a sanctioned way to test new formats or tone without risking the existing audience's engagement signals.",
+       "status": "confirmed",
+       "source": "https://creators.instagram.com/",
+       "applies_to": [
+        "creative",
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "instagram-12",
+       "pointer": "Hashtags now categorise content more than they extend reach",
+       "detail": "Instagram's leadership has said repeatedly that hashtags do not meaningfully increase reach, and the ability to follow hashtags was withdrawn at the end of 2024. Search relies on caption keywords and content understanding instead. Practitioners now use a few accurate hashtags for classification and campaigns. Dense hashtag blocks add nothing measurable and make captions harder to read.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://about.fb.com/news/feed/",
+       "kind": "rss",
+       "official": true,
+       "match": "instagram|reels"
+      }
+     ]
+    },
+    {
+     "key": "youtube",
+     "label": "YouTube channels",
+     "surfaces": [
+      "Home",
+      "Subscriptions",
+      "Shorts",
+      "Posts",
+      "Notifications",
+      "Live"
+     ],
+     "pointers": [
+      {
+       "id": "youtube-01",
+       "pointer": "Home ranks videos on how similar viewers responded and on personal history",
+       "detail": "YouTube says the Home page offers a mix of personalised recommendations, subscriptions and recent news, chosen from how well a video has engaged and satisfied similar viewers and from the individual's watch and search history. Subscribing does not guarantee placement. A channel earns Home impressions video by video, so each title and thumbnail must work for a viewer with no prior relationship.",
+       "status": "confirmed",
+       "source": "https://www.youtube.com/howyoutubeworks/product-features/recommendations/",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "youtube-02",
+       "pointer": "Subscribers are not all notified, even with the bell set to All",
+       "detail": "YouTube's help pages explain that notifications depend on the viewer's bell setting, device and account notification settings, and that YouTube limits the number of notifications sent to each viewer per channel in a day. The Subscriptions feed remains reverse-chronological. Do not plan launches on the assumption that subscribers will be alerted; use premieres, posts and off-platform channels as well.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "youtube-03",
+       "pointer": "Not interested and Don't recommend channel are direct negative signals",
+       "detail": "YouTube lists viewer controls among recommendation inputs: marking a video not interested, telling the system not to recommend a channel, and clearing or pausing watch history. These are stronger than a skipped impression. Aggressive frequency, misleading packaging or off-topic uploads to a broad audience invite such feedback and can suppress a channel for those viewers.",
+       "status": "confirmed",
+       "source": "https://blog.youtube/inside-youtube/on-youtubes-recommendation-system/",
+       "applies_to": [
+        "social",
+        "content",
+        "pr"
+       ]
+      },
+      {
+       "id": "youtube-04",
+       "pointer": "Mass-produced or repetitive content is ineligible for monetisation",
+       "detail": "YouTube's channel monetisation policies exclude inauthentic content, renamed in July 2025 from repetitious content: videos that are mass-produced, templated with little variation, or reused from others without significant original commentary or value. The rule applies whether or not AI tools were used. Channels built on compilations and templated slideshows risk losing Partner Programme status across the whole channel.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/answer/1311392",
+       "applies_to": [
+        "content",
+        "creative",
+        "paid"
+       ]
+      },
+      {
+       "id": "youtube-05",
+       "pointer": "Realistic altered or synthetic content must be disclosed at upload",
+       "detail": "YouTube requires creators to disclose content that a viewer could mistake for a real person, place or event when it was meaningfully altered or generated, and adds a label, shown more prominently on sensitive topics such as health, news, elections and finance. Clearly unrealistic or minor edits are exempt. YouTube may apply the label itself, and repeated non-disclosure can bring penalties.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/answer/14328491",
+       "applies_to": [
+        "content",
+        "creative",
+        "narrative",
+        "pr"
+       ]
+      },
+      {
+       "id": "youtube-06",
+       "pointer": "Shorts can run up to three minutes",
+       "detail": "Since 15 October 2024, videos up to three minutes long in square or vertical aspect ratio are classified as Shorts and distributed in the Shorts feed; earlier uploads were not reclassified. This widened the format but did not change how the feed works: viewers still swipe, so the opening must hold. A long Short suits compact explainers; anything needing more belongs in long-form.",
+       "status": "confirmed",
+       "source": "https://blog.youtube/",
+       "applies_to": [
+        "social",
+        "creative",
+        "content"
+       ]
+      },
+      {
+       "id": "youtube-07",
+       "pointer": "Hype lets fans push videos from smaller channels up a ranked leaderboard",
+       "detail": "YouTube's Hype feature allows viewers to hype recently published videos from channels below a subscriber ceiling, originally 500,000. Hypes convert to points, with a bonus for smaller channels, and the leading videos appear on a country leaderboard in Explore. It is available in a growing list of countries including India. Emerging brand or creator channels can ask their communities to hype new uploads.",
+       "status": "confirmed",
+       "source": "https://blog.youtube/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "youtube-08",
+       "pointer": "Multi-language audio and auto-dubbing extend a video to other language audiences",
+       "detail": "YouTube lets creators add several audio tracks to one video and, for eligible channels, generates dubbed tracks automatically; viewers are served the track matching their language preference, with translated titles and descriptions where provided. One video then accumulates watch history across languages instead of splitting it across channels. For Indian brands this suits Hindi and regional-language reach from a single upload.",
+       "status": "confirmed",
+       "source": "https://blog.youtube/",
+       "applies_to": [
+        "content",
+        "social",
+        "creative"
+       ]
+      },
+      {
+       "id": "youtube-09",
+       "pointer": "Monetisation status and advertiser-suitability ratings do not drive recommendations",
+       "detail": "YouTube states that its search and recommendation systems do not use whether a video is monetised or carries limited ads; they follow viewer response. Videos with content unsuitable for advertisers may still perform less well because viewers engage with them less. Restricted ad status should be appealed for revenue reasons, without expecting a change in reach.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "paid",
+        "content"
+       ]
+      },
+      {
+       "id": "youtube-10",
+       "pointer": "Channels that hold one clear audience are recommended more consistently",
+       "detail": "Because recommendations are built from which viewers watch which videos, practitioners find that channels mixing unrelated topics confuse the audience match: videos shown to the existing audience get low click-through and the system reduces impressions. YouTube describes the mechanism but gives no rule on topic focus. Separate distinct audiences into playlists, formats or channels when analytics show little viewer overlap.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://blog.youtube/rss/",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://www.youtube.com/howyoutubeworks/",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "pinterest",
+     "label": "Pinterest",
+     "surfaces": [
+      "Home feed",
+      "Search",
+      "Related Pins",
+      "Shopping",
+      "Boards"
+     ],
+     "pointers": [
+      {
+       "id": "pinterest-01",
+       "pointer": "Pinterest recommends vertical 2:3 Pins with clear text and branding",
+       "detail": "Pinterest's creative best practices call for high-quality vertical images in a 2:3 aspect ratio, 1000 by 1500 pixels, with the product or idea as the focal point, a subtle logo, and concise text overlay that is legible on mobile. Pins with other proportions may be cropped in the feed. Design each Pin as a standalone visual that makes sense without the caption.",
+       "status": "confirmed",
+       "source": "https://business.pinterest.com/creative-best-practices/",
+       "applies_to": [
+        "creative",
+        "design",
+        "social"
+       ]
+      },
+      {
+       "id": "pinterest-02",
+       "pointer": "Titles and descriptions feed Pinterest's search matching",
+       "detail": "Pinterest allows a title of up to 100 characters and a description of up to 500, and advises using clear wording and relevant keywords in them so that the Pin appears in search. Only the first part shows in the feed. Write natural sentences containing the terms people search for, and keep the landing page consistent with what the Pin promises.",
+       "status": "confirmed",
+       "source": "https://business.pinterest.com/creative-best-practices/",
+       "applies_to": [
+        "seo",
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "pinterest-03",
+       "pointer": "Recommendations are built from each user's recent actions and long-term interests",
+       "detail": "Pinterest's engineering blog describes models that represent a user through multiple interest embeddings and a real-time sequence of recent actions such as saves, close-ups, clicks and hides, used to retrieve and rank Pins for the home feed and related Pins. Content is matched to interests, not to followers. A Pin's audience depends on which boards and queries it becomes associated with.",
+       "status": "confirmed",
+       "source": "https://medium.com/pinterest-engineering",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "pinterest-04",
+       "pointer": "Rich Pins pull metadata from the brand's own site and keep it in sync",
+       "detail": "Product, recipe and article Rich Pins read Open Graph or schema.org markup from the linked page and show details such as price, availability, ingredients or headline on the Pin, updating when the site changes. They require valid markup on the site. Correct structured data therefore improves how Pins present and qualifies products for shopping surfaces.",
+       "status": "confirmed",
+       "source": "https://help.pinterest.com/en/business/article/rich-pins",
+       "applies_to": [
+        "technical",
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "pinterest-05",
+       "pointer": "Claiming the website and uploading a catalogue unlock attribution and shopping distribution",
+       "detail": "A business account that claims its domain gets its name and profile attached to every Pin saved from that site, plus analytics for them. Uploading a product feed creates product Pins eligible for shopping surfaces, and merchants meeting Pinterest's guidelines can apply for verified status. These are prerequisites for retail visibility, separate from organic Pin quality.",
+       "status": "confirmed",
+       "source": "https://help.pinterest.com/en/business/",
+       "applies_to": [
+        "technical",
+        "paid",
+        "seo"
+       ]
+      },
+      {
+       "id": "pinterest-06",
+       "pointer": "Search results can be filtered by skin tone, hair pattern and body type, with diversified defaults",
+       "detail": "Pinterest has introduced inclusive search tools, including skin tone ranges for beauty searches, hair pattern filters and body type technology used to diversify fashion and wedding results. Images are classified by computer vision. Brands in beauty and fashion whose imagery shows a range of people are eligible for more of these filtered result sets.",
+       "status": "confirmed",
+       "source": "https://newsroom.pinterest.com/",
+       "applies_to": [
+        "design",
+        "creative",
+        "brand"
+       ]
+      },
+      {
+       "id": "pinterest-07",
+       "pointer": "AI-generated or modified Pins are labelled, and users can choose to see fewer",
+       "detail": "Pinterest announced in 2025 that it labels image Pins detected as generated or modified with AI, using metadata and classifiers, and later added controls allowing users to reduce generative AI imagery in categories such as beauty and art. Brands relying on synthetic imagery should expect the label and the possibility of reduced exposure among users who opt out.",
+       "status": "confirmed",
+       "source": "https://newsroom.pinterest.com/",
+       "applies_to": [
+        "creative",
+        "content",
+        "design"
+       ]
+      },
+      {
+       "id": "pinterest-08",
+       "pointer": "Saves are treated as the strongest positive engagement signal",
+       "detail": "Pinterest's engineering papers discuss predicting several actions, with saves (repins) central because they show intent to return. Pinterest does not publish weights. Practitioners optimise for saves by making Pins that are reference material: steps, checklists, outfits, room ideas. Outbound clicks matter for traffic but appear to count for less in distribution than saves and close-ups.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "pinterest-09",
+       "pointer": "New images get more distribution than repeated saves of the same Pin",
+       "detail": "Pinterest told creators in 2020 that its systems would favour fresh Pins, meaning new images or videos, over repeated saving of existing ones, and scheduling tools changed their defaults accordingly. No current official statement quantifies this. Publish new creative for existing URLs regularly, and avoid saving the same image to many boards in quick succession.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "content",
+        "social",
+        "creative"
+       ]
+      },
+      {
+       "id": "pinterest-10",
+       "pointer": "Pins have a long shelf life, so seasonal content must be published early",
+       "detail": "Unlike feed-based networks, a Pin continues to surface in search and related Pins for months as it accrues saves. Pinterest's own planning guidance tells advertisers that people search well ahead of seasonal moments. It gives no ranking rule for timing. Practitioners publish festival and seasonal content weeks in advance so that it has gathered signals by the time demand peaks.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "content",
+        "social",
+        "paid"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://newsroom.pinterest.com/",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://medium.com/feed/pinterest-engineering",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://business.pinterest.com/blog/",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://www.socialmediatoday.com/feeds/news/",
+       "kind": "rss",
+       "official": false,
+       "match": "pinterest"
+      },
+      {
+       "url": "https://www.searchenginejournal.com/feed/",
+       "kind": "rss",
+       "official": false,
+       "match": "pinterest"
+      }
+     ]
+    },
+    {
+     "key": "linkedin",
+     "label": "LinkedIn",
+     "surfaces": [
+      "Feed",
+      "Search",
+      "Newsletters",
+      "Video",
+      "Company Pages"
+     ],
+     "pointers": [
+      {
+       "id": "linkedin-01",
+       "pointer": "The feed is optimised for professional relevance, not virality",
+       "detail": "LinkedIn's engineering and product posts describe a feed that aims to show knowledge and advice from a member's connections and from people with relevant expertise, and say the company does not want content to go viral for its own sake. Posts are ranked per member on predicted value. Write for a defined professional audience instead of for maximum general reach.",
+       "status": "confirmed",
+       "source": "https://www.linkedin.com/blog/engineering",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "linkedin-02",
+       "pointer": "Dwell time on a post is a ranking signal alongside reactions and comments",
+       "detail": "LinkedIn engineers have described adding dwell time to feed ranking: the system models how long a member is likely to stay on a post and discounts quick skips, because clicks and reactions alone are sparse and noisy. Posts that hold attention without any interaction still register. Substantive text, documents and video that people actually read are favoured over reaction-seeking one-liners.",
+       "status": "confirmed",
+       "source": "https://www.linkedin.com/blog/engineering",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "linkedin-03",
+       "pointer": "Engagement bait and irrelevant polls are deliberately shown less",
+       "detail": "In 2022 LinkedIn announced it would not promote posts that expressly ask for reactions or comments to boost reach, would show fewer polls from people a member does not know, and would reduce political content for those who opt out. Members can also mark posts as not wanted. Calls to comment a keyword, or to react for a document, work against distribution.",
+       "status": "confirmed",
+       "source": "https://www.linkedin.com/blog/member",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "linkedin-04",
+       "pointer": "New posts are classified for quality before they are widely distributed",
+       "detail": "LinkedIn has described a multi-stage process in which classifiers screen a new post for spam and low quality, the post is shown to a sample of the network, and human review or further automated checks follow where signals are doubtful. Formatting associated with spam, excessive tagging of unrelated people and repeated identical posts risk an early low-quality classification.",
+       "status": "confirmed",
+       "source": "https://www.linkedin.com/blog/engineering",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "linkedin-05",
+       "pointer": "Newsletters notify subscribers of each issue and are indexable on the web",
+       "detail": "When a member or Page publishes a newsletter, subscribers receive an in-app notification and an email for each new edition, and articles are public pages that search engines can index. This is the one LinkedIn format with a subscription delivery mechanism instead of pure feed ranking. A newsletter suits recurring thought leadership that a brand wants delivered reliably.",
+       "status": "confirmed",
+       "source": "https://www.linkedin.com/help/linkedin",
+       "applies_to": [
+        "content",
+        "seo",
+        "social"
+       ]
+      },
+      {
+       "id": "linkedin-06",
+       "pointer": "LinkedIn is moving ranking to a large foundation model that reads post text",
+       "detail": "LinkedIn researchers published a paper on 360Brew, a single large language-model-based ranker intended to replace many task-specific models across feed and recommendations, taking textual descriptions of members and content as input. The extent of deployment is not publicly confirmed. If text understanding does drive ranking, clear statements of topic and audience in the post and profile matter more than hashtags.",
+       "status": "inferred",
+       "source": "https://arxiv.org/abs/2501.16450",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "linkedin-07",
+       "pointer": "Posts are matched to members by the author's demonstrated expertise",
+       "detail": "LinkedIn executives have said in interviews that the system considers whether an author has authority on the subject and whether the post offers knowledge to a specific audience. No definition of authority is published. Practitioners keep profiles, headlines and posting topics aligned, and find that consistent subject focus reaches relevant non-connections more reliably than varied topics.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "linkedin-08",
+       "pointer": "Posts with external links tend to reach fewer people",
+       "detail": "LinkedIn has not confirmed a penalty for links and has at times denied one. Large practitioner studies nonetheless find that link posts get fewer impressions than text, document or native video posts, plausibly because people leave quickly and dwell is low. Lead with the argument in the post itself; add the link only where the click matters more than reach.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "linkedin-09",
+       "pointer": "Comments carry more weight than reactions, especially from relevant people",
+       "detail": "LinkedIn's published statements stress meaningful conversations, and practitioner analyses find that substantive comments, and author replies to them, extend a post's distribution into commenters' networks more than reactions do. Weights are not disclosed. Automated or coordinated commenting groups breach LinkedIn's terms. Plan to answer comments in the hours after posting.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content",
+        "pr"
+       ]
+      },
+      {
+       "id": "linkedin-10",
+       "pointer": "Employee and executive profiles out-reach Company Pages",
+       "detail": "LinkedIn's feed is built around member connections, and Page followers see only a fraction of Page posts. Industry benchmarks consistently show the same content reaching more people from individual profiles. LinkedIn confirms no multiplier. Use the Page as the official record and for paid amplification, and equip leaders and employees to post in their own words.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "brand",
+        "pr"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://www.socialmediatoday.com/feeds/news/",
+       "kind": "rss",
+       "official": false,
+       "match": "linkedin"
+      },
+      {
+       "url": "https://www.searchenginejournal.com/feed/",
+       "kind": "rss",
+       "official": false,
+       "match": "linkedin"
+      }
+     ]
+    },
+    {
+     "key": "x",
+     "label": "X (Twitter)",
+     "surfaces": [
+      "For You",
+      "Following",
+      "Search",
+      "Explore",
+      "Communities"
+     ],
+     "pointers": [
+      {
+       "id": "x-01",
+       "pointer": "For You is built by candidate sourcing, neural ranking, then filters and mixing",
+       "detail": "In its 2023 open-source release the company described drawing around 1,500 candidate posts per request, roughly half from accounts the user follows and half from outside the network, scoring them with a neural network that predicts engagement probabilities, then applying filters for author diversity, content balance and visibility before mixing in ads. Out-of-network reach is therefore structurally available to any account.",
+       "status": "confirmed",
+       "source": "https://blog.x.com/engineering/en_us/topics/open-source/2023/twitter-recommendation-algorithm",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "x-02",
+       "pointer": "The 2023 code weighted replies and author-engaged replies far above likes",
+       "detail": "The published heavy-ranker configuration scored a predicted like at 0.5 and a repost at 1.0, a reply at 13.5, and a reply that the author then engages with at 75, with large negative weights for negative feedback and reports. These values described 2023 and have since changed, but they show the design intent: conversation outranks passive approval. Reply to people who reply.",
+       "status": "confirmed",
+       "source": "https://github.com/twitter/the-algorithm-ml/blob/main/projects/home/recap/README.md",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "x-03",
+       "pointer": "The 2026 release replaced hand-built features with a Grok-based transformer",
+       "detail": "X published a new recommendation codebase in January 2026 describing in-network candidates and out-of-network retrieval ranked by a transformer derived from xAI's Grok, which predicts a set of engagement actions from a user's interaction history, with most manual heuristics removed. Fixed weights from 2023 should no longer be quoted as current. Relevance is learned from how similar users have behaved.",
+       "status": "confirmed",
+       "source": "https://github.com/xai-org/x-algorithm",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "x-04",
+       "pointer": "Blocks, mutes, reports and show-less feedback are heavily negative",
+       "detail": "Both published versions of the ranking system predict negative actions and subtract them from a post's score; in the 2023 weights a report counted hundreds of times more than a like in the opposite direction. Content that provokes a section of viewers into muting or reporting is suppressed more broadly. Provocation as an engagement tactic carries a measurable distribution cost.",
+       "status": "confirmed",
+       "source": "https://github.com/twitter/the-algorithm-ml/blob/main/projects/home/recap/README.md",
+       "applies_to": [
+        "social",
+        "pr",
+        "narrative"
+       ]
+      },
+      {
+       "id": "x-05",
+       "pointer": "Out-of-network reach flows through interest communities the account is associated with",
+       "detail": "The 2023 description explains SimClusters, which place users and posts in a space of roughly 145,000 communities, and a graph of who engages with whom, used to find posts liked by similar people. An account whose engagement comes from one consistent community is easier to route to more of that community. Erratic topic changes dilute that association.",
+       "status": "confirmed",
+       "source": "https://blog.x.com/engineering/en_us/topics/open-source/2023/twitter-recommendation-algorithm",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "x-06",
+       "pointer": "The 2023 code included an account reputation score based on PageRank",
+       "detail": "The open-sourced repository contained TweepCred, a PageRank-style calculation over the follow and interaction graph that produced a reputation score per account and penalised a poor follower-to-following ratio. Whether it survives in the 2026 system is not stated. Buying followers or mass-following to gain follow-backs harmed reputation under that design and remains against platform rules.",
+       "status": "confirmed",
+       "source": "https://github.com/twitter/the-algorithm",
+       "applies_to": [
+        "social",
+        "brand",
+        "pr"
+       ]
+      },
+      {
+       "id": "x-07",
+       "pointer": "Premium subscribers get prioritised replies",
+       "detail": "X lists reply prioritisation among the benefits of its paid tiers, with larger boosts at higher tiers, meaning subscribers' replies are ranked higher in conversations. This is a stated product feature, not an inference. For a brand handling customer conversations or commentary, subscription or Verified Organisations status has a direct effect on reply visibility.",
+       "status": "confirmed",
+       "source": "https://help.x.com/en/using-x/x-premium",
+       "applies_to": [
+        "social",
+        "paid",
+        "brand"
+       ]
+      },
+      {
+       "id": "x-08",
+       "pointer": "Posts that breach certain rules have reach restricted and labelled instead of removed",
+       "detail": "Under the policy X describes as freedom of speech, not freedom of reach, posts found to violate specified rules, such as hateful conduct, can be made less discoverable: excluded from search, trends and recommendations, with replies restricted and adjacent advertising removed, and a visible label applied. Authors can appeal. Brand safety reviews should check for limited-visibility labels on the brand's own posts.",
+       "status": "confirmed",
+       "source": "https://help.x.com/en/rules-and-policies",
+       "applies_to": [
+        "pr",
+        "narrative",
+        "social"
+       ]
+      },
+      {
+       "id": "x-09",
+       "pointer": "Community Notes appear only when raters who usually disagree both find a note helpful",
+       "detail": "X documents a bridging-based algorithm for Community Notes: a note is shown on a post when contributors with differing rating histories agree it is helpful, not by majority vote. Posts with a visible note lose eligibility for creator revenue sharing, and people who engaged are notified. Brand and executive claims should be precise and sourced enough to withstand a note.",
+       "status": "confirmed",
+       "source": "https://communitynotes.x.com/guide/en/about/introduction",
+       "applies_to": [
+        "pr",
+        "narrative",
+        "social"
+       ]
+      },
+      {
+       "id": "x-10",
+       "pointer": "Posts with external links have historically been given less reach",
+       "detail": "X's owner acknowledged that the system deprioritised posts with links because they take people off the platform, and many accounts moved links into replies. In late 2025 X's product leadership said links are no longer down-ranked and tested an in-app browser that keeps engagement visible. Treat the position as unsettled and test both placements on the brand's own account.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "x-11",
+       "pointer": "Native video and images earn more distribution than text-only brand posts",
+       "detail": "X has promoted a dedicated video tab and the 2023 weights included a small positive term for watching at least half of a video. Practitioner data suggests media posts gain more impressions for most brand accounts, though text performs well for individuals with engaged followings. No current weights are published. Upload video natively instead of linking to another platform.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "creative",
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://github.com/xai-org/x-algorithm",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://www.socialmediatoday.com/feeds/news/",
+       "kind": "rss",
+       "official": false,
+       "match": "\\bx\\b(?! ?-)|twitter|\\bgrok\\b"
+      },
+      {
+       "url": "https://www.searchenginejournal.com/feed/",
+       "kind": "rss",
+       "official": false,
+       "match": "\\bx\\b(?! ?-)|twitter|\\bgrok\\b"
+      }
+     ]
+    },
+    {
+     "key": "tiktok",
+     "label": "TikTok",
+     "surfaces": [
+      "For You",
+      "Following",
+      "Search",
+      "LIVE",
+      "Shop"
+     ],
+     "pointers": [
+      {
+       "id": "tiktok-01",
+       "pointer": "For You ranks on user interactions, video information and device settings",
+       "detail": "TikTok states that recommendations draw on interactions such as likes, shares, comments, follows and videos watched, on video information such as captions, sounds and hashtags, and, with less weight, on device and account settings like language and country. Each factor is weighted for the individual. Captions, sounds and hashtags are how TikTok learns what a new video is about.",
+       "status": "confirmed",
+       "source": "https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "tiktok-02",
+       "pointer": "Watching a video to the end is a stronger signal than weak indicators such as location",
+       "detail": "TikTok gives a concrete example of weighting: whether a user finishes a longer video from beginning to end counts for more than whether viewer and creator are in the same country. Completion and rewatching are therefore the behaviours to design for. Cut slow openings, deliver the promised payoff, and keep length to what the idea can sustain.",
+       "status": "confirmed",
+       "source": "https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you",
+       "applies_to": [
+        "creative",
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "tiktok-03",
+       "pointer": "Follower count and past hits are not direct ranking factors",
+       "detail": "TikTok says that neither the number of followers nor whether an account has had previous high-performing videos is a direct factor in the recommendation system, although a video from an account with more followers is likely to get more views. A new brand account can reach large audiences on its first videos, and an established one earns nothing automatically.",
+       "status": "confirmed",
+       "source": "https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you",
+       "applies_to": [
+        "social",
+        "brand"
+       ]
+      },
+      {
+       "id": "tiktok-04",
+       "pointer": "The system deliberately diversifies the feed and limits repetition",
+       "detail": "TikTok explains that For You generally will not show two videos in a row with the same sound or by the same creator, avoids videos already seen, and intersperses content outside a user's expressed interests. It also disperses certain topics that may be harmful in clusters. A brand cannot occupy a viewer's feed through volume; each video is admitted on its own merits.",
+       "status": "confirmed",
+       "source": "https://www.tiktok.com/transparency/en/recommendation-system/",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "tiktok-05",
+       "pointer": "Some content is allowed on TikTok but ineligible for the For You feed",
+       "detail": "TikTok's For You feed eligibility standards exclude, among others, content from accounts of users under 16, unoriginal or low-quality content such as reposts with another platform's watermark, QR codes, engagement bait, and material unsuitable for a broad audience. Ineligible videos can still be found on the profile and through search. Check account status and analytics for videos flagged as not recommended.",
+       "status": "confirmed",
+       "source": "https://www.tiktok.com/community-guidelines/en/fyf-standards",
+       "applies_to": [
+        "content",
+        "brand",
+        "social",
+        "pr"
+       ]
+      },
+      {
+       "id": "tiktok-06",
+       "pointer": "The creator rewards programme pays for original videos over one minute, judged on four criteria",
+       "detail": "TikTok's Creator Rewards Program requires original, high-quality videos longer than one minute and calculates rewards from originality, play duration, search value and audience engagement. This tells brands and creator partners which behaviours TikTok is paying to encourage: longer watch sessions and videos that answer what people search for, not only short viral clips.",
+       "status": "confirmed",
+       "source": "https://support.tiktok.com/en/business-and-creator",
+       "applies_to": [
+        "content",
+        "creative",
+        "paid"
+       ]
+      },
+      {
+       "id": "tiktok-07",
+       "pointer": "Realistic AI-generated content must be labelled, and some is labelled automatically",
+       "detail": "TikTok requires creators to label content that is wholly generated or significantly edited by AI when it shows realistic scenes or people, and it reads Content Credentials metadata to apply labels automatically to media made on other platforms. Unlabelled realistic AI content may be removed. Synthetic likenesses of real private people, and of public figures in endorsements, are prohibited.",
+       "status": "confirmed",
+       "source": "https://newsroom.tiktok.com/en-us/partnering-with-our-industry-to-advance-ai-transparency-and-literacy",
+       "applies_to": [
+        "content",
+        "creative",
+        "narrative",
+        "pr"
+       ]
+      },
+      {
+       "id": "tiktok-08",
+       "pointer": "In the United States the recommendation system is retrained and operated by a separate joint venture",
+       "detail": "TikTok announced that a majority American-owned joint venture, formed in January 2026, would run the United States service and retrain the content recommendation algorithm on United States user data, secured in Oracle's cloud. Recommendation behaviour in that market may therefore diverge from the rest of the world. Do not assume United States results will transfer to India or other markets.",
+       "status": "confirmed",
+       "source": "https://newsroom.tiktok.com/",
+       "applies_to": [
+        "social",
+        "content",
+        "narrative"
+       ]
+      },
+      {
+       "id": "tiktok-09",
+       "pointer": "TikTok search reads captions, on-screen text and spoken words",
+       "detail": "TikTok offers Creator Search Insights showing what people search for and where content is scarce, which confirms search is a managed surface. It does not publish how results are ranked. Practitioners find that keywords spoken aloud, shown as on-screen text and written in the caption all help a video appear for a query. State the topic plainly in the first seconds.",
+       "status": "inferred",
+       "source": "https://support.tiktok.com/en/",
+       "applies_to": [
+        "seo",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "tiktok-10",
+       "pointer": "New videos are tested on a small audience, then widened in stages",
+       "detail": "TikTok does not document a staged process, but leaked internal material and consistent creator observation indicate a video is shown first to a limited group, and expanded to larger groups if completion, rewatch and share rates hold up. This explains delayed take-off and plateaus. Judge a video after several days, and avoid deleting and reposting in the first hours.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "tiktok-11",
+       "pointer": "Shoppable videos appear to be judged on purchase behaviour as well as engagement",
+       "detail": "TikTok Shop content is distributed through For You and the Shop tab. TikTok's seller guidance scores shops and products on service and fulfilment metrics, and practitioners observe that videos tagged with products from poorly rated shops, or with low click-to-order rates, receive less reach. The interplay is not published. Keep shop performance scores healthy before investing in shoppable content.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "paid",
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://www.socialmediatoday.com/feeds/news/",
+       "kind": "rss",
+       "official": false,
+       "match": "tiktok"
+      },
+      {
+       "url": "https://www.searchenginejournal.com/feed/",
+       "kind": "rss",
+       "official": false,
+       "match": "tiktok"
+      }
+     ]
+    },
+    {
+     "key": "snapchat",
+     "label": "Snapchat",
+     "surfaces": [
+      "Spotlight",
+      "Stories and Discover",
+      "Chat",
+      "Snap Map",
+      "Search"
+     ],
+     "pointers": [
+      {
+       "id": "snapchat-01",
+       "pointer": "Spotlight ranks on watch time, shares, favourites and quick skips",
+       "detail": "Snap's explanation of Spotlight ranking says the system personalises using signals such as how long people watch a Snap, whether they favourite or share it, and negative signals such as skipping quickly, together with the viewer's past interests. Follower numbers are not required for reach. The format rewards a strong first second and video made to be sent to friends.",
+       "status": "confirmed",
+       "source": "https://help.snapchat.com/",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "snapchat-02",
+       "pointer": "Spotlight favours vertical, full-screen video with sound and no outside watermarks",
+       "detail": "Snap's Spotlight guidelines ask for vertical video filling the screen, with audio, made with Snapchat's creative tools where possible, and say content carrying watermarks from other apps, still images, or blurry footage is less likely to be distributed. Content made natively in the camera tends to conform. Re-edit rather than cross-post finished assets from other networks.",
+       "status": "confirmed",
+       "source": "https://help.snapchat.com/",
+       "applies_to": [
+        "creative",
+        "design",
+        "content"
+       ]
+      },
+      {
+       "id": "snapchat-03",
+       "pointer": "Recommended content must meet a stricter standard than the Community Guidelines",
+       "detail": "Snap publishes Content Guidelines for Recommendation Eligibility covering Spotlight, Discover and Stories shown beyond a creator's followers. Sensitive, suggestive, sensational or unverified content can be denied amplification even when it is allowed between friends. Regulated categories face additional limits. Review these before planning topical or edgy content, since ineligible Snaps reach only existing followers.",
+       "status": "confirmed",
+       "source": "https://values.snap.com/policy",
+       "applies_to": [
+        "content",
+        "brand",
+        "pr",
+        "narrative"
+       ]
+      },
+      {
+       "id": "snapchat-04",
+       "pointer": "Public content is moderated before it can reach a large audience",
+       "detail": "Snap states that, by design, it limits the ability of unvetted content to go viral: Spotlight and Discover content is reviewed through automated tools and human moderation before wide distribution, and there is no open public feed of unmoderated posts. Distribution can therefore lag behind posting, and borderline content is filtered before it gains reach, not after.",
+       "status": "confirmed",
+       "source": "https://values.snap.com/",
+       "applies_to": [
+        "pr",
+        "narrative",
+        "social"
+       ]
+      },
+      {
+       "id": "snapchat-05",
+       "pointer": "Creator monetisation is tied to regular posting of public Stories and Spotlight",
+       "detail": "Snap unified its creator monetisation programme in 2025, with eligibility based on follower count, a minimum number of posting days and Snaps in the preceding period, and viewing thresholds across public Stories and Spotlight. These published criteria show the behaviour Snap is paying for: frequent, sustained public posting. Brands working with Snap creators should expect daily output, not occasional polished pieces.",
+       "status": "confirmed",
+       "source": "https://newsroom.snap.com/",
+       "applies_to": [
+        "social",
+        "creative",
+        "paid"
+       ]
+      },
+      {
+       "id": "snapchat-06",
+       "pointer": "A public profile is required for content to be discoverable beyond friends",
+       "detail": "Snapchat opens to the camera and private chat, and friend content is not ranked for strangers. Only Snaps posted to a public profile's Story, to Spotlight or to Snap Map can be surfaced to non-friends, through search, subscriptions and recommendations. A brand needs a public profile with saved Stories and Spotlight posts to have any organic presence.",
+       "status": "confirmed",
+       "source": "https://help.snapchat.com/",
+       "applies_to": [
+        "social",
+        "brand",
+        "content"
+       ]
+      },
+      {
+       "id": "snapchat-07",
+       "pointer": "Snaps submitted to Snap Map are surfaced by place",
+       "detail": "Public Snaps shared to Snap Map appear on the map at the location they were taken and in place Stories, with heat indicating activity; places also carry listings with opening hours and reviews from partners. For outlets, events and venues this is a location-based discovery surface distinct from Spotlight. Encourage on-site public Snaps during events and keep place details accurate.",
+       "status": "confirmed",
+       "source": "https://help.snapchat.com/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "snapchat-08",
+       "pointer": "Private sharing, not public engagement counts, is the platform's centre of gravity",
+       "detail": "Snapchat shows no public like counts on friends' content and most activity is one-to-one or small-group messaging, which Snap describes as its core use. Organic brand reach is consequently limited compared with feed-based networks, and most brands rely on creators, lenses and paid placements. Snap publishes no organic reach benchmarks. Budget for paid and creator-led distribution.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "paid",
+        "creative"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://newsroom.snap.com/",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://values.snap.com/news",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://www.socialmediatoday.com/feeds/news/",
+       "kind": "rss",
+       "official": false,
+       "match": "snapchat|\\bsnap\\b"
+      },
+      {
+       "url": "https://www.searchenginejournal.com/feed/",
+       "kind": "rss",
+       "official": false,
+       "match": "snapchat|\\bsnap\\b"
+      }
+     ]
+    },
+    {
+     "key": "threads",
+     "label": "Threads",
+     "surfaces": [
+      "For you",
+      "Following",
+      "Search",
+      "Custom feeds",
+      "Topics"
+     ],
+     "pointers": [
+      {
+       "id": "threads-01",
+       "pointer": "The For you feed predicts likes, replies, follows and profile visits",
+       "detail": "Meta's AI system card for the Threads feed describes collecting posts from followed and recommended accounts and ranking them on predictions such as how likely a person is to like the post, reply to it, view the conversation, follow the author or visit the profile. Signals include posts liked, accounts followed and interactions with the author. Recommended posts make up much of the default feed.",
+       "status": "confirmed",
+       "source": "https://transparency.meta.com/features/explaining-ranking/threads-feed/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "threads-02",
+       "pointer": "Threads applies Instagram's recommendation guidelines and account status",
+       "detail": "Threads content is recommended to non-followers only if it meets the same Recommendation Guidelines used on Instagram, and eligibility is tied to the linked Instagram account's standing. Sensitive topics and accounts with recent violations are excluded from suggestions. A brand whose Instagram account is not recommendable will find Threads reach limited to followers as well.",
+       "status": "confirmed",
+       "source": "https://help.instagram.com/",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "threads-03",
+       "pointer": "Political and civic content is recommended again, with a user control",
+       "detail": "Threads launched with political content from non-followed accounts not recommended by default. In January 2025 Meta reversed this across Facebook, Instagram and Threads, treating civic content like other topics and giving people a setting to see more, less or a standard amount. Public-affairs and advocacy posts can now reach non-followers, depending on each user's chosen level.",
+       "status": "confirmed",
+       "source": "https://about.fb.com/news/2025/01/meta-more-speech-fewer-mistakes/",
+       "applies_to": [
+        "pr",
+        "narrative",
+        "social"
+       ]
+      },
+      {
+       "id": "threads-04",
+       "pointer": "Following and custom feeds are chronological alternatives to For you",
+       "detail": "Threads offers a Following feed in reverse-chronological order and lets people build custom feeds around topics or selected profiles and pin them. Posts in these feeds are not ranked by the recommendation system. Timeliness therefore still matters for followers who use them, and topical custom feeds provide a route to people who track a subject closely.",
+       "status": "confirmed",
+       "source": "https://help.instagram.com/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "threads-05",
+       "pointer": "Public posts can be shared to the fediverse through ActivityPub",
+       "detail": "Adults with public profiles can turn on fediverse sharing, which publishes their Threads posts to other ActivityPub servers such as Mastodon, where people can follow, like and reply. Some post types are not federated. Reach and engagement on those servers sit outside Meta's ranking and are only partly reported back. It is an optional extension for brands with technical or open-web audiences.",
+       "status": "confirmed",
+       "source": "https://help.instagram.com/",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "threads-06",
+       "pointer": "Threads posts are suggested inside Instagram and Facebook",
+       "detail": "Meta surfaces selected public Threads posts in carousels within the Instagram and Facebook feeds, and people can switch this off in settings. This cross-surfacing has been a main source of discovery for the app. A Threads post can thus reach the brand's audiences on Meta's larger apps, which is a reason to keep handles, voice and visual identity consistent across the three.",
+       "status": "confirmed",
+       "source": "https://about.fb.com/news/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "threads-07",
+       "pointer": "Replies and conversation depth appear to be the strongest signals",
+       "detail": "Instagram's head, who also leads Threads, has said replies matter a great deal and that the app displays view counts so authors can see reach beyond likes. Meta's system card lists replies among predicted actions without weights. Practitioners find posts that open a discussion, and authors who answer replies, travel further than announcements. Write posts that invite a real answer.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "threads-08",
+       "pointer": "Adding a topic tag helps a post reach people interested in that subject",
+       "detail": "Threads allows one topic tag per post in place of multiple hashtags, and Threads leadership has said that tagged posts tend to get more views. No figures are published in documentation. Use a single accurate, commonly used topic and add topics to the profile so that the account is associated with them in search and recommendations.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "threads-09",
+       "pointer": "Links were discouraged early on and are now said not to be down-ranked",
+       "detail": "Threads leadership acknowledged that the app did not initially encourage link posts, then said in 2025 that links are not penalised and added link analytics and more profile links. Practitioner results remain mixed. Post the substance natively and include a link where the click is the objective, measuring the reach difference on the brand's own account.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "threads-10",
+       "pointer": "Engagement bait is a declared target for demotion",
+       "detail": "Threads leadership publicly said in 2024 that the team was working to reduce engagement bait after a rise in posts built only to provoke replies. Meta's wider distribution guidelines already demote such tactics on Facebook. Enforcement details for Threads are not documented. Avoid question posts with no substance and prompts that exist only to trigger replies.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://about.fb.com/news/feed/",
+       "kind": "rss",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "reddit",
+     "label": "Reddit",
+     "surfaces": [
+      "Home feed",
+      "Popular",
+      "Community feeds",
+      "Comments",
+      "Search",
+      "Reddit Answers"
+     ],
+     "pointers": [
+      {
+       "id": "reddit-01",
+       "pointer": "The classic Hot sort combines a logarithm of net votes with submission time",
+       "detail": "Reddit's archived open-source code shows the Hot formula: the base-ten logarithm of the net score added to a term that rises steadily with submission time. The first ten votes count as much as the next hundred, and newer posts always gain on older ones. Current feeds add personalisation, but early votes in the first hour still decide whether a post is seen.",
+       "status": "confirmed",
+       "source": "https://github.com/reddit-archive/reddit/blob/master/r2/r2/lib/db/_sorts.pyx",
+       "applies_to": [
+        "social",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "reddit-02",
+       "pointer": "The Best comment sort uses a confidence score, not raw vote totals",
+       "detail": "Reddit introduced the Best sort for comments in 2009, ranking by the lower bound of a Wilson score confidence interval on the proportion of upvotes. A comment with few votes but a high upvote share can outrank an older comment with more total votes. A late but useful brand reply can still rise in a thread; a defensive one is buried quickly.",
+       "status": "confirmed",
+       "source": "https://www.redditinc.com/blog",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "reddit-03",
+       "pointer": "The home feed's Best sort is personalised by machine learning",
+       "detail": "Reddit's help pages explain that the default Best sort on the home feed orders posts from joined and recommended communities using signals such as upvotes, comments, how recent the post is and the individual's activity, and that people can switch to Hot, New, Top or Rising. Recommendations from communities not joined can appear. Visibility differs per user rather than following one sitewide ranking.",
+       "status": "confirmed",
+       "source": "https://support.reddithelp.com/hc/en-us",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "reddit-04",
+       "pointer": "Vote manipulation and undisclosed promotion breach sitewide rules",
+       "detail": "Reddit's rules prohibit spam and content manipulation, which include asking for votes, using multiple accounts or coordinated groups to vote, and impersonation. Its guidance for brands expects affiliation to be disclosed. Enforcement runs from removal to account and domain bans. Employees upvoting a company post, or agencies seeding comments from undisclosed accounts, are the classic violations.",
+       "status": "confirmed",
+       "source": "https://redditinc.com/policies/reddit-rules",
+       "applies_to": [
+        "social",
+        "pr",
+        "brand"
+       ]
+      },
+      {
+       "id": "reddit-05",
+       "pointer": "Each community's moderators and AutoModerator set their own posting rules",
+       "detail": "Reddit lets volunteer moderators define rules per community and enforce them with AutoModerator, including minimum account age and karma, bans on links or self-promotion, and required post formats. Removal can be silent. Read the rules and recent removals in every target community, and build history through useful comments before posting anything related to the brand.",
+       "status": "confirmed",
+       "source": "https://support.reddithelp.com/hc/en-us",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "reddit-06",
+       "pointer": "Contributor Quality Score rates accounts and feeds moderation filters",
+       "detail": "Reddit assigns each account a Contributor Quality Score based on past actions, network and location signals and steps taken to secure the account. Moderators can use the score in AutoModerator rules to filter posts and comments from low-scoring accounts. A new or rarely used brand account with an unverified email is more likely to be filtered. Verify the account and build ordinary activity first.",
+       "status": "confirmed",
+       "source": "https://support.reddithelp.com/hc/en-us",
+       "applies_to": [
+        "social",
+        "brand"
+       ]
+      },
+      {
+       "id": "reddit-07",
+       "pointer": "Crowd Control collapses comments from people new to a community",
+       "detail": "Moderators can enable Crowd Control, which automatically collapses or filters comments, and optionally posts, from users who are not members, are new to the community or have negative karma there. It is often raised during contentious threads. A brand representative arriving only when the brand is being discussed may be collapsed by default; established participation in the community avoids this.",
+       "status": "confirmed",
+       "source": "https://support.reddithelp.com/hc/en-us",
+       "applies_to": [
+        "social",
+        "pr"
+       ]
+      },
+      {
+       "id": "reddit-08",
+       "pointer": "Displayed vote counts are deliberately fuzzed",
+       "detail": "Reddit states that the vote numbers shown on posts and comments are not exact; the system obscures them to prevent spam bots from learning whether their votes counted, while the underlying score used for ranking is kept. Small changes in displayed score are therefore not reliable evidence of manipulation or of campaign effect. Read trends over hours, not individual vote movements.",
+       "status": "confirmed",
+       "source": "https://support.reddithelp.com/hc/en-us",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "reddit-09",
+       "pointer": "Reddit licenses its content to Google and OpenAI",
+       "detail": "Reddit announced data agreements with Google in February 2024 and OpenAI in May 2024, giving both structured, real-time access to Reddit content for search products and model training. Reddit threads are prominent in Google results and in AI answers. How those engines select threads is not disclosed, but what users say about a brand on Reddit is now an input to both.",
+       "status": "confirmed",
+       "source": "https://www.redditinc.com/blog",
+       "applies_to": [
+        "seo",
+        "pr",
+        "content",
+        "narrative"
+       ]
+      },
+      {
+       "id": "reddit-10",
+       "pointer": "Reddit Answers summarises threads into cited AI responses",
+       "detail": "Reddit's own conversational search product generates answers from posts and comments across communities and links to the source threads and subreddits. It is being merged into the main search experience. Brand and category questions are answered from community discussion, not brand pages, so the accuracy of what is said in relevant communities matters directly.",
+       "status": "confirmed",
+       "source": "https://www.redditinc.com/blog",
+       "applies_to": [
+        "seo",
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "reddit-11",
+       "pointer": "Reddit Pro gives brands free tools to track and join conversations",
+       "detail": "Reddit Pro is the platform's sanctioned route for organic brand activity: a business profile, keyword and community tracking, trend data and post analytics, with paths into promoted formats. Using it signals a declared brand account, which fits the disclosure expectations in Reddit's rules. Start with listening and with replies in existing threads before publishing brand posts.",
+       "status": "confirmed",
+       "source": "https://www.business.reddit.com/",
+       "applies_to": [
+        "social",
+        "brand",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://www.redditinc.com/blog",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://www.socialmediatoday.com/feeds/news/",
+       "kind": "rss",
+       "official": false,
+       "match": "reddit"
+      },
+      {
+       "url": "https://www.searchenginejournal.com/feed/",
+       "kind": "rss",
+       "official": false,
+       "match": "reddit"
+      }
+     ]
+    },
+    {
+     "key": "quora",
+     "label": "Quora",
+     "surfaces": [
+      "Home feed",
+      "Question pages",
+      "Digest email",
+      "Spaces",
+      "Search"
+     ],
+     "pointers": [
+      {
+       "id": "quora-01",
+       "pointer": "Answers are ranked by a model that predicts helpfulness, not by upvote count alone",
+       "detail": "Quora's engineering blog describes ranking answers on a question page with a machine-learned model that uses features of the answer text, the author's history and the pattern of upvotes and downvotes to estimate how well the answer serves the question. A thorough, well-structured answer from a credible author can outrank an older one with more upvotes.",
+       "status": "confirmed",
+       "source": "https://quoraengineering.quora.com/A-Machine-Learning-Approach-to-Ranking-Answers-on-Quora",
+       "applies_to": [
+        "content",
+        "seo",
+        "social"
+       ]
+      },
+      {
+       "id": "quora-02",
+       "pointer": "The home feed ranks stories on predicted reading, upvoting and sharing",
+       "detail": "Quora engineers have described feed ranking as predicting the probability of several actions on each candidate question or answer, including reading, upvoting, sharing and hiding, and combining them into a score, with candidates drawn from followed topics, people and Spaces. An answer is distributed to followers of the question's topics, so the topics attached to a question govern who may see it.",
+       "status": "confirmed",
+       "source": "https://quoraengineering.quora.com/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "quora-03",
+       "pointer": "Answers that do not address the question, or that promote, are collapsed",
+       "detail": "Quora's policies require an answer to respond to the question asked, and its spam policy prohibits content whose main purpose is to drive traffic or promote, including repeated links, affiliate links without disclosure and near-identical answers across questions. Offending answers are collapsed or removed and accounts restricted. A brand link must be incidental to a complete answer, and affiliation disclosed.",
+       "status": "confirmed",
+       "source": "https://help.quora.com/",
+       "applies_to": [
+        "content",
+        "pr",
+        "brand"
+       ]
+      },
+      {
+       "id": "quora-04",
+       "pointer": "Duplicate questions are merged, and the surviving page collects the answers",
+       "detail": "Quora merges questions that ask the same thing and redirects the duplicates, moving their answers to the canonical question. That page gathers followers and inbound search traffic over time. Before answering, find the canonical version of a question, which usually has the most followers and answers, since effort on a duplicate may be moved or lost.",
+       "status": "confirmed",
+       "source": "https://help.quora.com/",
+       "applies_to": [
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "quora-05",
+       "pointer": "Topics and Spaces are different objects and must not be confused",
+       "detail": "Topics are tags that organise questions and that users follow, and every question can carry several. Spaces are communities run by admins and contributors who curate posts and answers, with their own followers and submission rules. Topic selection governs feed and search placement of an answer; a Space needs approval and reaches only its followers. Plan each separately.",
+       "status": "confirmed",
+       "source": "https://help.quora.com/",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "quora-06",
+       "pointer": "Author credentials and topic history appear to raise an answer's ranking",
+       "detail": "Quora shows a credential beside every answer, and its engineering write-up says author features inform ranking. Exact treatment is not published. Practitioners find that accounts with a relevant credential and a record of well-received answers in one topic gain position and feed distribution faster. Have named subject experts answer from their own profiles, not a generic brand account.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "content",
+        "brand",
+        "pr"
+       ]
+      },
+      {
+       "id": "quora-07",
+       "pointer": "Much of Quora's value comes from question pages ranking in Google",
+       "detail": "Quora question pages hold long-tail positions in Google for question-form queries, so the top-ranked answer on a page receives search visitors long after it was written. This is an observed traffic pattern, not a Quora rule, and Quora's visibility in Google has fluctuated with core updates. Prioritise questions that already rank for relevant searches.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "quora-08",
+       "pointer": "Early upvotes and inclusion in the Digest email shape an answer's reach",
+       "detail": "Quora sends registered users a Digest of selected answers, and placement there brings a large share of views for many answers. Selection criteria are not published. Practitioners find that answers gaining upvotes soon after posting, with a strong opening line and an image, are picked more often. Answer recent questions with rising follower counts.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://www.socialmediatoday.com/feeds/news/",
+       "kind": "rss",
+       "official": false,
+       "match": "quora"
+      },
+      {
+       "url": "https://www.searchenginejournal.com/feed/",
+       "kind": "rss",
+       "official": false,
+       "match": "quora"
+      }
+     ]
+    },
+    {
+     "key": "whatsapp_channels",
+     "label": "WhatsApp Channels",
+     "surfaces": [
+      "Updates tab",
+      "Channel directory",
+      "Status",
+      "Search",
+      "Forwarded updates"
+     ],
+     "pointers": [
+      {
+       "id": "whatsapp_channels-01",
+       "pointer": "Channels are one-way broadcasts in the Updates tab, separate from chats",
+       "detail": "WhatsApp describes Channels as a broadcast tool for admins to send text, photos, videos, stickers and polls, housed in the Updates tab apart from personal conversations. Followers cannot reply in the channel; they can react and vote. A channel is a publishing surface, not a messaging one; customer conversations still need the WhatsApp Business app or API.",
+       "status": "confirmed",
+       "source": "https://blog.whatsapp.com/introducing-whatsapp-channels",
+       "applies_to": [
+        "social",
+        "content",
+        "brand"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-02",
+       "pointer": "Admin and follower phone numbers are hidden from one another",
+       "detail": "WhatsApp states that following a channel does not reveal a person's phone number to the admin or other followers, and the admin's number is not shown to followers. Who a person follows is private. Brands therefore get reach and aggregate metrics but no follower list or contact data, and channels cannot be used for remarketing or lead capture.",
+       "status": "confirmed",
+       "source": "https://blog.whatsapp.com/introducing-whatsapp-channels",
+       "applies_to": [
+        "social",
+        "brand",
+        "pr"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-03",
+       "pointer": "Discovery runs through a searchable directory filtered by country",
+       "detail": "People find channels in a directory that is filtered by the country of their phone number and can be browsed by new, most active and popular, or searched by name. Channels can also be reached through an invitation link. Choose a clear channel name and description containing the brand and category, and promote the link on owned media.",
+       "status": "confirmed",
+       "source": "https://blog.whatsapp.com/introducing-whatsapp-channels",
+       "applies_to": [
+        "social",
+        "seo",
+        "brand"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-04",
+       "pointer": "Channel updates are kept for up to 30 days",
+       "detail": "WhatsApp stores channel history on its servers for a maximum of 30 days, after which updates disappear, and admins can edit an update within the same period. A channel is therefore not an archive: evergreen material needs to be reposted or hosted elsewhere and linked. Plan a rolling calendar instead of relying on followers scrolling back.",
+       "status": "confirmed",
+       "source": "https://faq.whatsapp.com/",
+       "applies_to": [
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-05",
+       "pointer": "Channels are muted by default, so followers get no notification unless they opt in",
+       "detail": "When someone follows a channel, notifications for it are off until they tap the bell to unmute. Updates wait in the Updates tab until the person opens it. Reach depends on followers visiting that tab or enabling alerts. Ask new followers to unmute, and post at consistent times so that checking the channel becomes a habit.",
+       "status": "confirmed",
+       "source": "https://faq.whatsapp.com/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-06",
+       "pointer": "Forwarded updates carry a link back to the channel",
+       "detail": "When a follower forwards a channel update to a chat or group, the message includes a link to the channel so that recipients can view and follow it. Forwarding is the main organic growth mechanism, since there is no ranked feed for non-followers. Make each update self-contained and worth passing on to a family or work group.",
+       "status": "confirmed",
+       "source": "https://blog.whatsapp.com/introducing-whatsapp-channels",
+       "applies_to": [
+        "social",
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-07",
+       "pointer": "Channels Guidelines govern what may be published and what can be removed",
+       "detail": "WhatsApp reviews channel content against its Channels Guidelines using automated tools, human review and user reports, since channel updates, unlike personal messages, are not end-to-end encrypted. Violations can lead to removal of updates, suspension of the channel or exclusion from the directory. Regulated goods, misleading claims and spam-like posting put directory visibility at risk.",
+       "status": "confirmed",
+       "source": "https://www.whatsapp.com/legal/channels-guidelines",
+       "applies_to": [
+        "brand",
+        "pr",
+        "content"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-08",
+       "pointer": "Admins can pay to promote a channel in the directory",
+       "detail": "In June 2025 WhatsApp announced three features for the Updates tab: promoted channels that give a channel more prominence in the directory, paid channel subscriptions for exclusive updates, and ads in Status. Paid promotion is thus an official growth lever for channels, kept away from personal chats. Roll-out varies by country.",
+       "status": "confirmed",
+       "source": "https://blog.whatsapp.com/helping-you-find-more-channels-and-businesses-on-whatsapp",
+       "applies_to": [
+        "paid",
+        "social",
+        "brand"
+       ]
+      },
+      {
+       "id": "whatsapp_channels-09",
+       "pointer": "There is no documented ranking of updates among followed channels",
+       "detail": "WhatsApp has published no description of an algorithm ordering followed channels or their updates; in practice channels with recent updates and unread items appear first in the Updates tab. Posting frequency therefore affects position in the list, but excessive posting leads to unfollows, which are a single tap. A steady cadence with a few useful updates a day at most is the usual practice.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://about.fb.com/news/feed/",
+       "kind": "rss",
+       "official": true,
+       "match": "whatsapp"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "asset": "content",
+   "label": "Content",
+   "platforms": [
+    {
+     "key": "blog_and_editorial",
+     "label": "Blog and editorial",
+     "surfaces": [
+      "Google Search",
+      "Google Discover",
+      "Google News and Top stories",
+      "AI answers",
+      "Bing"
+     ],
+     "pointers": [
+      {
+       "id": "blog_and_editorial-01",
+       "pointer": "Google's people-first test asks who made the content, how, and why",
+       "detail": "Google's guidance gives self-assessment questions and a Who, How and Why framework: is it clear who wrote the piece, is the way it was produced explained where readers would expect it, and was it made primarily to help people instead of to attract search visits. Bylines linking to author pages, stated methods and original analysis are the practical expressions of it.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+       "applies_to": [
+        "content",
+        "seo",
+        "brand"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-02",
+       "pointer": "There is no preferred word count",
+       "detail": "Among the warning signs of search-first content, Google lists writing to a particular word count because of a belief that Google prefers one, and states plainly that it does not. Length should follow what the reader needs to complete the task. Editorial briefs that specify a minimum length for ranking purposes encourage padding, which the same guidance treats as unhelpful.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+       "applies_to": [
+        "content",
+        "seo"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-03",
+       "pointer": "AI-assisted content is acceptable; using it to mass-produce pages without value is spam",
+       "detail": "Google's guidance on generative AI says such tools can help with research and structure, and that content is judged on quality, not on how it was produced. Generating many pages without adding value for users breaches the scaled content abuse policy. It advises attention to accuracy, to metadata and to giving readers context about how content was created.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/fundamentals/using-gen-ai-content",
+       "applies_to": [
+        "content",
+        "seo",
+        "technical"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-04",
+       "pointer": "Original reporting is meant to rank above pieces that merely cite it",
+       "detail": "Google lists original content systems among its ranking systems, intended to show original reporting and primary sources prominently ahead of those that repeat them, and supports a canonical mechanism for syndicated copies. Publishing first-hand data, interviews and research gives editorial content a structural advantage over rewrites. Ask syndication partners to block indexing of their copies.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/ranking-systems-guide",
+       "applies_to": [
+        "content",
+        "pr",
+        "seo"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-05",
+       "pointer": "Google estimates the publication date from several signals, so dates must be consistent",
+       "detail": "Google says it determines a byline date from visible dates on the page, structured data such as datePublished and dateModified, and other factors, and recommends showing a clear date and updating it only when the content has changed substantially. Conflicting dates in the template, markup and sitemap can cause a wrong or missing date in results.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/publication-dates",
+       "applies_to": [
+        "content",
+        "seo",
+        "technical"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-06",
+       "pointer": "Hosting third-party content to trade on a site's reputation is a spam violation",
+       "detail": "Under the site reputation abuse policy, publishing third-party pages on an established site in order to exploit that site's ranking signals is spam, regardless of the host's oversight. Typical cases are coupon, product review or sponsored sections produced by outside parties. Brands buying placements on publisher subfolders, and publishers selling them, risk manual action against those sections.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/essentials/spam-policies",
+       "applies_to": [
+        "content",
+        "seo",
+        "pr",
+        "paid"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-07",
+       "pointer": "News surfaces include sites automatically if they meet content and transparency policies",
+       "detail": "Publishers no longer apply for inclusion in Google News; eligible content is found through normal crawling and must comply with Google News policies. These require clear dates and bylines, information about authors, the publication and its ownership, and contact details, and prohibit misleading or dangerous content. A brand newsroom wanting Top stories visibility needs these transparency elements in place.",
+       "status": "confirmed",
+       "source": "https://support.google.com/news/publisher-center/answer/9607025",
+       "applies_to": [
+        "content",
+        "pr",
+        "seo"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-08",
+       "pointer": "Discover rewards content matched to interests, with large images and honest titles",
+       "detail": "Google's Discover guidance recommends page titles that capture the essence of the content without clickbait, large high-quality images, and content that is timely or tells a story well. It warns against withholding key information to drive clicks. Discover applies additional content policies beyond those of Search. Editorial teams should treat Discover traffic as a bonus, not a planned baseline.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/google-discover",
+       "applies_to": [
+        "content",
+        "seo",
+        "design",
+        "creative"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-09",
+       "pointer": "Article markup helps Google show the right headline, image, date and author",
+       "detail": "Adding Article, NewsArticle or BlogPosting structured data lets Google better understand the page and display title text, images and date information in Search, News and Discover. Google's author guidance recommends marking up each author as a Person with a URL to a profile page. Markup is not required for eligibility, but it reduces errors in how articles are presented.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/structured-data/article",
+       "applies_to": [
+        "content",
+        "seo",
+        "technical"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-10",
+       "pointer": "Google may rewrite the title shown in results from on-page headings and other sources",
+       "detail": "Title links are generated automatically from the title element, the main visual headline, other heading elements, prominent text, anchor text of links to the page and structured data. Titles that are vague, stuffed with keywords, or identical across pages are most likely to be replaced. Keep the title element and the visible headline closely aligned and specific.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/title-link",
+       "applies_to": [
+        "content",
+        "seo",
+        "design"
+       ]
+      },
+      {
+       "id": "blog_and_editorial-11",
+       "pointer": "Readers can mark preferred sources to see more of them in Top stories",
+       "detail": "Google introduced a preferred sources control in 2025 that lets a signed-in searcher select publications they want to see more often in the Top stories section when those sites have fresh, relevant coverage. It began in the United States and India. Publishers and brand newsrooms can ask loyal readers to add them, creating a direct, user-declared visibility signal.",
+       "status": "confirmed",
+       "source": "https://blog.google/products/search/preferred-sources/",
+       "applies_to": [
+        "content",
+        "pr",
+        "brand"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://developers.google.com/search/updates/search_docs_updates.rss",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://feeds.feedburner.com/blogspot/amDG",
+       "kind": "rss",
+       "official": true
+      },
+      {
+       "url": "https://status.search.google.com/incidents.json",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "video",
+     "label": "Video",
+     "surfaces": [
+      "YouTube long-form",
+      "YouTube Shorts",
+      "Instagram Reels",
+      "TikTok",
+      "Facebook Reels",
+      "Google Search video results"
+     ],
+     "pointers": [
+      {
+       "id": "video-01",
+       "pointer": "YouTube moved from views to watch time in 2012, then to satisfaction",
+       "detail": "YouTube's account of its system explains that ranking by clicks rewarded misleading videos, so watch time was adopted in 2012, and that it later added survey-based satisfaction and other feedback because not all watch time is equally valued. Video planning should aim for both: enough substance to hold attention, and an honest promise so that viewers finish satisfied.",
+       "status": "confirmed",
+       "source": "https://blog.youtube/inside-youtube/on-youtubes-recommendation-system/",
+       "applies_to": [
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "video-02",
+       "pointer": "YouTube Analytics exposes the retention moments that matter: intro, top moments, spikes and dips",
+       "detail": "The audience retention report identifies the share of viewers still watching after the first thirty seconds, continuous segments where retention holds, spikes where viewers rewatch or share, and dips where they skip or leave. It also compares a video with others of similar length. Review these for every upload and edit future intros and segment order from what the curves show.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/answer/9314415",
+       "applies_to": [
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "video-03",
+       "pointer": "On TikTok, finishing a video is named as a strong indicator of interest",
+       "detail": "TikTok's published explanation singles out watching a longer video from beginning to end as a strong signal, weighted above weak signals such as shared location. Completion rate thus depends on the relationship between length and substance. A shorter cut that most viewers finish will usually be distributed further than a longer cut that loses half of them midway.",
+       "status": "confirmed",
+       "source": "https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you",
+       "applies_to": [
+        "creative",
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "video-04",
+       "pointer": "Instagram ranks reels on watch time and on likes and sends relative to reach",
+       "detail": "Instagram's leadership names watch time, likes per reach and sends per reach as the most important signals, with sends counting most for reaching people who do not follow the account. Rates relative to reach matter, not totals, so a reel shown to an ill-matched audience is harmed. Build the opening for the intended viewer and design for forwarding.",
+       "status": "confirmed",
+       "source": "https://creators.instagram.com/",
+       "applies_to": [
+        "creative",
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "video-05",
+       "pointer": "Recycled short video with watermarks or poor resolution is demoted on Meta surfaces",
+       "detail": "Instagram states that reels which are low resolution, watermarked by another app, silent, bordered or mostly text are recommended less, and Meta's distribution guidelines reduce reach for unoriginal content on Facebook. Cross-posting a finished file exported from another app therefore underperforms. Keep clean master files and export natively for each platform without overlays.",
+       "status": "confirmed",
+       "source": "https://about.instagram.com/blog/announcements/instagram-ranking-explained",
+       "applies_to": [
+        "creative",
+        "design",
+        "content"
+       ]
+      },
+      {
+       "id": "video-06",
+       "pointer": "Facebook Reels predicts watch duration, completion and whether a reel was worth the time",
+       "detail": "Meta's system card for Facebook Reels lists predictions of how long someone will watch, whether they will finish, and survey-derived judgments of whether the reel was worth their time, alongside likes, shares and follows. Since every Facebook video is now a reel, the same model governs longer uploads. Retention across the whole duration, not the three-second view, is what is being optimised.",
+       "status": "confirmed",
+       "source": "https://transparency.meta.com/features/explaining-ranking/fb-reels/",
+       "applies_to": [
+        "creative",
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "video-07",
+       "pointer": "A short-video view now counts at play start, so views are not comparable with retention",
+       "detail": "YouTube counts a Shorts view when the Short begins to play or replays, with no minimum watch time, and reports engaged views separately; it said the change aligned it with how other short-video platforms count. View totals on short formats are therefore closer to impressions. Report average percentage viewed, engaged views and shares when comparing creative across platforms.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "content",
+        "creative"
+       ]
+      },
+      {
+       "id": "video-08",
+       "pointer": "Google indexes a video only when it is the main content of its page",
+       "detail": "Google's video guidance says that to appear in video results and with a video thumbnail, the video must be the primary content of a dedicated watch page, be publicly reachable, and have a valid thumbnail at a stable URL. VideoObject markup and a video sitemap help discovery. A video embedded as a supplement to a long article is unlikely to be indexed as a video.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/search/docs/appearance/video",
+       "applies_to": [
+        "seo",
+        "technical",
+        "content"
+       ]
+      },
+      {
+       "id": "video-09",
+       "pointer": "Captions and transcripts help systems and viewers understand a video",
+       "detail": "YouTube says it uses the video's content to judge relevance and generates automatic captions, and Meta and TikTok transcribe audio for captions and safety review. None states that uploading captions raises ranking. Practitioners treat accurate captions as supporting search matching and silent viewing in feeds, where much video starts muted. Upload corrected captions and state key terms aloud.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "content",
+        "seo",
+        "design"
+       ]
+      },
+      {
+       "id": "video-10",
+       "pointer": "There is no ideal length; the opening seconds decide whether the rest is seen",
+       "detail": "No platform publishes a preferred duration, and YouTube says length itself is not favoured. Retention curves on every platform show the steepest loss at the start, and feed formats let viewers leave with a swipe. Practitioners therefore front-load the subject, the stakes and a visual reason to stay, and set length by how long the material sustains retention.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "creative",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://blog.youtube/rss/",
+       "kind": "rss",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "podcasts",
+     "label": "Podcasts",
+     "surfaces": [
+      "Spotify search",
+      "Spotify Home",
+      "Apple Podcasts search",
+      "Apple Podcasts charts",
+      "Apple editorial",
+      "YouTube podcasts"
+     ],
+     "pointers": [
+      {
+       "id": "podcasts-01",
+       "pointer": "Apple Podcasts search matches show and episode metadata, then weighs popularity and behaviour",
+       "detail": "Apple explains that search results are determined by metadata such as the show title, channel and creator name and episode titles, by popularity signals such as follows and listening, and by user behaviour including what people select after searching. Descriptions are less central than titles. Put the distinguishing topic or guest name in the episode title rather than a number.",
+       "status": "confirmed",
+       "source": "https://podcasters.apple.com/support/3686-search-on-apple-podcasts",
+       "applies_to": [
+        "seo",
+        "content"
+       ]
+      },
+      {
+       "id": "podcasts-02",
+       "pointer": "Keyword-stuffed titles and artwork breach Apple's content guidelines",
+       "detail": "Apple's podcast content guidelines require accurate metadata and warn that shows using unrelated keywords, long descriptive strings in the title or author field, or misleading artwork may be rejected or removed from the directory. Earlier tactics of appending keyword lists to the show name are a removal risk. Keep the show title to the name, and place topics in the description.",
+       "status": "confirmed",
+       "source": "https://podcasters.apple.com/support",
+       "applies_to": [
+        "content",
+        "seo",
+        "brand"
+       ]
+      },
+      {
+       "id": "podcasts-03",
+       "pointer": "Apple's charts measure follows and listening, not ratings or reviews",
+       "detail": "Apple states that Top Shows and Top Episodes charts reflect a mix of new follows, playback and completion over recent days, and that ratings and reviews are not factors. Charts reward momentum, not catalogue size. Concentrate promotion in the launch week, ask listeners to follow instead of rate, and judge episodes on consumption data in Apple Podcasts Connect.",
+       "status": "confirmed",
+       "source": "https://podcasters.apple.com/support",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "podcasts-04",
+       "pointer": "Apple generates transcripts automatically and makes episodes searchable by text",
+       "detail": "Apple Podcasts creates transcripts for new episodes in supported languages after publication, displays them in the app with word-level highlighting, and lets listeners search within a transcript to jump to a moment. Creators can supply their own transcript through the RSS feed or hosting provider. Clear speech and named topics make an episode easier to navigate and to quote.",
+       "status": "confirmed",
+       "source": "https://podcasters.apple.com/support",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "podcasts-05",
+       "pointer": "Editorial placement on Apple Podcasts is curated by people and can be requested",
+       "detail": "Apple's editors select shows for Browse features such as New and Noteworthy and themed collections. Creators can submit a promotion request through Apple's form with lead time, and must supply artwork meeting the specifications. Selection is not guaranteed and is not for sale. A distinctive premise, consistent publishing and good artwork matter more than download totals.",
+       "status": "confirmed",
+       "source": "https://podcasters.apple.com/",
+       "applies_to": [
+        "pr",
+        "brand",
+        "creative"
+       ]
+      },
+      {
+       "id": "podcasts-06",
+       "pointer": "Automatic downloads pause for followers who stop listening",
+       "detail": "Apple Podcasts stops downloading new episodes automatically when a follower has not played the show for a period, and resumes when they play it again. Since Apple changed this behaviour, download figures have tracked active listening more closely. A fall in downloads without a fall in followers usually indicates a lapsed audience; re-engagement, not acquisition, is the remedy.",
+       "status": "confirmed",
+       "source": "https://podcasters.apple.com/support",
+       "applies_to": [
+        "content",
+        "social"
+       ]
+      },
+      {
+       "id": "podcasts-07",
+       "pointer": "Spotify's podcast charts rank on recent followers and unique listeners",
+       "detail": "Spotify explains that its Top Podcasts chart is determined by a combination of overall follower counts and the number of recent unique listeners, while Top Episodes reflects recent unique listeners for individual episodes. Plays by the same person repeatedly count for little. Growth tactics should convert listeners into followers on Spotify itself, using the follow prompt and episode interactions.",
+       "status": "confirmed",
+       "source": "https://creators.spotify.com/",
+       "applies_to": [
+        "social",
+        "content"
+       ]
+      },
+      {
+       "id": "podcasts-08",
+       "pointer": "Spotify's recommendations combine listening behaviour, content information and editorial curation",
+       "detail": "Spotify's explanation of recommendations says they are shaped by a person's activity such as searches, follows, listening and skips, by information about the content and by people with similar tastes, alongside human editors, and that commercial considerations can influence some recommendations. For podcasts, accurate categories and descriptions tell the system what a show is about before listening data accumulates.",
+       "status": "confirmed",
+       "source": "https://www.spotify.com/us/safetyandprivacy/understanding-recommendations",
+       "applies_to": [
+        "content",
+        "social",
+        "brand"
+       ]
+      },
+      {
+       "id": "podcasts-09",
+       "pointer": "YouTube treats a playlist marked as a podcast as a show in YouTube Music",
+       "detail": "In YouTube Studio a creator designates a playlist as a podcast, or ingests an RSS feed, which makes the episodes eligible for podcast surfaces on YouTube and YouTube Music, with a podcast badge and separate analytics. Each episode is a video ranked by YouTube's normal systems. Episode titles and thumbnails therefore need the same care as any other video.",
+       "status": "confirmed",
+       "source": "https://support.google.com/youtube/",
+       "applies_to": [
+        "seo",
+        "content",
+        "technical"
+       ]
+      },
+      {
+       "id": "podcasts-10",
+       "pointer": "Video episodes are getting more distribution on Spotify",
+       "detail": "Spotify has invested in video podcasts, pays partner creators partly on video consumption by premium subscribers, and has reported growth in video viewing. It does not state that video episodes rank higher. Practitioners observe more placement of video shows on Home and in search results. If the format suits the show, publishing video to Spotify is a reasonable test.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "creative",
+        "social",
+        "content"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://podcasters.apple.com/",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://newsroom.spotify.com/",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "surfaces": [
+      "Gmail inbox and spam",
+      "Gmail tabs",
+      "Yahoo Mail",
+      "Outlook.com",
+      "Apple Mail"
+     ],
+     "pointers": [
+      {
+       "id": "email-01",
+       "pointer": "Every sender to Gmail needs SPF or DKIM, valid reverse DNS and TLS",
+       "detail": "Google's sender guidelines require all senders to personal Gmail accounts to authenticate with SPF or DKIM, have forward and reverse DNS records that match for sending IPs, use a TLS connection, format messages to the Internet Message Format standard and avoid impersonating Gmail in the From header. Missing any of these leads to rejection or spam placement, whatever the content.",
+       "status": "confirmed",
+       "source": "https://support.google.com/a/answer/81126",
+       "applies_to": [
+        "technical",
+        "content"
+       ]
+      },
+      {
+       "id": "email-02",
+       "pointer": "Bulk senders must add DKIM with SPF, DMARC, alignment and one-click unsubscribe",
+       "detail": "Anyone sending close to 5,000 or more messages a day to personal Gmail accounts must set up both SPF and DKIM, publish a DMARC policy (p=none is accepted), align the From domain with either the SPF or DKIM domain, and include one-click unsubscribe headers in marketing messages with a visible unsubscribe link in the body. Unsubscribe requests must be honoured within 48 hours.",
+       "status": "confirmed",
+       "source": "https://support.google.com/a/answer/81126",
+       "applies_to": [
+        "technical",
+        "content",
+        "paid"
+       ]
+      },
+      {
+       "id": "email-03",
+       "pointer": "Keep the Gmail spam rate below 0.1% and never reach 0.3%",
+       "detail": "Google asks senders to keep the user-reported spam rate shown in Postmaster Tools under 0.10 per cent and to avoid ever reaching 0.30 per cent. Sustained rates at or above 0.3 per cent make a sender ineligible for mitigation and bring increased spam filtering. Suppress unengaged contacts, confirm opt-ins and make unsubscribing easier than reporting spam.",
+       "status": "confirmed",
+       "source": "https://support.google.com/a/answer/81126",
+       "applies_to": [
+        "technical",
+        "content",
+        "paid"
+       ]
+      },
+      {
+       "id": "email-04",
+       "pointer": "Bulk-sender status is counted per primary domain and is permanent",
+       "detail": "Google's FAQ explains that the 5,000-message count covers all mail sent from the same primary domain, including subdomains, to personal Gmail accounts in a 24-hour period, and that a domain which reaches the threshold once is treated as a bulk sender permanently. Splitting sends across subdomains does not avoid the rules. Treat compliance as a fixed requirement for the whole domain.",
+       "status": "confirmed",
+       "source": "https://support.google.com/a/answer/14229414",
+       "applies_to": [
+        "technical"
+       ]
+      },
+      {
+       "id": "email-05",
+       "pointer": "Yahoo applies matching rules: authentication, DMARC, easy unsubscribe and a low complaint rate",
+       "detail": "Yahoo's sender requirements, introduced alongside Gmail's in 2024, require bulk senders to authenticate with SPF and DKIM, publish DMARC with alignment, support one-click unsubscribe with a visible link, honour requests within two days and keep spam complaints below 0.3 per cent. Yahoo offers a complaint feedback loop keyed to the DKIM domain; enrol to remove complainers promptly.",
+       "status": "confirmed",
+       "source": "https://senders.yahooinc.com/best-practices/",
+       "applies_to": [
+        "technical",
+        "content"
+       ]
+      },
+      {
+       "id": "email-06",
+       "pointer": "Outlook.com requires SPF, DKIM and DMARC from high-volume senders",
+       "detail": "Microsoft announced that from May 2025 domains sending more than 5,000 messages a day to Outlook.com, Hotmail and Live addresses must pass SPF and DKIM and publish DMARC with alignment, with non-compliant mail rejected. It also recommends valid sender addresses, working unsubscribe links and list hygiene. With this, the three largest consumer mailbox providers enforce the same baseline.",
+       "status": "confirmed",
+       "source": "https://sendersupport.olc.protection.outlook.com/pm/",
+       "applies_to": [
+        "technical"
+       ]
+      },
+      {
+       "id": "email-07",
+       "pointer": "Sending volume should rise gradually on a new domain or IP",
+       "detail": "Google's guidelines advise increasing volume slowly, sending at a consistent rate, avoiding sudden spikes, and watching Postmaster Tools while ramping, because reputation is established per sending domain and IP address. A sudden large campaign from a new or dormant domain is a common cause of temporary deferrals and spam placement. Warm up starting with the most engaged recipients.",
+       "status": "confirmed",
+       "source": "https://support.google.com/a/answer/81126",
+       "applies_to": [
+        "technical"
+       ]
+      },
+      {
+       "id": "email-08",
+       "pointer": "Promotions tab messages can carry annotations such as deal badges and images",
+       "detail": "Gmail's Promotions tab supports email annotations added through structured markup in the message, which can show a discount, promotion code, expiry date and a preview image in the inbox list. Display is not guaranteed, and is decided by Gmail from quality and relevance. Add the markup to promotional campaigns and test with Google's preview tool before sending.",
+       "status": "confirmed",
+       "source": "https://developers.google.com/gmail/promotions/",
+       "applies_to": [
+        "content",
+        "design",
+        "paid"
+       ]
+      },
+      {
+       "id": "email-09",
+       "pointer": "Gmail offers a subscriptions manager and relevance sorting in Promotions",
+       "detail": "In 2025 Gmail introduced a Manage subscriptions view listing a person's frequent senders with a one-tap unsubscribe, and an option to sort the Promotions tab by most relevant, which favours the brands a person interacts with most, instead of by most recent. Send frequency without engagement now carries a visible cost. Mail less often to people who do not open or click.",
+       "status": "confirmed",
+       "source": "https://blog.google/products/gmail/",
+       "applies_to": [
+        "content",
+        "paid",
+        "brand"
+       ]
+      },
+      {
+       "id": "email-10",
+       "pointer": "BIMI shows the brand logo in Gmail when DMARC is enforced and the mark is certified",
+       "detail": "Gmail displays a verified logo beside messages from domains that publish a BIMI record, enforce DMARC at quarantine or reject, and hold a Verified Mark Certificate for a registered trademark, or a Common Mark Certificate for other logos. A verified mark also earns a blue tick. It is a recognition benefit, not a placement guarantee, and requires full authentication alignment first.",
+       "status": "confirmed",
+       "source": "https://support.google.com/a/answer/10911320",
+       "applies_to": [
+        "brand",
+        "technical",
+        "design"
+       ]
+      },
+      {
+       "id": "email-11",
+       "pointer": "Apple Mail Privacy Protection preloads content, so open rates are unreliable",
+       "detail": "When Mail Privacy Protection is on, Apple Mail downloads remote content, including tracking pixels, in the background through proxy servers regardless of whether the person reads the message, and hides the IP address. Opens from Apple Mail users are therefore inflated and carry no time or location. Base engagement segmentation and send-time decisions on clicks, replies and conversions.",
+       "status": "confirmed",
+       "source": "https://www.apple.com/legal/privacy/data/en/mail-privacy-protection/",
+       "applies_to": [
+        "content",
+        "paid"
+       ]
+      },
+      {
+       "id": "email-12",
+       "pointer": "Mailbox providers appear to filter on each recipient's engagement with a sender",
+       "detail": "Google says user feedback, such as marking messages as spam or not spam, trains its filters, and reports only the spam rate. Deliverability practitioners find that opening, replying, moving mail to the primary tab and adding the sender to contacts improve placement for that recipient, while deleting unread harms it. Sunset inactive subscribers and encourage replies in onboarding emails.",
+       "status": "inferred",
+       "source": "",
+       "applies_to": [
+        "content",
+        "technical"
+       ]
+      }
+     ],
+     "feeds": [
+      {
+       "url": "https://workspaceupdates.googleblog.com/",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://senders.yahooinc.com/",
+       "kind": "html",
+       "official": true
+      },
+      {
+       "url": "https://blog.google/products/gmail/",
+       "kind": "html",
+       "official": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

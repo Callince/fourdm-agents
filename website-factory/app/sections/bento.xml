@@ -1,0 +1,10 @@
+<section class="s s-bento" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><div class="tiles"><For each="s.items" as="it"><article class="tile" data-reveal="">
+  <If test="it.image"><Pic of="it.image" class="pic" sizes="(min-width: 900px) 40vw, 100vw"/></If>
+  <div class="body"><If test="it.icon and !it.image"><span class="ico"><Icon name="{it.icon}"/></span></If><h3 class="h3">{it.title}</h3><p>{it.text}</p><Btn of="it.link" kind="text"/></div>
+</article></For></div></div>
+</section>

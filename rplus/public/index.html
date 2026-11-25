@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#14151A">
+<title>R+ AI — Agentic Reddit Reach &amp; Engagement Strategy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2314151A'/><circle cx='50' cy='52' r='26' fill='none' stroke='%23FF4500' stroke-width='6'/><path d='M50 34v36M32 52h36' stroke='%23FF4500' stroke-width='7' stroke-linecap='round'/></svg>">
+</head>
+<body>
+
+<!-- ============ SPLASH ============ -->
+<section id="splash" class="splash">
+  <div class="splash-inner">
+    <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="orbit orbit-1" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <circle class="orbit orbit-2" cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <circle cx="60" cy="60" r="26" fill="#fff"/>
+      <path d="M60 46v28M46 60h28" stroke="#FF4500" stroke-width="7" stroke-linecap="round"/>
+      <circle class="satellite" cx="60" cy="8" r="5" fill="#FF8717"/>
+    </svg>
+    <h1 class="splash-word">R<span>+</span>&nbsp;AI</h1>
+    <p class="splash-tag">Agentic Reddit Reach &amp; Engagement Strategy</p>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</section>
+
+<!-- ============ APP CHROME ============ -->
+<header class="appbar hidden" id="appbar">
+  <div class="appbar-brand">
+    <div class="mark">R+</div>
+    <div class="brandtext"><strong>R+ AI</strong><span>Reddit Strategy Network</span></div>
+  </div>
+  <div class="appbar-right">
+    <span class="pill" id="pill-open" title="OpenRouter — runs every model in the roster"><span class="dot"></span><span id="pill-open-txt">OpenRouter</span></span>
+    <span class="pill" id="pill-anthropic" title="Anthropic — the alternate provider path"><span class="dot"></span><span id="pill-anthropic-txt">Anthropic</span></span>
+    <span class="pill" id="pill-reddit" title="Reddit — the platform this app plans against. Without credentials it cannot read community sizes or engagement."><span class="dot"></span><span id="pill-reddit-txt">Reddit</span></span>
+    <button class="iconbtn" id="btn-settings" title="Connections &amp; agent models" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="hidden" id="app">
+  <div class="grid">
+
+    <!-- ======= THE BRIEF ======= -->
+    <section class="card" id="form-card">
+      <div class="card-head">
+        <span class="eyebrow">The brief · human input</span>
+        <h2>Reddit Strategy Brief</h2>
+        <p>The single input the whole agent network runs on. Every field feeds the brand study, the algorithm research, the do's and don'ts, the strategy and the daily execution map — and is stored against the brand, so nothing is ever re-run without your say-so.</p>
+      </div>
+      <div class="card-body">
+
+        <div class="autofill" id="autofill">
+          <b id="autofill-txt">Existing brand found.</b> Prefilled from the last brief.
+          <button class="btn ghost small" id="autofill-dismiss" type="button">Start fresh</button>
+        </div>
+
+        <form id="brief" autocomplete="off" novalidate>
+          <div class="section-label">The brand</div>
+          <div class="row3">
+            <div class="field">
+              <label>Brand Name <span class="req">*</span></label>
+              <input name="brand" id="f-brand" placeholder="e.g. Levista Coffee" list="brandlist" required>
+              <datalist id="brandlist"></datalist>
+            </div>
+            <div class="field">
+              <label>Brand Category</label>
+              <input name="category" id="f-category" placeholder="e.g. Packaged coffee">
+            </div>
+            <div class="field">
+              <label>Brand URL</label>
+              <input name="url" placeholder="https://…">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Competitors</label>
+            <textarea name="competitors" placeholder="One per line or comma-separated — e.g. Bru, Nescafé, Continental"></textarea>
+            <div class="hint">Every agent benchmarks against these, and their Reddit presence is looked up automatically.</div>
+          </div>
+
+          <div class="section-label">The campaign</div>
+          <div class="field">
+            <label>Period for strategy build-up</label>
+            <div class="daterange">
+              <div class="field">
+                <label style="font-size:11px">Start date</label>
+                <input type="date" name="period_start" id="f-start">
+              </div>
+              <div class="field">
+                <label style="font-size:11px">End date</label>
+                <input type="date" name="period_end" id="f-end">
+              </div>
+              <div class="range-len empty" id="range-len">Pick both dates</div>
+            </div>
+            <div class="hint">The daily execution map is built to cover exactly this window, day by day.</div>
+          </div>
+
+          <div class="field">
+            <label>Objective of the campaign</label>
+            <textarea name="objective" placeholder="What this Reddit programme must achieve — reach, engagement, community, share of voice, sentiment, or a business outcome behind them"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Budgets for the in-organic push</label>
+            <textarea name="inorganic_budget" placeholder="e.g. ₹12,00,000 over the period — split as you see fit"></textarea>
+            <div class="hint">The strategy prices its paid half against this figure and shows the arithmetic. Leave blank and it plans in tiers instead.</div>
+          </div>
+
+          <div class="field">
+            <label>Geography <span class="opt">optional</span></label>
+            <textarea name="geography" placeholder="e.g. India — metro cities; or United States"></textarea>
+            <div class="hint">Sharpens the community map, the posting times and the paid benchmarks.</div>
+          </div>
+
+          <div class="section-label">Reddit presence
+            <span class="disco-state" id="disco-state"></span>
+          </div>
+          <div class="disco" id="disco">
+            <div class="disco-empty" id="disco-empty">Enter a brand and a category above. The communities where the brand, its competitors and the category actually live are found automatically, straight from Reddit — there is nothing to fill in here.</div>
+            <div class="disco-groups" id="disco-groups"></div>
+          </div>
+
+          <div class="section-label">Output</div>
+          <div class="field" style="max-width:320px">
+            <label>Output Format</label>
+            <select name="output_format">
+              <option value="docx">.docx — Document</option>
+              <option value="pptx">.pptx — Presentation</option>
+              <option value="xlsx">.xlsx — Spreadsheet</option>
+              <option value="pdf">.pdf — PDF</option>
+            </select>
+          </div>
+
+          <div class="section-label">Skills — attach as requirements</div>
+          <div class="skills-groups" id="skills"></div>
+          <div class="skills-meta"><span id="skills-count">0</span> skills selected · these become hard requirements in every agent prompt.</div>
+
+          <div class="section-label">Context files — any extension</div>
+          <div class="context-bar">
+            <div class="context-head">
+              <span class="context-note">Attach brand decks, past community reports, guidelines, research — text is extracted and given to every agent as ground truth. Files attach to this brief (saved automatically when you add the first one).</span>
+            </div>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="context-input" multiple hidden>
+              <span class="dz-inner"><b>Drop files here</b> or click to browse · any extension</span>
+            </label>
+            <div class="context-files" id="context-files"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit" id="submit-btn">Save brief &amp; build</button>
+            <button class="btn ghost" type="reset" id="reset-btn">Clear</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======= SIDE RAIL ======= -->
+    <aside class="rail">
+      <section class="card saved hidden" id="saved-card">
+        <div class="card-head">
+          <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:#e8ddd6">Brief saved</span>
+          <h2 id="saved-brand">—</h2>
+          <p>Stored to the database and ready for the agent network.</p>
+        </div>
+        <div class="card-body" id="saved-kvs"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>The Agent Network</h2>
+          <p>Five agents run off this brief, one after another, each reading the complete output of the one above it.</p>
+        </div>
+        <div class="card-body">
+          <ol class="pipe" id="pipe"></ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Recent briefs</h2></div>
+        <div class="card-body">
+          <div class="recent" id="recent"><div class="empty">No briefs yet.</div></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ======= PIPELINE RUNNER ======= -->
+  <section class="card runner hidden" id="runner">
+    <div class="card-head">
+      <div class="runner-head">
+        <div>
+          <span class="eyebrow">Run the chain</span>
+          <h2>Run the network for <span id="runner-brand">—</span></h2>
+          <p>Agents run <b>one at a time, top to bottom</b>. Each reads the complete output of every agent above it, synthesises it into one context, and builds its own work on that. Results are stored against the brand — <b>Run</b> serves the saved result, <b>ReRun</b> forces a fresh model call. Open a row to see the agent's workflow, its cost and its live work log.</p>
+          <span id="runner-mode-note"></span>
+          <div class="chain-cost" id="chain-cost"></div>
+        </div>
+        <div class="runner-actions">
+          <label class="fresh-toggle" title="Ignore saved results and re-run the models"><input type="checkbox" id="force-fresh"> Force re-run</label>
+          <button class="btn" id="run-all">Run all agents</button>
+          <button class="btn ghost" id="verify-btn" title="Run the Fact &amp; Source Verifier on an independent model and apply its changes — the moderated output becomes the one you see and export">✓ Verify &amp; clean output</button>
+          <button class="btn ghost" id="sharpen-btn" title="Score the agents on the 11-point rubric and refine them toward the bar — the sharpened output becomes the one you see and export">✨ Sharpen to the bar</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="runner-list" id="runner-list"></div>
+
+      <div class="export-bar">
+        <div class="export-left">
+          <span class="export-title">Export deliverable</span>
+          <select id="export-format" title="Output format">
+            <option value="docx">.docx — Document</option>
+            <option value="pptx">.pptx — Presentation</option>
+            <option value="xlsx">.xlsx — Spreadsheet</option>
+            <option value="pdf">.pdf — PDF</option>
+          </select>
+          <button class="btn small" id="export-btn">Generate &amp; download</button>
+          <span class="export-note" id="export-note">Compiles the brief, the verified communities and every agent output into one file.</span>
+        </div>
+        <div class="export-files" id="export-files"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal hidden" id="settings-modal">
+  <div class="box">
+    <div class="mhead"><h3>Connections &amp; Agent Models</h3><button class="iconbtn" id="settings-close">✕</button></div>
+    <div class="card-body">
+      <div class="field">
+        <label>OpenRouter API key <span class="opt">required — runs every model in the roster</span></label>
+        <input type="password" id="s-openrouter" placeholder="sk-or-… (leave blank to keep current)">
+        <div class="note" id="s-open-note">Not connected.</div>
+        <div class="note">Every agent runs on an open-weight model through this one key — DeepSeek V4 Pro, MiniMax M3, GLM-5.3, Qwen3.8 Max or Kimi K3.</div>
+      </div>
+      <div class="field">
+        <label>Anthropic API key <span class="opt">optional — the alternate provider path</span></label>
+        <input type="password" id="s-key" placeholder="sk-ant-… (leave blank to keep current)">
+        <div class="note" id="s-key-note">Not connected.</div>
+        <div class="note">Only needed if you switch an agent to Claude Opus 5, listed last in its dropdown.</div>
+      </div>
+      <div class="field">
+        <label>Project Brain — pasted brand knowledge</label>
+        <textarea id="s-brain" placeholder="Paste brand context every agent must adhere to." style="min-height:90px"></textarea>
+        <div class="note"><span id="s-brain-chars">0</span> characters loaded (files + pasted).</div>
+      </div>
+      <div class="field">
+        <label>Project Brain — upload files or a folder <span class="opt">any extension</span></label>
+        <div class="brain-upload">
+          <label class="btn ghost small"><input type="file" id="brain-files" multiple hidden>+ Add files</label>
+          <label class="btn ghost small"><input type="file" id="brain-folder" hidden>+ Add folder</label>
+        </div>
+        <div class="brain-list" id="brain-list"></div>
+        <div class="note">Files land in the app's <span class="mono">brain/</span> folder and are read into every agent (global, all brands). Text is extracted from .txt/.md/.csv/.json/.html, .docx/.pptx/.xlsx and .pdf.</div>
+      </div>
+
+      <div class="section-label">Live data sources <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— optional; injected into every agent run</span></div>
+      <div class="field">
+        <label>Reddit app — client ID <span class="opt">free, and the app's primary source</span></label>
+        <input id="s-reddit-id" placeholder="the 14-character id under the app name">
+        <label style="margin-top:8px">Reddit app — client secret</label>
+        <input type="password" id="s-reddit-secret" placeholder="leave blank to keep current">
+        <div class="note" id="s-reddit-note">Not connected.</div>
+        <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-reddit-test" type="button">Save &amp; test Reddit</button></div>
+        <div class="note">Reddit blocks unauthenticated reads, so without this the app cannot see community sizes, post scores or where a conversation actually concentrates — and every claim about a subreddit would be the model's memory rather than a measurement. Create a free app at <a href="https://www.reddit.com/prefs/apps" target="_blank" rel="noopener">reddit.com/prefs/apps</a>, choose type <b>script</b>, and paste the id and secret here.</div>
+      </div>
+      <div class="field">
+        <label>Apify API token <span class="opt">crawls the open web and Reddit's documentation</span></label>
+        <input type="password" id="s-apify" placeholder="apify_api_… (leave blank to keep current)">
+        <div class="note" id="s-apify-note">Not connected.</div>
+        <div class="note">Add only the token — the right actor is selected <b>automatically</b>. This is what reads the brand's website, Reddit's own help and advertiser documentation, and the practitioner evidence the algorithm agent is graded on. It can also read Reddit itself if you would rather not create a Reddit app.</div>
+        <div class="auto-actors" id="apify-auto"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>DataForSEO Login name <span class="opt">account email</span></label>
+          <input id="s-dfs-login" placeholder="you@company.com">
+        </div>
+        <div class="field">
+          <label>DataForSEO API key <span class="opt">leave blank to keep current</span></label>
+          <input type="password" id="s-dfs-key" placeholder="API password from the dashboard">
+        </div>
+      </div>
+      <div class="note" id="s-dfs-note">Not connected.</div>
+      <div class="note"><b>The API key is not your website sign-in password.</b> Both values are on the DataForSEO dashboard under <span class="mono">API Access</span> — the Login name is your account email and the API key is the separate API password shown there. Using the sign-in password is the usual cause of a 401. You can also paste <span class="mono">login:key</span>, or the base64 token from their cURL example, into the key box and it will be split correctly.</div>
+      <div class="note">Supplies the Google SERP for the category's queries — which Reddit threads rank, and where — plus search demand for the category.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-dfs-test" type="button">Save &amp; test DataForSEO</button></div>
+
+      <div class="row3">
+        <div class="field">
+          <label>Ahrefs Login name <span class="opt">account email</span></label>
+          <input id="s-ahrefs-login" placeholder="you@company.com">
+        </div>
+        <div class="field">
+          <label>Ahrefs Password <span class="opt">leave blank to keep current</span></label>
+          <input type="password" id="s-ahrefs-pass" placeholder="web sign-in password">
+        </div>
+        <div class="field">
+          <label>Ahrefs API key <span class="opt">this is what authenticates</span></label>
+          <input type="password" id="s-ahrefs-key" placeholder="leave blank to keep current">
+        </div>
+      </div>
+      <div class="note" id="s-ahrefs-note">Not connected.</div>
+      <div class="note"><b>Only the API key is used to call Ahrefs.</b> Their API v3 authenticates with a bearer token, so the login name and password sign in to the Ahrefs web app but carry no API rights — they are stored here against the workspace for reference. Generate the key under <span class="mono">Account settings → API keys</span>.</div>
+      <div class="note">Ahrefs answers the question nothing else here can: <b>how much organic search traffic each subreddit actually pulls</b>, which is a different and often larger measure of a community's reach than its subscriber count. It also surfaces the evergreen threads still earning traffic, how much of the category SERP Reddit already holds, and whether Reddit is already linking to the brand.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-ahrefs-test" type="button">Save &amp; test Ahrefs</button></div>
+
+      <div class="field">
+        <label>Windsor.ai API key <span class="opt">the brand's own connected analytics</span></label>
+        <input type="password" id="s-windsor" placeholder="leave blank to keep current">
+        <div class="note" id="s-windsor-note">Not connected.</div>
+      </div>
+
+      <div class="section-label">Per-agent models, cost &amp; run time</div>
+      <div id="s-models"></div>
+      <div class="note">Each agent offers the same five OpenRouter models, with the approximate cost of running <b>that agent</b> on each and the expected run time. Prices are per run and were read from OpenRouter's live catalogue; once this app has completed runs of its own, the measured figure replaces the estimate. Claude Opus 5 is listed last so the Anthropic path stays usable.</div>
+      <div class="actions">
+        <button class="btn" id="settings-save">Save settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

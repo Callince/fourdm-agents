@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Activity Log - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Activity Log</h1>
+<p class="sub">Every recommendation, alert, and error, so you can see exactly what the app did
+and why — nothing happens silently.</p>
+<div class="card">
+  {% if activity %}
+  <table>
+    <tr><th>When</th><th>Kind</th><th>Summary</th><th>Detail</th></tr>
+    {% for a in activity %}
+    <tr>
+      <td>{{ a.created_at[:19] }}</td>
+      <td>{{ a.kind }}</td>
+      <td>{{ a.summary }}</td>
+      <td style="max-width:320px; overflow-wrap:anywhere">{{ a.detail }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">Nothing logged yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

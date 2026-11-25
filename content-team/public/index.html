@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B132B">
+<title>Content - Team — Agentic Content Production</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230B132B'/><circle cx='44' cy='44' r='22' fill='none' stroke='%235B7CFA' stroke-width='7'/><line x1='60' y1='60' x2='78' y2='78' stroke='%2322b4a6' stroke-width='9' stroke-linecap='round'/></svg>">
+</head>
+<body>
+
+<!-- ============ SPLASH ============ -->
+<section id="splash" class="splash">
+  <div class="splash-inner">
+    <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="orbit orbit-1" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <circle class="orbit orbit-2" cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <circle cx="60" cy="60" r="26" fill="#fff"/>
+      <text x="60" y="69" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="17" fill="#0B132B">CT</text>
+      <circle class="satellite" cx="60" cy="8" r="5" fill="#22b4a6"/>
+    </svg>
+    <h1 class="splash-word">CONTENT&nbsp;<span>TEAM</span></h1>
+    <p class="splash-tag">Agentic Content Production</p>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</section>
+
+<!-- ============ APP CHROME ============ -->
+<header class="appbar hidden" id="appbar">
+  <div class="appbar-brand">
+    <div class="mark">CT</div>
+    <div class="brandtext"><strong>Content - Team</strong><span>Agentic Content Production</span></div>
+  </div>
+  <div class="appbar-right">
+    <span class="pill" id="pill-open" title="OpenRouter — runs every open-source model"><span class="dot"></span><span id="pill-open-txt">Open models</span></span>
+    <span class="pill" id="pill-anthropic" title="Anthropic — the alternate provider path"><span class="dot"></span><span id="pill-anthropic-txt">Anthropic</span></span>
+    <span class="pill" id="pill-data" title="Live SEO data connectors"><span class="dot"></span><span id="pill-data-txt">Connectors</span></span>
+    <button class="iconbtn" id="btn-settings" title="Connections & agent models" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="hidden" id="app">
+  <div class="grid">
+
+    <!-- ======= AGENT 1 · THE UNIFIED BRIEF FORM ======= -->
+    <section class="card" id="form-card">
+      <div class="card-head">
+        <span class="eyebrow">Agent 1 · Form Creation</span>
+        <h2>Content Brief</h2>
+        <p>Pick the workflow and the form becomes that workflow's form — the same fields the 4DM library asks for on its own page, no more and no less. Attach the SEO document and the whole network reads it as the binding specification. Stored against the brand, so nothing is ever re-run without your say-so.</p>
+      </div>
+      <div class="card-body">
+
+        <div class="autofill" id="autofill">
+          <b id="autofill-txt">Existing brand found.</b> Prefilled from the last brief.
+          <button class="btn ghost small" id="autofill-dismiss" type="button">Start fresh</button>
+        </div>
+
+        <form id="brief" autocomplete="off" novalidate>
+          <!-- ---- WHICH WORKFLOW ---- -->
+          <div class="section-label">What are we writing? <span class="opt">each one is a workflow from the library's Content group, with its own prompt and its own form</span></div>
+          <div class="types" id="content-types"></div>
+
+          <div class="section-label">Brand</div>
+          <div class="row3">
+            <div class="field">
+              <label>Brand name <span class="req">*</span></label>
+              <input name="brand" id="f-brand" placeholder="e.g. Jawa Yezdi Motorcycles" list="brandlist" required>
+              <datalist id="brandlist"></datalist>
+            </div>
+            <div class="field">
+              <label>Brand URL</label>
+              <input name="url" placeholder="https://…">
+            </div>
+            <div class="field">
+              <label>Brand category</label>
+              <input name="category" placeholder="e.g. Motorcycles">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Competitors <span class="opt">up to 6 — the prompts benchmark against each one</span></label>
+            <textarea name="competitors" placeholder="One per line or comma-separated — e.g. Royal Enfield, Triumph, Honda CB"></textarea>
+            <div class="hint">The SERP gap analysis reads what each of these has published on the subject and names where it is beatable.</div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>Geography</label>
+              <textarea name="geography" placeholder="e.g. India — South focus, Tamil Nadu"></textarea>
+            </div>
+            <div class="field">
+              <label>Audience segments</label>
+              <textarea name="audience" placeholder="Who we're talking to — demographics, mindset, intent, search behaviour"></textarea>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>Commercial objective for this content</label>
+              <textarea name="objective" placeholder="e.g. Rank top-3 for the term and convert 2% of readers into consultation bookings"></textarea>
+            </div>
+            <div class="field">
+              <label>Publication period / freshness anchor</label>
+              <textarea name="period" placeholder="e.g. Publishing September 2026 — everything must be current to then"></textarea>
+            </div>
+          </div>
+
+          <!-- ---- THE CONTENT SPECIFICATION ---- -->
+          <div class="section-label">Content specification <span class="opt">the constraints the piece is graded against</span></div>
+          <div class="plan-grid">
+            <div class="plan-row">
+              <div class="pr-head">
+                <span class="pr-name">Voice &amp; language</span>
+                <span class="pr-note">How it must sound, and which English it is written in. Mixed spelling inside one document is treated as a defect.</span>
+              </div>
+              <div class="row3">
+                <div class="field">
+                  <label>Tone of voice</label>
+                  <input id="spec-tone" placeholder="e.g. Plain, confident, no jargon">
+                </div>
+                <div class="field">
+                  <label>Spelling &amp; usage</label>
+                  <select id="spec-locale"></select>
+                </div>
+                <div class="field">
+                  <label>Reading level</label>
+                  <select id="spec-reading"></select>
+                </div>
+              </div>
+              <div class="field">
+                <label>Banned vocabulary <span class="opt">on top of the built-in machine-tell list</span></label>
+                <textarea id="spec-banned" placeholder="Comma-separated — words and phrases that may not appear anywhere in the copy"></textarea>
+              </div>
+            </div>
+
+            <div class="plan-row">
+              <div class="pr-head">
+                <span class="pr-name">E-E-A-T attribution</span>
+                <span class="pr-note">Who is credited, and what qualifies them. Experience that nobody signs is not experience.</span>
+              </div>
+              <div class="field">
+                <label>Author / reviewer entity</label>
+                <input id="spec-author" placeholder="e.g. Dr A. Rao, MDS — Clinical Director, 18 years in practice">
+              </div>
+            </div>
+
+            <div class="plan-row">
+              <div class="pr-head">
+                <span class="pr-name">Coverage &amp; exclusions</span>
+                <span class="pr-note">Compulsory points are checked off individually by the verification agent.</span>
+              </div>
+              <div class="row2">
+                <div class="field">
+                  <label>Must cover</label>
+                  <textarea id="spec-cover" placeholder="One point per line — each one must be visibly answered in the finished piece"></textarea>
+                </div>
+                <div class="field">
+                  <label>Must not say</label>
+                  <textarea id="spec-avoid" placeholder="Hard exclusions — legal, factual or positioning"></textarea>
+                </div>
+              </div>
+              <div class="field">
+                <label>Compliance / regulatory constraints <span class="opt">optional</span></label>
+                <textarea id="spec-compliance" placeholder="e.g. no medical outcome claims; ASCI rules on comparative advertising"></textarea>
+              </div>
+            </div>
+
+            <div class="plan-row">
+              <div class="pr-head">
+                <span class="pr-name">Product &amp; commercial</span>
+                <span class="pr-note">What the piece sells through, and what the reader is asked to do.</span>
+              </div>
+              <div class="row2">
+                <div class="field">
+                  <label>Product / service to reference</label>
+                  <textarea id="spec-product" placeholder="The product this content leads toward — with its URL if you know it"></textarea>
+                </div>
+                <div class="field">
+                  <label>Reader action to drive</label>
+                  <textarea id="spec-cta" placeholder="e.g. Book a consultation; download the specification sheet"></textarea>
+                </div>
+              </div>
+              <div class="row2">
+                <div class="field">
+                  <label>CTA destination URL</label>
+                  <input id="spec-cta-url" placeholder="https://example.com/book">
+                </div>
+                <div class="field">
+                  <label>Internal URLs that must be linked</label>
+                  <textarea id="spec-links" placeholder="One per line — these are crawled and linked with natural anchor text"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="plan-row">
+              <div class="pr-head">
+                <span class="pr-name">Surfaces &amp; publishing</span>
+                <span class="pr-note">Which search surfaces this is engineered to win, and where it goes live.</span>
+              </div>
+              <div class="chips" id="spec-surfaces"></div>
+              <div class="row2">
+                <div class="field">
+                  <label>Publishing platform</label>
+                  <select id="spec-cms"></select>
+                </div>
+                <div class="field">
+                  <label>Target URL <span class="opt">optional</span></label>
+                  <input id="spec-publish-url" placeholder="https://example.com/blog/the-slug">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ---- THE WORKFLOW'S OWN FORM ---- -->
+          <div class="section-label" id="wf-label">The brief</div>
+          <div id="workflow-fields"></div>
+
+          <div class="section-label">Connections &amp; output</div>
+          <div class="field">
+            <label>Competitor properties
+              <span class="opt">found automatically — nothing to fill in</span>
+              <span class="disco-state" id="disco-state"></span>
+            </label>
+            <div class="disco" id="disco">
+              <div class="disco-empty" id="disco-empty">Enter a brand above and the official website — for it and for every competitor — is detected automatically, so the SERP gap analysis reads the right pages.</div>
+              <div class="disco-groups" id="disco-groups"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>SEO &amp; analytics accounts <span class="opt">optional</span></label>
+            <textarea name="seo_accounts" placeholder="One per line — source: account&#10;search console: https://example.com&#10;ga4: 123456789&#10;ahrefs project: example.com&#10;gbp: Business Profile name"></textarea>
+            <div class="hint">Search Console and GA4 are read continuously through Windsor.ai when connected in Settings.</div>
+          </div>
+          <div class="field" style="max-width:320px">
+            <label>Output Format</label>
+            <select name="output_format">
+              <option value="docx">.docx — Document</option>
+              <option value="pptx">.pptx — Presentation</option>
+              <option value="xlsx">.xlsx — Spreadsheet</option>
+              <option value="pdf">.pdf — PDF</option>
+            </select>
+          </div>
+
+          <div class="section-label">Skills — attach as requirements</div>
+          <div class="skills-groups" id="skills"></div>
+          <div class="skills-meta"><span id="skills-count">0</span> skills selected · these become hard requirements in every agent prompt.</div>
+
+          <div class="section-label">SEO document &amp; context files — any extension</div>
+          <div class="context-bar">
+            <div class="context-head">
+              <span class="context-note"><b>Attach the SEO brief here.</b> Agent 2 reads it line by line and turns it into the binding specification every agent below is held to — the keywords, the word count, the headings, the intent, the internal links, the entities. Also attach keyword sheets, brand guidelines, product documentation and any existing copy. Text is extracted and given to every agent as ground truth. Files attach to this brief (saved automatically when you add the first one).</span>
+            </div>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="context-input" multiple hidden>
+              <span class="dz-inner"><b>Drop files here</b> or click to browse · any extension</span>
+            </label>
+            <div class="context-files" id="context-files"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit" id="submit-btn">Save brief &amp; build</button>
+            <button class="btn ghost" type="reset" id="reset-btn">Clear</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======= SIDE RAIL ======= -->
+    <aside class="rail">
+      <section class="card saved hidden" id="saved-card">
+        <div class="card-head">
+          <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:#cdd6f2">Brief saved</span>
+          <h2 id="saved-brand">—</h2>
+          <p>Stored to the database and ready for the agent network.</p>
+        </div>
+        <div class="card-body" id="saved-kvs"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Agent Network</h2>
+          <p id="pipe-note">Agent 1 is the form. The rest run one after another, top to bottom, each reading the complete output of everything above it.</p>
+        </div>
+        <div class="card-body">
+          <ol class="pipe" id="pipe"></ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Recent briefs</h2></div>
+        <div class="card-body">
+          <div class="recent" id="recent"><div class="empty">No briefs yet.</div></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ======= PIPELINE RUNNER ======= -->
+  <section class="card runner hidden" id="runner">
+    <div class="card-head">
+      <div class="runner-head">
+        <div>
+          <span class="eyebrow">Agents 2 → 14 · run the chain</span>
+          <h2>Run the network for <span id="runner-brand">—</span></h2>
+          <p>Agents run <b>one at a time, top to bottom</b>. Each one reads the complete output of every agent above it, synthesises it into a comprehensive context, and builds its own work on that — which is why the keyword planner is genuinely built on the audit deck, and the meta optimiser on the keyword plan. Results are stored against the brand: <b>Run</b> serves the saved result, <b>ReRun</b> forces a fresh model call.</p>
+          <span id="runner-mode-note"></span>
+        </div>
+        <div class="runner-actions">
+          <label class="fresh-toggle" title="Tick / untick every agent"><input type="checkbox" id="pick-all" checked> Select all</label>
+          <label class="fresh-toggle" title="Ignore saved results and re-run the models"><input type="checkbox" id="force-fresh"> Force re-run</label>
+          <button class="btn" id="run-all">Run selected agents</button>
+          <button class="btn ghost" id="verify-btn" title="Re-run the fact &amp; source verifier and apply its fixes — the moderated final pack becomes the one you see and export">✓ Verify &amp; clean output</button>
+          <button class="btn ghost" id="sharpen-btn" title="Score the quality agents on the 11-point rubric and refine them toward the Anthropic-calibrated bar — the sharpened output becomes the one you see and export">✨ Sharpen to the bar</button>
+          <button class="btn ghost" id="calibrate-btn" title="One-time: run the quality agents on Claude for this brief and set each bar to what Claude scores (Anthropic-billable)">Calibrate bar (Claude)</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="runner-list" id="runner-list"></div>
+
+      <div class="export-bar">
+        <div class="export-left">
+          <span class="export-title">Export deliverable</span>
+          <select id="export-format" title="Output format">
+            <option value="docx">.docx — Document</option>
+            <option value="pptx">.pptx — Presentation</option>
+            <option value="xlsx">.xlsx — Spreadsheet</option>
+            <option value="pdf">.pdf — PDF</option>
+          </select>
+          <button class="btn small" id="export-btn">Generate &amp; download</button>
+          <span class="export-note" id="export-note">Compiles the brief + all agent outputs into one file.</span>
+        </div>
+        <div class="export-files" id="export-files"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal hidden" id="settings-modal">
+  <div class="box">
+    <div class="mhead"><h3>Connections &amp; Agent Models</h3><button class="iconbtn" id="settings-close">✕</button></div>
+    <div class="card-body">
+      <div class="field">
+        <label>OpenRouter API key <span class="opt">required — nothing in this app runs without it</span></label>
+        <input type="password" id="s-openrouter" placeholder="sk-or-… (leave blank to keep current)">
+        <div class="note" id="s-open-note">Not connected.</div>
+        <div class="note" id="s-roster-note">Loading the model roster…</div>
+        <div class="note">Get a key at <span class="mono">openrouter.ai/keys</span>. One key covers the whole roster — you do not need an account with each lab.</div>
+      </div>
+      <div class="field">
+        <label>Anthropic API key <span class="opt">optional — currently unused</span></label>
+        <input type="password" id="s-key" placeholder="sk-ant-… (leave blank to keep current)">
+        <div class="note" id="s-key-note">Not connected.</div>
+        <div class="note" id="s-anthropic-note">The Anthropic provider path is fully implemented, but no Anthropic model currently sits under the app's per-run price ceiling, so none is offered in the dropdowns and this key is not needed. Raising <span class="mono">MAX_RUN_USD</span> in <span class="mono">agents/models.js</span> brings them back.</div>
+      </div>
+      <div class="field">
+        <label>Project Brain — pasted brand knowledge</label>
+        <textarea id="s-brain" placeholder="Paste brand context every agent must adhere to." style="min-height:90px"></textarea>
+        <div class="note"><span id="s-brain-chars">0</span> characters loaded (files + pasted).</div>
+      </div>
+      <div class="field">
+        <label>Project Brain — upload files or a folder <span class="opt">any extension</span></label>
+        <div class="brain-upload">
+          <label class="btn ghost small"><input type="file" id="brain-files" multiple hidden>+ Add files</label>
+          <label class="btn ghost small"><input type="file" id="brain-folder" hidden>+ Add folder</label>
+        </div>
+        <div class="brain-list" id="brain-list"></div>
+        <div class="note">Files land in the app's <span class="mono">brain/</span> folder and are read into every agent (global, all brands). Text is extracted from .txt/.md/.csv/.json/.html, .docx/.pptx/.xlsx and .pdf.</div>
+      </div>
+
+      <div class="section-label">Master scraper</div>
+      <div class="field">
+        <label>Apify API token <span class="opt">every page, SERP and document is scraped through this</span></label>
+        <input type="password" id="s-apify" placeholder="apify_api_… (leave blank to keep current)">
+        <div class="note" id="s-apify-note">Not connected.</div>
+        <div class="note">Apify is the master scraper for the whole network: the SERPs this content competes in, the pages that currently rank, the brand's own site (for real internal links and real product URLs), competitor content, and open-web research for the fact dossier. Without it the SERP gap analysis and the research agent reason without source material. Actors are selected automatically — override below only if yours differ.</div>
+        <div class="row3">
+          <div class="field"><label>Site crawler</label><input id="s-actor-site" placeholder="apify/website-content-crawler"></div>
+          <div class="field"><label>Web research</label><input id="s-actor-rag" placeholder="apify/rag-web-browser"></div>
+          <div class="field"><label>SERP scraper</label><input id="s-actor-serp" placeholder="apify/google-search-scraper"></div>
+        </div>
+      </div>
+
+      <div class="section-label">Search data connectors <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— they supply the real volumes and difficulty figures, so the keyword map never invents them</span></div>
+      <div class="row3">
+        <div class="field">
+          <label>Ahrefs Login name <span class="opt">account email</span></label>
+          <input id="s-ahrefs-login" placeholder="you@company.com">
+        </div>
+        <div class="field">
+          <label>Ahrefs Password <span class="opt">leave blank to keep current</span></label>
+          <input type="password" id="s-ahrefs-pass" placeholder="web sign-in password">
+        </div>
+        <div class="field">
+          <label>Ahrefs API key <span class="opt">this is what authenticates</span></label>
+          <input type="password" id="s-ahrefs" placeholder="leave blank to keep current">
+        </div>
+      </div>
+      <div class="note" id="s-ahrefs-note">Not connected.</div>
+      <div class="note"><b>Only the API key is used to call Ahrefs.</b> Their API v3 authenticates with a bearer token, so the login name and password sign in to the Ahrefs web app but carry no API rights — they are stored here against the workspace for reference. Generate the API key in Ahrefs under <span class="mono">Account settings → API keys</span>. Supplies organic keywords, keyword difficulty, referring domains and the competitor term coverage the SERP gap analysis is built on.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-ahrefs-test" type="button">Save &amp; test Ahrefs</button></div>
+      <div class="row2">
+        <div class="field">
+          <label>DataForSEO Login ID <span class="opt">the account email</span></label>
+          <input id="s-dfs-login" placeholder="you@company.com">
+        </div>
+        <div class="field">
+          <label>DataForSEO API key <span class="opt">leave blank to keep current</span></label>
+          <input type="password" id="s-dfs-key" placeholder="API password from the dashboard">
+        </div>
+      </div>
+      <div class="note" id="s-dfs-note">Not connected.</div>
+      <div class="note"><b>The API key is not your website sign-in password.</b> Both values are on the DataForSEO dashboard under <span class="mono">API Access</span> — the Login ID is your account email and the API key is the separate API password shown there. Using the sign-in password is the usual cause of a 401. You can also paste <span class="mono">login:key</span> or the base64 token from their cURL example into the key box and it will be split correctly.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-dfs-test" type="button">Save &amp; test DataForSEO</button></div>
+      <div class="note">DataForSEO supplies keyword demand, ranked keywords, SERP results with their features, People-Also-Ask questions and related searches — the raw material for the Keyword &amp; Entity Map and the reader-questions section of the research dossier.</div>
+      <div class="field">
+        <label>Semrush API key <span class="opt">the cross-check layer</span></label>
+        <input type="password" id="s-semrush" placeholder="leave blank to keep current">
+        <div class="note" id="s-semrush-note">Not connected.</div>
+        <div class="note">Used to reconcile Ahrefs and DataForSEO. Where they disagree, agents are required to show both and say which they trust.</div>
+      </div>
+      <div class="field">
+        <label>Windsor.ai API key <span class="opt">Google Search Console · GA4</span></label>
+        <input type="password" id="s-windsor" placeholder="leave blank to keep current">
+        <div class="note" id="s-windsor-note">Not connected.</div>
+        <div class="note">Top queries, top pages, impressions, clicks, CTR and average position — the brand's own truth about what already earns attention, which is what stops the piece being planned purely on third-party estimates.</div>
+      </div>
+
+      <div class="section-label">WordPress backend <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— optional; supplies the real publishing target</span></div>
+      <div class="row3">
+        <div class="field"><label>Site URL</label><input id="s-wp-url" placeholder="https://example.com"></div>
+        <div class="field"><label>Username</label><input id="s-wp-user" placeholder="admin"></div>
+        <div class="field"><label>Application password</label><input type="password" id="s-wp-pass" placeholder="xxxx xxxx xxxx xxxx"></div>
+      </div>
+      <div class="note" id="s-wp-note">Not connected.</div>
+      <div class="note">Use a WordPress <b>application password</b>, never the account password. Read-only — nothing in this app publishes. It reads the existing posts, pages, categories and media so the internal-link ledger points at URLs that actually exist and the publishing checklist names the real category, author and slug.</div>
+
+      <div class="section-label">Connection test</div>
+      <div class="note">A saved credential is not the same as a working one — an invalid key looks connected everywhere until a run quietly comes back with no data. This calls each API for real and reports what actually answers.</div>
+      <div class="conn-test" id="conn-test"><div class="empty">Not tested yet.</div></div>
+      <div class="actions" style="margin-top:8px"><button class="btn ghost small" id="conn-test-btn" type="button">Test all connections</button></div>
+
+      <div class="section-label">Cognition — how hard each agent thinks</div>
+      <div class="field" style="max-width:420px">
+        <label>Deliberation mode</label>
+        <select id="s-cognition">
+          <option value="off" selected>Off — single pass (fastest, cheapest) · recommended</option>
+          <option value="standard">Standard — deliberate + review on the high-stakes agents</option>
+          <option value="deep">Deep — deliberate + review on every agent</option>
+        </select>
+      </div>
+      <div class="note">Modelled on The Brain's region architecture. Before a high-stakes agent writes, <b>two other models</b> examine the task — one stress-tests where the reasoning will break, one names what an ordinary version would miss — and their findings become constraints on the generation. Afterwards a <b>different model attacks the output</b>, checking for invented figures, generic filler, missing deliverables and internal contradictions; the agent's own model then revises, accepting what is right and rejecting what is not. The critic is always a different model from the writer, because a model reviewing itself mostly agrees with itself.</div>
+      <div class="note">Every agent then reports a <b>confidence derived from evidence separation</b> — whether live data grounded it, how far the tools disagreed, how many claims came back unevidenced, and whether the critic broke anything — never from the model's own claim about itself, which measures fluency rather than accuracy. <b>Standard</b> adds roughly 2–3 extra calls on the high-stakes agents — here the research dossier, the writer, the verification and the final pack, because those are the ones whose mistakes reach the reader; <b>Deep</b> adds them everywhere; <b>Off</b> is exactly the behaviour before this layer existed.</div>
+
+      <div class="section-label">Knowledge base — Pinecone <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— every agent output is stored and reused instead of re-bought</span></div>
+      <div class="field">
+        <label>Pinecone API key</label>
+        <input type="password" id="s-pinecone" placeholder="pcsk_… (leave blank to keep current)">
+        <div class="note" id="s-pinecone-note">Not connected.</div>
+        <div class="note">The index is created automatically on first use. Every completed agent run is chunked, embedded and stored; a later run with identical inputs is served from it verbatim, with no model call. Prior work for the same brand is also recalled by relevance and injected as grounding, so each agent starts from everything the network already knows.</div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Index name</label><input id="s-pc-index" placeholder="content-team"></div>
+        <div class="field"><label>Cloud</label><input id="s-pc-cloud" placeholder="aws"></div>
+        <div class="field"><label>Region</label><input id="s-pc-region" placeholder="us-east-1"></div>
+      </div>
+      <div class="vector-stats" id="vector-stats"></div>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn ghost small" id="vector-refresh" type="button">Refresh stats</button>
+        <button class="btn ghost small" id="vector-dry" type="button">Preview optimisation</button>
+        <button class="btn ghost small" id="vector-optimise" type="button">Optimise now</button>
+        <button class="btn ghost small" id="vector-consolidate" type="button">Consolidate memory</button>
+      </div>
+      <div class="note"><b>Consolidate memory</b> is the sleep pass: it replays everything stored for a brand and distils it into a small set of durable facts — what the brand is, who it really competes with in search, its established technical weaknesses, decisions already taken. Recall then surfaces those facts ahead of raw audit text, because one sentence of established fact earns its context budget far better than a page of an old audit. The audits themselves are kept; evidence is never deleted.</div>
+      <div class="note">Optimising compacts the store: where the same agent has been re-run on identical inputs, only the newest copy is kept. Superseded copies otherwise compete for retrieval slots, which makes recall both slower and less precise. Nothing distinct is ever removed — a run is only dropped when a strictly newer run for the same agent <b>and</b> the same input fingerprint exists.</div>
+
+      <div class="section-label">Per-agent models</div>
+      <div id="s-models"></div>
+      <div class="note">Every agent offers the same open-weight-first roster. Each is its lab's most capable reasoning model, each accepts a forced <b>high</b> reasoning effort, and each carries a large enough context window for this network — an agent late in the chain receives every earlier agent's full output plus everything Apify scraped for it, which is ~90k tokens before it writes a word. Hover any option for its context window, output ceiling and price.</div>
+      <div class="note"><b>The defaults are split by role, deliberately.</b> The analysis agents start on the cheapest model that can hold the chain; <b>the eight writers, the voice edit and the final pack start on the roster's best writer</b>. Ten of the twelve agents in a run produce tables and findings, where the cheap models are genuinely equivalent — two produce the thing your client actually reads. Change any of them here.</div>
+      <div class="note">All eight writers are listed below even though only one runs per brief, so you can set each workflow's model once and have it stick.</div>
+      <div class="actions">
+        <button class="btn" id="settings-save">Save settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

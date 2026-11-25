@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Tatkal Cheat Sheet - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Tatkal Cheat Sheet</h1>
+<p class="sub">Keep this tab open next to irctc.co.in. Everything below is for you to read and
+type in yourself — nothing on this page touches IRCTC.</p>
+
+<div class="card">
+  <div class="countdown" id="countdown">--:--:--</div>
+  <p class="sub" style="text-align:center">Window opens {{ p.opens_at.strftime('%Y-%m-%d %H:%M IST') }}</p>
+</div>
+
+<div class="card sheet-section">
+  <h3>Primary train</h3>
+  <div class="copy-line">{{ p.primary_train_no }} {{ p.primary_train_name }} — {{ p.travel_class }} / {{ p.quota }}</div>
+  <div class="copy-line">{{ p.from_station }} → {{ p.to_station }}{% if p.boarding_point %} · boarding: {{ p.boarding_point }}{% endif %}</div>
+</div>
+
+<div class="card sheet-section">
+  <h3>Fallback list (best first, per advisor ranking)</h3>
+  {% if p.llm_ranking %}
+  <div class="llm-output">{{ p.llm_ranking }}</div>
+  {% else %}
+  {% for fb in p.fallback_trains %}
+  <div class="copy-line">{{ fb.train_no }} {{ fb.train_name }} — {{ fb.travel_class }}/{{ fb.quota }}{% if fb.notes %} ({{ fb.notes }}){% endif %}</div>
+  {% endfor %}
+  {% endif %}
+</div>
+
+<div class="card sheet-section">
+  <h3>Passengers (copy into the passenger form)</h3>
+  {% for ps in p.passengers %}
+  <div class="copy-line">{{ ps.name }} · {{ ps.age }} · {{ ps.gender }} · berth: {{ ps.berth_pref or 'any' }} · {{ ps.id_type }} {{ ps.id_number }}</div>
+  {% endfor %}
+</div>
+
+<div class="card sheet-section">
+  <h3>Payment</h3>
+  {% if profile %}
+  <div class="copy-line">{{ profile.label }} ({{ profile.method_type }}){% if profile.note %} — {{ profile.note }}{% endif %}</div>
+  {% else %}
+  <p class="sub">No payment reminder set for this plan.</p>
+  {% endif %}
+</div>
+
+<div class="card sheet-section">
+  <h3>Checklist</h3>
+  <label style="display:block"><input type="checkbox" style="width:auto"> Logged into IRCTC, session active</label>
+  <label style="display:block"><input type="checkbox" style="width:auto"> Passenger list pre-filled in a master list on IRCTC (if using saved passenger list)</label>
+  <label style="display:block"><input type="checkbox" style="width:auto"> Payment app open and unlocked</label>
+  <label style="display:block"><input type="checkbox" style="width:auto"> Fallback trains open in separate tabs, ready to switch to</label>
+</div>
+
+<script>
+async function tick() {
+  try {
+    const r = await fetch("{{ url_for('api_countdown', plan_id=p.id) }}");
+    const d = await r.json();
+    let s = Math.max(0, Math.floor(d.seconds_left));
+    const h = String(Math.floor(s/3600)).padStart(2,'0');
+    const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const sec = String(s%60).padStart(2,'0');
+    document.getElementById('countdown').textContent = (d.seconds_left <= 0 ? "WINDOW OPEN " : "") + `${h}:${m}:${sec}`;
+  } catch (e) { /* offline tick, ignore */ }
+}
+tick();
+setInterval(tick, 1000);
+</script>
+{% endblock %}

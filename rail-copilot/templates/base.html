@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Rail Co-Pilot{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar">
+    <div class="brand">🚆 Rail Co-Pilot</div>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('journey_plan') }}">Journey Planner</a>
+    <a href="{{ url_for('pnr_list') }}">PNR Monitor</a>
+    <a href="{{ url_for('tatkal_list') }}">Tatkal Drill</a>
+    <div class="nav-sep"></div>
+    <a href="{{ url_for('passengers_page') }}">Passenger Master</a>
+    <a href="{{ url_for('payment_profiles_page') }}">Payment Profiles</a>
+    <a href="{{ url_for('settings_page') }}">Settings</a>
+    <a href="{{ url_for('logs_page') }}">Activity Log</a>
+    <div class="nav-sep"></div>
+    <div class="disclaimer">This app never auto-submits a booking or touches
+      irctc.co.in. It plans, monitors, and preps for you — you always make
+      the final click and solve any CAPTCHA yourself.</div>
+  </nav>
+  <main class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

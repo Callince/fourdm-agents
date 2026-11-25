@@ -1,0 +1,12 @@
+{%- assign places = product_variant.store_availabilities | where: 'pick_up_enabled', true -%}
+{%- if places.size > 0 -%}
+  <ul class="pickup">
+    {%- for place in places -%}
+      <li><strong>{{ place.location.name | escape }}</strong>: {% if place.available %}{{ 'pickup.ready' | t }} {{ place.pick_up_time | escape }}{% else %}{{ 'pickup.none' | t }}{% endif %}{{ place.location.address | format_address }}</li>
+    {%- endfor -%}
+  </ul>
+{%- endif -%}
+
+{% schema %}
+{ "name": "Pickup availability", "settings": [] }
+{% endschema %}

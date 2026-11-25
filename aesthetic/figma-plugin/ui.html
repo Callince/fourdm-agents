@@ -1,0 +1,373 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: var(--figma-color-bg, #fff); --ink: var(--figma-color-text, #1e1e1e); --muted: var(--figma-color-text-secondary, #6b6b6b);
+    --line: var(--figma-color-border, #e6e6e6); --raised: var(--figma-color-bg-secondary, #f5f5f5);
+    --accent: var(--figma-color-bg-brand, #0d99ff); --on-accent: var(--figma-color-text-onbrand, #fff);
+    --good: var(--figma-color-text-success, #14ae5c); --warn: var(--figma-color-text-warning, #b86200); --bad: var(--figma-color-text-danger, #e03e1a);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 12px/1.5 Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); }
+  main { padding: 14px 16px 18px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  header h1 { font-size: 13px; margin: 0; font-weight: 650; flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--raised); color: var(--muted); }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.on { color: var(--good); } .pill.off { color: var(--bad); } .pill.wait { color: var(--warn); }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .card h2 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 650; }
+  .lead { margin: 0 0 4px; font-weight: 600; }
+  .muted { color: var(--muted); margin: 0; }
+  label.tick { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; cursor: pointer; }
+  label.tick input { margin: 2px 0 0; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; background: var(--accent); color: var(--on-accent); }
+  button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  button.small { padding: 4px 9px; font-size: 11px; }
+  button[disabled] { opacity: .45; cursor: default; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .studies { list-style: none; margin: 0; padding: 0; max-height: 170px; overflow: auto; }
+  .studies li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .studies li:first-child { border-top: 0; }
+  .studies .who { flex: 1; min-width: 0; }
+  .studies .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .studies .who span { color: var(--muted); font-size: 11px; }
+  #log { font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); max-height: 160px; overflow: auto; white-space: pre-wrap; margin-top: 8px; }
+  #log div.bad { color: var(--bad); } #log b { color: var(--ink); }
+  .bar { height: 4px; border-radius: 4px; background: var(--raised); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  details { margin-top: 6px; }
+  details summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 4px 0; }
+  .field { margin-top: 8px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .field input { width: 100%; font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .result a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .drop { display: block; margin-top: 8px; padding: 18px 12px; border: 1.5px dashed var(--line); border-radius: 8px; text-align: center; color: var(--muted); cursor: pointer; font-weight: 600; }
+  .drop.over { border-color: var(--accent); color: var(--accent); }
+</style>
+<main>
+  <header>
+    <h1>Aesthetic+</h1>
+    <span class="pill wait" id="pill">Connecting…</span>
+  </header>
+
+  <section class="card" id="linkCard">
+    <h2>Live link</h2>
+    <p class="lead" id="linkLead">Looking for Aesthetic+…</p>
+    <p class="muted" id="linkSub"></p>
+    <label class="tick"><input type="checkbox" id="auto" checked> <span>Build pushes from Aesthetic+ automatically while this window is open</span></label>
+    <label class="tick"><input type="checkbox" id="replace" checked> <span>Replace this study’s pages from an earlier push (pages you made yourself are never touched)</span></label>
+    <div class="row hidden" id="waitingRow"><span class="muted" id="waitingText"></span><button class="small" id="buildWaiting">Build it now</button></div>
+  </section>
+
+  <section class="card hidden" id="buildCard">
+    <h2 id="buildTitle">Building</h2>
+    <div class="bar"><i id="barFill"></i></div>
+    <div id="log"></div>
+    <div class="row"><button class="ghost small" id="cancel">Cancel</button></div>
+  </section>
+
+  <section class="card hidden result" id="resultCard">
+    <h2>Last build</h2>
+    <p class="lead" id="resultText"></p>
+    <p class="muted" id="resultSub"></p>
+  </section>
+
+  <section class="card hidden" id="studiesCard">
+    <h2>Build a study into this file</h2>
+    <ul class="studies" id="studies"></ul>
+  </section>
+
+  <details id="settings">
+    <summary>Connection settings</summary>
+    <div class="field"><label for="origin">Aesthetic+ address</label><input id="origin" spellcheck="false"></div>
+    <div class="field"><label for="code">Connection code (Aesthetic+ → Design Visualiser → Figma)</label><input id="code" spellcheck="false" autocomplete="off"></div>
+    <div class="row"><button class="small" id="saveConn">Save and reconnect</button></div>
+  </details>
+  <section class="card" id="fileCard">
+    <h2>Build from a payload file</h2>
+    <p class="muted">Drop an Aesthetic+ payload (<code>figma.json</code>) here, or choose one. Works without the app running.</p>
+    <label class="drop" id="drop"><input type="file" id="file" accept=".json,application/json" hidden><span>Drop a .json payload, or click to choose</span></label>
+  </section>
+
+  <details>
+    <summary>Paste a payload link instead</summary>
+    <div class="field"><label for="url">Payload URL</label><input id="url" placeholder="http://localhost:4970/api/runs/7/figma.json" spellcheck="false"></div>
+    <div class="row"><button class="small" id="go">Build from link</button><button class="ghost small" id="close">Close</button></div>
+  </details>
+</main>
+<script>
+/* Stamped by Aesthetic+ when the plugin zip is downloaded. A copy imported
+   straight from the app's folder still has the placeholders, and asks for the
+   connection code instead. */
+const STAMP = { key: '__AP_LINK_KEY__', origin: '__AP_ORIGIN__' };
+const stamped = v => v && v.indexOf('__AP_') !== 0;
+
+const $ = s => document.querySelector(s);
+const post = msg => parent.postMessage({ pluginMessage: msg }, '*');
+const conn = { origin: stamped(STAMP.origin) ? STAMP.origin : 'http://localhost:4970', key: stamped(STAMP.key) ? STAMP.key : '' };
+let ctx = { file: { name: '', key: null }, user: null, version: '' };
+let building = null;      // the push being built, or { legacy: true }
+let waiting = null;       // a push the user chose not to auto-build
+let tick = 0, failures = 0, studiesAt = 0, timer = null;
+const pending = [];       // progress lines not yet sent to the app
+
+/* ------------------------------------------------------------ storage */
+const stored = {};
+function storeGet(key) {
+  return new Promise(resolve => { stored['_' + key] = resolve; post({ type: 'store-get', key }); setTimeout(() => resolve(null), 800); });
+}
+const storeSet = (key, value) => post({ type: 'store-set', key, value });
+
+/* ------------------------------------------------------------ helpers */
+function safe(html) {
+  // The builder's messages may carry <b>; nothing else is allowed through.
+  const d = document.createElement('div'); d.textContent = String(html || '');
+  return d.innerHTML.replace(/&lt;(\/?)b&gt;/g, '<$1b>');
+}
+function log(text, bad) {
+  const d = document.createElement('div'); if (bad) d.className = 'bad'; d.innerHTML = safe(text);
+  $('#log').appendChild(d); $('#log').scrollTop = 1e6;
+  if (building && building.id) pending.push({ text, bad: !!bad });
+}
+function pill(state, text) { const p = $('#pill'); p.className = 'pill ' + state; p.textContent = text; }
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function fit() { post({ type: 'resize', height: document.querySelector('main').scrollHeight + 8 }); }
+
+async function api(path, opts) {
+  opts = opts || {};
+  const r = await fetch(conn.origin + path, {
+    method: opts.method || 'GET',
+    headers: Object.assign({ 'X-AP-Link': conn.key, Accept: 'application/json' }, opts.body ? { 'Content-Type': 'application/json' } : {}),
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  if (opts.raw) { if (!r.ok) throw new Error('HTTP ' + r.status); return r; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+
+/* ------------------------------------------------------------ the link */
+async function poll() {
+  clearTimeout(timer);
+  if (building) { timer = setTimeout(poll, 2000); return; }
+  if (!conn.key) {
+    pill('off', 'Not paired');
+    $('#linkLead').textContent = 'Paste the connection code to pair with Aesthetic+.';
+    $('#linkSub').textContent = 'You will find it in Aesthetic+ → Design Visualiser → Figma. Or download the plugin from there again — that copy pairs itself.';
+    $('#settings').open = true; fit();
+    return;
+  }
+  tick++;
+  const wantStudies = Date.now() - studiesAt > 15000;
+  try {
+    const r = await api('/api/figma/link/hello', { method: 'POST', body: { file: ctx.file, user: ctx.user, version: ctx.version, wantStudies } });
+    failures = 0;
+    pill('on', 'Connected');
+    $('#linkLead').textContent = 'Connected to Aesthetic+ — ready.';
+    $('#linkSub').textContent = 'Press “Push to Figma” in the app and the design is built into “' + (ctx.file.name || 'this file') + '”.';
+    if (r.studies) { studiesAt = Date.now(); renderStudies(r.studies); }
+    if (r.push) {
+      if ($('#auto').checked) { await buildPush(r.push); }
+      else {
+        waiting = r.push;
+        $('#waitingText').textContent = 'A push is waiting: ' + (r.push.brand || 'study #' + r.push.run) + (r.push.pages ? ' (' + r.push.pages.length + ' pages)' : '');
+        show('#waitingRow', true); fit();
+      }
+    } else { waiting = null; show('#waitingRow', false); }
+  } catch (e) {
+    failures++;
+    if (e.status === 401) {
+      pill('off', 'Not paired');
+      $('#linkLead').textContent = 'Aesthetic+ did not accept this plugin’s connection code.';
+      $('#linkSub').textContent = e.message;
+      $('#settings').open = true;
+    } else {
+      pill('off', 'Not connected');
+      $('#linkLead').textContent = 'Cannot reach Aesthetic+ at ' + conn.origin + '.';
+      $('#linkSub').textContent = 'Is the app running? This keeps trying every few seconds — leave the window open.';
+    }
+    fit();
+  }
+  timer = setTimeout(poll, failures ? Math.min(10000, 2000 + failures * 1000) : 2000);
+}
+
+function renderStudies(list) {
+  const ul = $('#studies'); ul.innerHTML = '';
+  for (const s of list) {
+    const li = document.createElement('li');
+    const who = document.createElement('div'); who.className = 'who';
+    const b = document.createElement('b'); b.textContent = s.brand || ('Study #' + s.run);
+    const sp = document.createElement('span'); sp.textContent = '#' + s.run + (s.category ? ' · ' + s.category : '') + (s.built ? ' · built ' + String(s.built).slice(0, 10) : '');
+    who.appendChild(b); who.appendChild(sp);
+    const btn = document.createElement('button'); btn.className = 'small'; btn.textContent = 'Build';
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try { const r = await api('/api/figma/link/push', { method: 'POST', body: { run: s.run, replace: $('#replace').checked } }); await buildPush(r.push); }
+      catch (e) { alert(e.message); }
+      btn.disabled = false;
+    };
+    li.appendChild(who); li.appendChild(btn); ul.appendChild(li);
+  }
+  show('#studiesCard', list.length > 0); fit();
+}
+
+/* ------------------------------------------------------------ building */
+async function flush(final) {
+  if (!building || !building.id || !pending.length) return;
+  const lines = pending.splice(0, pending.length);
+  try {
+    const r = await api('/api/figma/link/push/' + building.id + '/progress', { method: 'POST', body: { lines } });
+    if (r.cancelled && building) { post({ type: 'cancel' }); }
+  } catch (e) { if (!final) pending.unshift.apply(pending, lines); }
+}
+setInterval(flush, 700);
+
+function startBuildUI(title) {
+  $('#log').textContent = ''; $('#barFill').style.width = '4%';
+  $('#buildTitle').textContent = title;
+  show('#buildCard', true); show('#waitingRow', false); show('#resultCard', false);
+  pill('wait', 'Building');
+  fit();
+}
+
+async function buildPush(push) {
+  building = { id: push.id, run: push.run, replace: push.replace !== false && $('#replace').checked };
+  startBuildUI('Building ' + (push.brand || 'study #' + push.run));
+  try {
+    log('Fetching the design from Aesthetic+…');
+    const payload = await api('/api/figma/link/push/' + push.id + '/payload');
+    log('Got <b>' + payload.meta.brand + '</b> — ' + payload.pages.length + ' pages, ' + payload.meta.sections + ' sections.');
+    const images = {};
+    const assets = payload.assets || [];
+    let got = 0;
+    for (const a of assets) {
+      try {
+        const r = await api('/api/figma/link/asset/' + push.run + '/' + a, { raw: true });
+        images[a] = new Uint8Array(await r.arrayBuffer());
+        got++;
+      } catch (e) { /* the plate stays */ }
+      $('#barFill').style.width = (4 + Math.round(26 * (got / Math.max(1, assets.length)))) + '%';
+    }
+    if (assets.length) log('Fetched <b>' + got + '</b> of ' + assets.length + ' photographs.', got < assets.length);
+    log('Building in Figma — large studies take a minute or two…');
+    post({ type: 'build', payload, images, replace: building.replace });
+  } catch (e) {
+    log(e.message, true);
+    await finish(false, e.message);
+  }
+}
+
+async function finish(ok, text, result) {
+  const b = building;
+  $('#barFill').style.width = '100%';
+  if (b && b.id) {
+    await flush(true);
+    try {
+      await api('/api/figma/link/push/' + b.id + '/done', { method: 'POST', body: ok
+        ? { ok: true, text, file: (result || {}).file || ctx.file, pages: (result || {}).pages || [], counts: (result || {}).counts || null }
+        : { ok: false, error: text } });
+    } catch (e) { /* the app will mark it stalled; the file is built either way */ }
+  }
+  building = null;
+  show('#buildCard', false);
+  show('#resultCard', true);
+  $('#resultText').textContent = ok ? 'Built: ' + text : 'Not built: ' + text;
+  $('#resultText').style.color = ok ? 'var(--good)' : 'var(--bad)';
+  $('#resultSub').textContent = ok ? 'The Cover page is open. Aesthetic+ shows links to every page.' : 'Nothing already in this file was changed by the failed build except pages it had finished.';
+  fit();
+  poll();
+}
+
+/* ------------------------------------------------------------ messages */
+onmessage = e => {
+  const m = (e.data || {}).pluginMessage;
+  if (!m) return;
+  if (m.type === 'context') { ctx = m.context; poll(); }
+  if (m.type === 'store' && stored['_' + m.key]) { stored['_' + m.key](m.value); delete stored['_' + m.key]; }
+  if (m.type === 'log') {
+    log(m.text, m.bad);
+    const bar = $('#barFill'); const now = parseFloat(bar.style.width) || 30;
+    bar.style.width = Math.min(96, Math.max(30, now + 1.5)) + '%';
+  }
+  if (m.type === 'done') { log('<b>Done.</b> ' + m.text); finish(true, m.text, m.result); }
+  if (m.type === 'fail') { log(m.text, true); finish(false, m.text); }
+};
+
+$('#cancel').onclick = async () => {
+  post({ type: 'cancel' });
+  if (building && building.id) { try { await flush(true); } catch (e) {} }
+};
+$('#buildWaiting').onclick = () => { if (waiting) { const w = waiting; waiting = null; buildPush(w); } };
+$('#saveConn').onclick = () => {
+  conn.origin = $('#origin').value.trim().replace(/\/+$/, '') || conn.origin;
+  const code = $('#code').value.trim();
+  if (code && code.indexOf('••') !== 0) conn.key = code;
+  storeSet('ap-conn', { origin: conn.origin, key: conn.key });
+  failures = 0; poll();
+};
+$('#go').onclick = async () => {
+  const url = $('#url').value.trim();
+  if (!url) return;
+  building = { legacy: true };
+  startBuildUI('Building from a link');
+  try {
+    log('Fetching ' + url);
+    // The pairing key goes with it, so the link also works when the app is
+    // protected by an access token (the plugin cannot hold the login cookie).
+    const r = await fetch(url, { headers: Object.assign({ Accept: 'application/json' }, conn.key ? { 'X-AP-Link': conn.key } : {}) });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' — is Aesthetic+ running, and is this study built?');
+    const payload = await r.json();
+    if (!payload || !payload.pages) throw new Error('That URL did not return an Aesthetic+ payload.');
+    log('Got <b>' + payload.meta.brand + '</b> — building (photographs come only through the live link).');
+    post({ type: 'build', payload, images: {}, replace: $('#replace').checked });
+  } catch (e) { log(String(e.message || e), true); finish(false, String(e.message || e)); }
+};
+$('#close').onclick = () => post({ type: 'close' });
+
+/* A payload file, dropped or chosen. Checked before anything is built, so a
+   wrong file is a clear message rather than a half-built page. Photographs come
+   only through the live link (a file has no way to carry them), so the plates
+   keep their gradients. */
+function validPayload(p) {
+  const need = ['meta', 'system', 'styles', 'components', 'pages'];
+  const missing = need.filter(k => !p || p[k] == null);
+  if (missing.length) return 'This is not an Aesthetic+ payload — it has no ' + missing.join(', ') + '.';
+  if (!Array.isArray(p.pages) || !p.pages.length) return 'The payload has no pages.';
+  if (!p.pages.every(pg => Array.isArray(pg.frames))) return 'A page in this payload has no frames.';
+  return null;
+}
+async function buildFile(f) {
+  if (!f || building) return;
+  let payload;
+  try { payload = JSON.parse(await f.text()); }
+  catch (e) { alert('That file is not valid JSON: ' + e.message); return; }
+  const bad = validPayload(payload);
+  if (bad) { alert(bad); return; }
+  building = { legacy: true };
+  startBuildUI('Building ' + (payload.meta.brand || f.name));
+  log('Read <b>' + f.name + '</b> — ' + payload.pages.length + ' pages. Building…');
+  post({ type: 'build', payload, images: {}, replace: $('#replace').checked });
+}
+$('#file').onchange = e => { buildFile(e.target.files[0]); e.target.value = ''; };
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => buildFile(e.dataTransfer.files[0]));
+['#auto', '#replace'].forEach(id => $(id).onchange = () => storeSet('ap-prefs', { auto: $('#auto').checked, replace: $('#replace').checked }));
+
+(async () => {
+  const saved = await storeGet('ap-conn');
+  // A freshly stamped plugin wins over an old saved code: downloading the
+  // plugin again is how someone re-pairs.
+  if (saved && saved.origin && !stamped(STAMP.origin)) conn.origin = saved.origin;
+  if (saved && saved.key && !stamped(STAMP.key)) conn.key = saved.key;
+  const prefs = await storeGet('ap-prefs');
+  if (prefs) { $('#auto').checked = prefs.auto !== false; $('#replace').checked = prefs.replace !== false; }
+  $('#origin').value = conn.origin; $('#code').value = conn.key ? '••••••••' + conn.key.slice(-4) : '';
+  $('#code').onfocus = () => { if ($('#code').value.indexOf('••') === 0) $('#code').value = ''; };
+  post({ type: 'hello' });
+})();
+</script>

@@ -1,0 +1,49 @@
+# ---- Secrets: never commit (keys live in .env files; see .env.example for the names) ----
+.env
+.env.*
+!.env.example
+**/vault.key
+*.pem
+client_secret*.json
+credentials.json
+token.json
+service-account*.json
+
+# ---- App data: client databases, uploads, runs, logs (copied to servers separately, never via git) ----
+/*/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# ---- Generated client output: reports, per-run report models, generated websites, old backups ----
+/*/exports/
+/*/backups/
+/aesthetic/websites_devp/
+
+# ---- Installed packages and builds (recreated on each machine) ----
+node_modules/
+.venv/
+.venv-win/
+.next/
+.next.mac/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# compiled binaries over GitHub's 100 MB limit (The Brain's app build, SEOAudit++'s Mac-only AI engine)
+/brain/dist/
+/seoaudit-plus/engine/bin/
+
+# ---- Leftovers and OS junk ----
+backup-before-env-*/
+*.bak
+*.bak-*
+.git-local-history/
+._*
+.DS_Store
+Thumbs.db
+.claude/

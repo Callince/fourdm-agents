@@ -1,0 +1,20 @@
+# Aesthetic+ design engine — selected PyTorch models (CPU). Install after requirements.txt:
+#   .venv/bin/pip install -r requirements-ml.txt
+#   .venv/bin/pip uninstall -y opencv-python opencv-python-headless opencv-contrib-python
+#   .venv/bin/pip install --force-reinstall --no-deps opencv-contrib-python-headless==5.1.0.95
+# (mediapipe and easyocr pull in their own OpenCV; three copies clash — keep only contrib-headless.)
+# Weights download on first use into data/models/ (AP_MODELS_DIR).
+torch==2.14.1
+torchvision==0.29.2
+rembg==2.0.69           # cutouts (u2net / isnet, CPU onnxruntime)
+onnxruntime==1.23.2
+open_clip_torch==4.2.2  # asset memory embeddings + LAION aesthetic head
+pyiqa==0.1.16           # MUSIQ / NIMA image quality
+easyocr==1.7.2          # OCR read-back of headlines and CTAs
+mediapipe==1.2.3        # face-aware crops
+# Reels (run in engine/reel_cli.py — a separate process: PyAV and OpenCV ship clashing libavdevice)
+av==17.1.0
+moviepy==2.2.1
+librosa==0.11.0
+faster-whisper==1.2.1
+pysubs2==1.8.1

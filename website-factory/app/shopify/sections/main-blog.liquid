@@ -1,0 +1,22 @@
+<section class="s s-page-hero" data-tone="base"><div class="wrap"><div class="copy"><h1 class="h0">{{ blog.title | escape }}</h1></div></div></section>
+<section class="s s-cards" data-tone="base">
+  <div class="wrap">
+    {%- paginate blog.articles by 12 -%}
+      <div class="grid">
+        {%- for article in blog.articles -%}
+          <article class="card">
+            {%- if article.image -%}<div class="media"><span class="pic">{{ article.image | image_url: width: 1200 | image_tag: loading: 'lazy', alt: '', sizes: '(min-width: 900px) 30vw, 100vw', widths: '360, 540, 720, 960, 1200' }}</span></div>{%- endif -%}
+            <p class="mutes">{{ article.published_at | time_tag: format: 'date' }}</p>
+            <h2 class="h3"><a href="{{ article.url }}">{{ article.title | escape }}</a></h2>
+            <p>{{ article.excerpt_or_content | strip_html | truncatewords: 28 | escape }}</p>
+          </article>
+        {%- endfor -%}
+      </div>
+      {%- render 'pagination', paginate: paginate -%}
+    {%- endpaginate -%}
+  </div>
+</section>
+
+{% schema %}
+{ "name": "Blog", "settings": [] }
+{% endschema %}

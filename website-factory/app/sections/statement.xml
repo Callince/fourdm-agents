@@ -1,0 +1,3 @@
+<section class="s s-statement" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If><Title of="s.title" as="h2" class="big" data-reveal="words"/><Btn of="s.cta" kind="text"/></div>
+</section>

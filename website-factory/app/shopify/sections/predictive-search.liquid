@@ -1,0 +1,27 @@
+{%- if predictive_search.performed -%}
+  <div class="predict" id="predictive-search-results">
+    {%- if predictive_search.resources.products.size > 0 -%}
+      <h2 class="h4" id="predict-products">{{ 'search.products' | t }}</h2>
+      <ul role="listbox" aria-labelledby="predict-products">
+        {%- for product in predictive_search.resources.products -%}
+          <li role="option" aria-selected="false"><a href="{{ product.url }}">
+            <span class="pic">{%- if product.featured_media -%}{{ product.featured_media | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', sizes: '56px', widths: '56, 112, 160' }}{%- endif -%}</span>
+            <span>{{ product.title | escape }}</span></a>{%- render 'price', product: product -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+    {%- if predictive_search.resources.collections.size > 0 or predictive_search.resources.pages.size > 0 or predictive_search.resources.articles.size > 0 -%}
+      <ul>
+        {%- for item in predictive_search.resources.collections -%}<li><a href="{{ item.url }}">{{ item.title | escape }}</a></li>{%- endfor -%}
+        {%- for item in predictive_search.resources.pages -%}<li><a href="{{ item.url }}">{{ item.title | escape }}</a></li>{%- endfor -%}
+        {%- for item in predictive_search.resources.articles -%}<li><a href="{{ item.url }}">{{ item.title | escape }}</a></li>{%- endfor -%}
+      </ul>
+    {%- endif -%}
+    <a class="btn text" href="{{ routes.search_url }}?q={{ predictive_search.terms | url_encode }}&options[prefix]=last">{{ 'search.all' | t: terms: predictive_search.terms }}</a>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{ "name": "Search suggestions", "settings": [] }
+{% endschema %}

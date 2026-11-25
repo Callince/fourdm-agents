@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Journey Planner - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Journey Planner</h1>
+<p class="sub">Compare trains, alternate routes, classes, quotas, and boarding points. Add each
+candidate option you're seeing on IRCTC (or let the configured API fetch them), and the LLM will
+rank them — including split-PNR / alternate-boarding-point combinations worth considering.</p>
+
+<form method="post">
+  <div class="card">
+    <h2 style="margin-top:0">Journey</h2>
+    <div class="row">
+      <div class="field"><label>From station</label><input name="from_station" required placeholder="NDLS"></div>
+      <div class="field"><label>To station</label><input name="to_station" required placeholder="BCT"></div>
+      <div class="field"><label>Date</label><input name="journey_date" type="date" required></div>
+      <div class="field"><label>Preferred class</label>
+        <select name="travel_class">
+          <option>1A</option><option>2A</option><option selected>3A</option><option>SL</option><option>CC</option><option>2S</option>
+        </select>
+      </div>
+      <div class="field"><label>Preferred quota</label>
+        <select name="quota"><option>GENERAL</option><option>TATKAL</option><option>PREMIUM TATKAL</option><option>LADIES</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Preferences / notes for the advisor (flexibility, must-avoid, etc.)</label>
+      <textarea name="preferences" placeholder="e.g. flexible ±1 day, prefer daytime travel, willing to split PNR, 2 adults + 1 child"></textarea>
+    </div>
+    {% if rail_api_mode == 'rapidapi_generic' %}
+    <div class="field">
+      <label><input type="checkbox" name="use_api" value="1" checked style="width:auto"> Also fetch live options from the configured rail-data API</label>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Candidate options {% if rail_api_mode == 'manual' %}(manual entry — no API configured){% endif %}</h2>
+    <p class="help">Add one row per option you want compared: a direct train, an alternate route,
+      a different class/quota on the same train, or a different boarding point.</p>
+    <div id="opt-rows"></div>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="addOptRow()">+ Add option</button>
+  </div>
+
+  <button class="btn" type="submit">Rank these options</button>
+</form>
+
+<template id="opt-row-template">
+  <div class="dyn-row">
+    <input name="opt_train_no" placeholder="Train no">
+    <input name="opt_train_name" placeholder="Train name">
+    <input name="opt_boarding" placeholder="Boarding point">
+    <select name="opt_class"><option>1A</option><option>2A</option><option>3A</option><option>SL</option><option>CC</option><option>2S</option></select>
+    <select name="opt_quota"><option>GENERAL</option><option>TATKAL</option><option>PREMIUM TATKAL</option><option>LADIES</option></select>
+    <input name="opt_status" placeholder="Status e.g. WL 12 / RAC 3 / AVAILABLE 45">
+    <input name="opt_fare" placeholder="Fare (optional)">
+    <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+  </div>
+</template>
+
+<script>
+function addOptRow() {
+  const tpl = document.getElementById('opt-row-template');
+  document.getElementById('opt-rows').appendChild(tpl.content.cloneNode(true));
+}
+addOptRow();
+</script>
+{% endblock %}

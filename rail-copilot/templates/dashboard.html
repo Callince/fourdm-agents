@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="sub">Current time (IST): {{ now_ist.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+
+{% if not configured %}
+<div class="card" style="border-color: var(--warn);">
+  <strong>Setup needed:</strong> add your OpenRouter API key in
+  <a href="{{ url_for('settings_page') }}">Settings</a> before the planner, PNR monitor, or
+  Tatkal drill can generate recommendations.
+</div>
+{% endif %}
+
+<div class="grid">
+  <div class="card">
+    <h2 style="margin-top:0">Active PNR watches</h2>
+    {% if watches %}
+    <table>
+      <tr><th>PNR</th><th>Train</th><th>Status</th><th>Call</th></tr>
+      {% for w in watches %}
+      <tr>
+        <td><a href="{{ url_for('pnr_view', watch_id=w.id) }}">{{ w.pnr_number }}</a></td>
+        <td>{{ w.train_no }}</td>
+        <td>{{ w.current_status or 'not checked yet' }}{% if w.current_waitlist %} (WL {{ w.current_waitlist }}){% endif %}</td>
+        <td>
+          {% if w.last_recommendation and 'CALL: HOLD' in w.last_recommendation %}<span class="badge badge-hold">HOLD</span>
+          {% elif w.last_recommendation and 'CALL: SWITCH' in w.last_recommendation %}<span class="badge badge-switch">SWITCH</span>
+          {% elif w.last_recommendation and 'CALL: GO_TATKAL' in w.last_recommendation %}<span class="badge badge-tatkal">TATKAL</span>
+          {% else %}<span class="badge badge-info">-</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="sub">No PNR being watched. <a href="{{ url_for('pnr_new') }}">Add one</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Upcoming Tatkal plans</h2>
+    {% if plans %}
+    <table>
+      <tr><th>Date</th><th>Train</th><th>Window opens</th></tr>
+      {% for p in plans %}
+      <tr>
+        <td>{{ p.journey_date }}</td>
+        <td><a href="{{ url_for('tatkal_view', plan_id=p.id) }}">{{ p.primary_train_no }}</a></td>
+        <td>{{ p.opens_at.strftime('%Y-%m-%d %H:%M') }}{% if p.alert_fired %} (alerted){% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="sub">No Tatkal plan yet. <a href="{{ url_for('tatkal_new') }}">Build one</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Recent journeys planned</h2>
+    {% if journeys %}
+    <table>
+      <tr><th>Route</th><th>Date</th></tr>
+      {% for j in journeys %}
+      <tr>
+        <td><a href="{{ url_for('journey_view', journey_id=j.id) }}">{{ j.from_station }} → {{ j.to_station }}</a></td>
+        <td>{{ j.journey_date }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="sub">Nothing planned yet. <a href="{{ url_for('journey_plan') }}">Plan a journey</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Recent activity</h2>
+    {% if activity %}
+    <table>
+      {% for a in activity[:8] %}
+      <tr><td>{{ a.created_at[:16] }}</td><td>{{ a.summary }}</td></tr>
+      {% endfor %}
+    </table>
+    <p><a href="{{ url_for('logs_page') }}">Full log →</a></p>
+    {% else %}
+    <p class="sub">Nothing logged yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

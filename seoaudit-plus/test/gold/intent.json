@@ -1,0 +1,16 @@
+{"capability":"intent","labels":["informational","commercial","transactional","navigational"],
+ "note":"Starter gold set, hand-labelled. Plan v4 asks for 500 keywords labelled by the SEO specialists; extend this file — the harness reads whatever is here.",
+ "items":[
+ ["how to charge an electric scooter","informational"],["what is a bldc motor","informational"],["electric scooter battery life","informational"],["how long does an ev battery last","informational"],
+ ["is electric scooter good for long distance","informational"],["difference between lithium and lead acid battery","informational"],["ev subsidy in india explained","informational"],["how to reduce electricity bill","informational"],
+ ["what is seo","informational"],["why is my scooter not starting","informational"],["electric scooter range in rain","informational"],["how many units to charge ev scooter","informational"],
+ ["best electric scooter in india","commercial"],["top 10 electric bikes 2026","commercial"],["ola s1 pro vs ather 450x","commercial"],["electric scooter reviews","commercial"],
+ ["best ev scooter under 1 lakh","commercial"],["cheapest electric scooter with good range","commercial"],["ather vs tvs iqube which is better","commercial"],["best low speed electric scooter","commercial"],
+ ["komaki vs okinawa","commercial"],["best ceiling fan for home","commercial"],["top rated wireless earbuds","commercial"],["best seo tools for agencies","commercial"],
+ ["buy electric scooter online","transactional"],["electric scooter emi offer","transactional"],["book ola s1 test ride","transactional"],["electric scooter price","transactional"],
+ ["komaki xgt km price","transactional"],["ather 450x on road price bangalore","transactional"],["electric scooter dealership franchise apply","transactional"],["order ev charger","transactional"],
+ ["buy ceiling fan online","transactional"],["electric scooter discount diwali","transactional"],["tvs iqube booking amount","transactional"],["electric scooter showroom near me","transactional"],
+ ["komaki","navigational"],["ola electric login","navigational"],["ather energy customer care","navigational"],["bajaj chetak official website","navigational"],
+ ["komaki.in","navigational"],["hero vida app","navigational"],["tvs iqube service center","navigational"],["okinawa scooters contact number","navigational"],
+ ["google search console","navigational"],["dataforseo login","navigational"],["amazon","navigational"],["flipkart electric scooter","navigational"]
+ ]}

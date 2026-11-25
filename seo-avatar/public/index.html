@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B2447">
+<title>SEO Avatar — Automated SEO Strategy Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230B2447'/><text x='50' y='68' font-size='48' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>SA</text></svg>">
+</head>
+<body>
+
+<!-- ============ SCREEN 1 · SPLASH ============ -->
+<section id="screen-splash" class="screen splash active">
+  <div class="splash-inner">
+    <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="orbit orbit-1" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <circle class="orbit orbit-2" cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <circle cx="60" cy="60" r="28" fill="#fff"/>
+      <text x="60" y="70" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="26" fill="#0B2447">SA</text>
+      <circle class="satellite" cx="60" cy="8" r="5" fill="#4E8CFF"/>
+    </svg>
+    <h1 class="splash-word">SEO&nbsp;<span>AVATAR</span></h1>
+    <p class="splash-tag">Automated SEO Strategy Builder</p>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</section>
+
+<!-- ============ APP CHROME ============ -->
+<header id="appbar" class="appbar hidden">
+  <div class="appbar-brand">
+    <div class="mark">SA</div>
+    <div class="brandtext"><strong>SEO Avatar</strong><span>Strategy Builder</span></div>
+  </div>
+  <nav class="steps" id="stepnav" aria-label="Progress">
+    <button class="step" data-goto="input"><i>1</i><em>Brief</em></button>
+    <button class="step" data-goto="discovery"><i>2</i><em>Keywords</em></button>
+    <button class="step" data-goto="selection"><i>3</i><em>Selection</em></button>
+    <button class="step" data-goto="clusters"><i>4</i><em>Clusters</em></button>
+    <button class="step" data-goto="narratives"><i>5</i><em>Narratives</em></button>
+    <button class="step" data-goto="contentplan"><i>6</i><em>Content</em></button>
+  </nav>
+  <div class="appbar-right">
+    <span class="pill" id="pill-dfs" title="DataForSEO connection">DataForSEO</span>
+    <button class="iconbtn" id="btn-settings" title="Connections & settings" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main id="app" class="hidden">
+
+  <!-- ============ SCREEN 2 · INPUT FORM ============ -->
+  <section id="screen-input" class="screen">
+    <div class="container narrow">
+      <div class="card form-card">
+        <div class="card-head">
+          <h2>Campaign Brief</h2>
+          <p>Tell SEO Avatar about the brand. The agent fleet uses every field to build your strategy.</p>
+        </div>
+        <form id="brief-form" novalidate>
+          <div class="grid-2">
+            <div class="field"><label for="f-brand">Brand *</label><input id="f-brand" required placeholder="e.g. Fourdm"></div>
+            <div class="field"><label for="f-category">Brand Category *</label><input id="f-category" required placeholder="e.g. Digital Marketing Agency"></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="f-url">Brand URL *</label><input id="f-url" type="url" required placeholder="https://www.example.com"></div>
+            <div class="field"><label for="f-country">Country *</label><input id="f-country" required placeholder="e.g. India" list="countries">
+              <datalist id="countries"><option>India</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Australia</option><option>Singapore</option><option>UAE</option><option>Germany</option><option>France</option></datalist>
+            </div>
+          </div>
+          <div class="field">
+            <label>Competitors <small>brand names or URLs — add as many as you want to benchmark, none compulsory</small></label>
+            <div id="competitors" class="competitors"></div>
+            <button type="button" class="btn ghost small" id="add-competitor">+ Add competitor</button>
+          </div>
+          <div class="field"><label for="f-target">Keyword Target *</label><input id="f-target" required placeholder="Seed topics, comma separated — e.g. performance marketing, seo services"></div>
+          <div class="field"><label for="f-objective">Objective of SEO Campaign *</label>
+            <textarea id="f-objective" rows="3" required placeholder="e.g. Grow qualified organic leads by 40% in 6 months and build AI-search visibility for the brand"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn primary large" id="btn-build">Strategy Builder →</button>
+          </div>
+          <p class="form-error" id="form-error" role="alert"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AGENT PROGRESS (shared) ============ -->
+  <section id="screen-progress" class="screen">
+    <div class="container narrow">
+      <div class="card progress-card">
+        <div class="agent-orb"><span></span><span></span><span></span></div>
+        <h2 id="progress-title">Working…</h2>
+        <p id="progress-message" class="progress-msg">Initializing agent…</p>
+        <div class="progressbar"><div id="progress-fill"></div></div>
+        <p class="progress-pct"><span id="progress-pct">0</span>%</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3 · KEYWORD DISCOVERY DASHBOARD ============ -->
+  <section id="screen-discovery" class="screen">
+    <div class="container">
+      <div class="page-head">
+        <div><h2>Keyword Universe</h2><p id="discovery-sub">Exhaustive keyword list built by the discovery agent.</p></div>
+        <div class="page-actions">
+          <button class="btn ghost" id="btn-xlsx-discovery">⬇ Download .xlsx</button>
+        </div>
+      </div>
+      <div class="statrow" id="discovery-stats"></div>
+      <div class="card table-card">
+        <div class="table-tools">
+          <div class="tabs" id="discovery-tabs"></div>
+          <input class="search" id="discovery-search" placeholder="Search keywords…">
+        </div>
+        <div class="add-row">
+          <input id="add-kw" placeholder="Add a keyword manually…">
+          <select id="add-type">
+            <option value="primary">Primary</option><option value="secondary" selected>Secondary</option>
+            <option value="related">Related</option><option value="longtail">Long tail</option>
+            <option value="competitor">Competitor</option><option value="ai">AI optimization</option>
+          </select>
+          <button class="btn small" id="btn-add-kw">+ Add</button>
+        </div>
+        <div class="table-scroll">
+          <table id="discovery-table">
+            <thead><tr><th>Keyword</th><th>Category</th><th>Search vol / mo</th><th>KW difficulty</th><th>Optimization</th><th>Brand rank</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="footer-ctas">
+        <button class="btn ghost" data-back="input">← Back</button>
+        <button class="btn primary large" id="btn-run-selection">Run KW Selection →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 4 · KEYWORD SELECTION DASHBOARD ============ -->
+  <section id="screen-selection" class="screen">
+    <div class="container">
+      <div class="page-head">
+        <div><h2>Optimize Your Right Set of Keywords</h2><p id="selection-sub">Objective-driven portfolio chosen by the selection agent.</p></div>
+        <div class="page-actions"><button class="btn ghost" id="btn-xlsx-selection">⬇ Download .xlsx</button></div>
+      </div>
+      <div class="statrow" id="selection-stats"></div>
+      <div class="card table-card">
+        <div class="table-tools">
+          <div class="tabs" id="selection-tabs"></div>
+          <input class="search" id="selection-search" placeholder="Search selected keywords…">
+        </div>
+        <div class="add-row">
+          <input id="sel-add-kw" placeholder="Add a keyword to the selection…">
+          <select id="sel-add-type">
+            <option value="primary">Primary</option><option value="secondary" selected>Secondary</option>
+            <option value="related">Related</option><option value="longtail">Long tail</option>
+            <option value="competitor">Competitor</option><option value="ai">AI optimization</option>
+          </select>
+          <button class="btn small" id="btn-sel-add-kw">+ Add</button>
+        </div>
+        <div class="table-scroll">
+          <table id="selection-table">
+            <thead><tr><th>Keyword</th><th>Category</th><th>Search vol / mo</th><th>KW difficulty</th><th>Score</th><th>Why selected</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="footer-ctas">
+        <button class="btn ghost" data-back="discovery">← Back</button>
+        <button class="btn primary large" id="btn-run-cluster">Run KW Cluster →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 5 · CLUSTERS ============ -->
+  <section id="screen-clusters" class="screen">
+    <div class="container">
+      <div class="page-head">
+        <div><h2>Cluster Your Keywords</h2><p>Strategic clusters engineered for maximum share of voice.</p></div>
+        <div class="page-actions"><button class="btn ghost" id="btn-xlsx-clusters">⬇ Download .xlsx</button></div>
+      </div>
+      <div class="statrow" id="cluster-stats"></div>
+      <div id="cluster-list" class="cluster-list"></div>
+      <div class="footer-ctas">
+        <button class="btn ghost" data-back="selection">← Back</button>
+        <button class="btn primary large" id="btn-run-narratives">Run KW Narratives →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 6 · NARRATIVES ============ -->
+  <section id="screen-narratives" class="screen">
+    <div class="container">
+      <div class="page-head">
+        <div><h2>Building Your Keyword Narratives</h2><p>Content narratives, hooks, CTAs and placement plans per cluster.</p></div>
+        <div class="page-actions"><button class="btn ghost" id="btn-xlsx-narratives">⬇ Download .xlsx</button></div>
+      </div>
+      <div id="narrative-list" class="narrative-list"></div>
+      <div class="footer-ctas">
+        <button class="btn ghost" data-back="clusters">← Back</button>
+        <button class="btn primary large" id="btn-write-content">Write Content →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 7 · CONTENT REQUIREMENTS FORM ============ -->
+  <section id="screen-contentplan" class="screen">
+    <div class="container">
+      <div class="page-head">
+        <div><h2>Content Requirements</h2>
+          <p>The content-planning agent drew these buckets from your narratives. Tick what you need, set how many of each, pick the output format — then submit to trigger the writing sub-agents.</p></div>
+        <div class="page-actions"><span class="pill dark" id="plan-count">0 deliverables</span></div>
+      </div>
+      <div id="plan-list" class="plan-list"></div>
+      <div class="footer-ctas">
+        <button class="btn ghost" data-back="narratives">← Back</button>
+        <button class="btn primary large" id="btn-submit-plan">Submit — Run Writing Agents →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 8 · CONTENT LIBRARY ============ -->
+  <section id="screen-library" class="screen">
+    <div class="container">
+      <div class="page-head">
+        <div><h2>Content Library</h2><p>Every deliverable written by the sub-agents, ready to download.</p></div>
+        <div class="page-actions"><button class="btn ghost" id="btn-more-content">+ Write more content</button></div>
+      </div>
+      <div class="statrow" id="library-stats"></div>
+      <div id="library-list" class="library-list"></div>
+      <div class="footer-ctas">
+        <button class="btn ghost" data-back="contentplan">← Back</button>
+        <button class="btn primary large" id="btn-finish">Finish ✓</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal-backdrop hidden" id="settings-modal">
+  <div class="modal card" role="dialog" aria-label="Connections">
+    <h3>Connections</h3>
+    <p class="muted">Content is written <b>only by Claude</b> — an Anthropic API key is required to write any content (the strategy screens still run on the built-in engine and live DataForSEO when connected).</p>
+    <div class="field"><label>DataForSEO login (email)</label><input id="s-dfs-login" autocomplete="off" placeholder="login@company.com"></div>
+    <div class="field"><label>DataForSEO password / API key</label><input id="s-dfs-pass" type="password" autocomplete="off" placeholder="••••••••"></div>
+    <div class="field"><label>Anthropic API key <small>Claude writes every piece of content when set</small></label><input id="s-claude" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
+    <div class="field"><label>Model <small>valid IDs: claude-sonnet-5, claude-opus-4-8, claude-haiku-4-5-20251001</small></label><input id="s-model" autocomplete="off" placeholder="claude-sonnet-5"></div>
+    <div class="field"><label>Project Brain <small>paste brand knowledge; or drop files in the <code>brain/</code> folder on the server</small></label><textarea id="s-brain" rows="3" placeholder="Positioning, tone of voice, key products + product-page URLs, proof points, do's and don'ts…"></textarea></div>
+    <p class="muted" id="brain-status" style="margin:-6px 0 10px">Project Brain: 0 characters loaded</p>
+    <div class="form-actions">
+      <button class="btn ghost" id="s-cancel">Cancel</button>
+      <button class="btn primary" id="s-save">Save connections</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

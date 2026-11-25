@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Build a Tatkal Plan - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Build a Tatkal Plan</h1>
+
+<form method="post">
+  <div class="card">
+    <h2 style="margin-top:0">Journey & primary train</h2>
+    <div class="row">
+      <div class="field"><label>Journey date</label><input name="journey_date" type="date" required></div>
+      <div class="field"><label>Class</label>
+        <select name="travel_class"><option>1A</option><option>2A</option><option selected>3A</option><option>SL</option></select>
+      </div>
+      <div class="field"><label>Quota</label>
+        <select name="quota"><option selected>TATKAL</option><option>PREMIUM TATKAL</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label>From</label><input name="from_station"></div>
+      <div class="field"><label>To</label><input name="to_station"></div>
+      <div class="field"><label>Boarding point</label><input name="boarding_point"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Primary train number</label><input name="primary_train_no" required></div>
+      <div class="field"><label>Primary train name</label><input name="primary_train_name"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Fallback trains (ranked by the advisor)</h2>
+    <p class="help">Add every alternate train/class/quota you'd accept if the primary doesn't
+      confirm — the advisor ranks all of them by realistic odds during the Tatkal rush.</p>
+    <div id="fb-rows"></div>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="addFbRow()">+ Add fallback</button>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Passengers</h2>
+    {% if passengers %}
+    {% for p in passengers %}
+    <label style="display:flex; gap:8px; align-items:center; font-size:14px; color:var(--text)">
+      <input type="checkbox" name="passenger_ids" value="{{ p.id }}" style="width:auto"> {{ p.name }} ({{ p.age }}, {{ p.gender }})
+    </label>
+    {% endfor %}
+    {% else %}
+    <p class="sub">No saved passengers yet. <a href="{{ url_for('passengers_page') }}">Add some first</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Payment & alert</h2>
+    <div class="row">
+      <div class="field">
+        <label>Payment reminder profile</label>
+        <select name="payment_profile_id">
+          <option value="">None</option>
+          {% for pf in profiles %}<option value="{{ pf.id }}">{{ pf.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>Alert me this many minutes before the window opens</label>
+        <input name="alert_minutes_before" type="number" value="10" min="1"></div>
+    </div>
+    {% if not profiles %}<p class="help">No payment profiles saved. <a href="{{ url_for('payment_profiles_page') }}">Add one</a> (label only — never card numbers).</p>{% endif %}
+  </div>
+
+  <button class="btn" type="submit">Create plan & rank fallbacks</button>
+</form>
+
+<template id="fb-row-template">
+  <div class="dyn-row">
+    <input name="fb_train_no" placeholder="Train no">
+    <input name="fb_train_name" placeholder="Train name">
+    <select name="fb_class"><option>1A</option><option>2A</option><option>3A</option><option>SL</option></select>
+    <select name="fb_quota"><option>TATKAL</option><option>PREMIUM TATKAL</option><option>GENERAL</option></select>
+    <input name="fb_notes" placeholder="Notes e.g. last-seen WL trend">
+    <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+  </div>
+</template>
+<script>
+function addFbRow() {
+  const tpl = document.getElementById('fb-row-template');
+  document.getElementById('fb-rows').appendChild(tpl.content.cloneNode(true));
+}
+addFbRow();
+</script>
+{% endblock %}

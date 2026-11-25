@@ -1,0 +1,21 @@
+# /etc/systemd/system/fourdm-dashboard.service
+# Runs the dashboard at boot; the dashboard starts every app (and is the only way in to them).
+# KillMode=process: restarting the dashboard (e.g. after an update) leaves the 27 apps running;
+# the new dashboard finds them already up. To restart the apps too, see DEPLOY.md.
+[Unit]
+Description=fourdm Apps Dashboard (sign-in gateway for every app)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=fourdm
+WorkingDirectory=/home/fourdm/AIAgents
+ExecStart=/usr/local/bin/node /home/fourdm/AIAgents/dashboard/server.js
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

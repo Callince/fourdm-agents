@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Watch a PNR - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Watch a new PNR</h1>
+<form method="post">
+  <div class="card">
+    <div class="row">
+      <div class="field"><label>PNR number</label><input name="pnr_number" required maxlength="10"></div>
+      <div class="field"><label>Train number</label><input name="train_no"></div>
+      <div class="field"><label>Train name</label><input name="train_name"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Journey date</label><input name="journey_date" type="date" required></div>
+      <div class="field"><label>Scheduled departure time (optional, improves chart-deadline accuracy)</label><input name="departure_time" type="time"></div>
+      <div class="field"><label>Class</label>
+        <select name="travel_class"><option>1A</option><option>2A</option><option selected>3A</option><option>SL</option><option>CC</option><option>2S</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Poll interval (minutes)</label><input name="poll_interval_minutes" type="number" value="60" min="5"></div>
+      <div class="field"><label>Chart-prep buffer (hours before departure)</label><input name="chart_prep_hours_before" type="number" step="0.5" value="4"></div>
+    </div>
+    {% if pnr_api_mode == 'manual' %}
+    <p class="help">No PNR API configured — you'll update status manually from the watch page.
+      Optionally give the current status to start with:</p>
+    <div class="row">
+      <div class="field"><label>Current status</label><input name="initial_status" placeholder="WL 24 / GNWL"></div>
+      <div class="field"><label>Current waitlist number</label><input name="initial_waitlist" type="number"></div>
+    </div>
+    {% else %}
+    <p class="help">A PNR API is configured — status will be polled automatically at the interval above.</p>
+    {% endif %}
+  </div>
+  <button class="btn" type="submit">Start watching</button>
+</form>
+{% endblock %}

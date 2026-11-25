@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07070e" media="(prefers-color-scheme: dark)">
+<title>The Brain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Mona+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<script>
+  // Apply the saved theme before first paint so there is no flash of the wrong mode.
+  try { var t = localStorage.getItem('brain-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+</head>
+<body>
+
+<!-- Mobile drawer control. Navigation chrome only — the rail's contents,
+     tab wiring and every workflow below are untouched. -->
+<button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+  <i></i><i></i><i></i>
+</button>
+<div class="nav-scrim" id="navScrim"></div>
+
+<aside class="rail">
+  <div class="brand">
+    <div class="brand-mark">◉</div>
+    <div><div class="brand-name">The Brain</div><div class="brand-sub">composite cognition</div></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="think">Think</button>
+    <button class="tab" data-view="memory">Memory</button>
+    <button class="tab" data-view="identity">Identity</button>
+    <button class="tab" data-view="prompts">Prompt Master</button>
+    <button class="tab" data-view="traits">Traits</button>
+    <button class="tab" data-view="knowledge">Knowledge Base</button>
+    <button class="tab" data-view="skills">Skills</button>
+    <button class="tab" data-view="connectors">Connectors</button>
+    <button class="tab" data-view="settings">Settings</button>
+  </nav>
+
+  <div class="regions" id="regionList"></div>
+
+  <div class="rail-foot">
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle light or dark theme">
+      <span class="tt-icon" id="themeIcon">◐</span><span id="themeLabel">Theme</span>
+    </button>
+    <div class="memstat" id="memStat"></div>
+    <button class="btn btn-ghost btn-sm" id="btnSleep">Consolidate memory</button>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- ============ THINK ============ -->
+  <section class="view active" id="view-think">
+    <header class="head">
+      <div>
+        <h1>Think</h1>
+        <p class="sub">Four regions deliberate; the prefrontal cortex decides.</p>
+      </div>
+      <div class="head-actions">
+        <select id="modeSel" class="sel">
+          <option value="auto">Auto — pick mode from the request</option>
+          <option value="reflex">Reflex — fast, single region</option>
+          <option value="focused">Focused — one specialist + executive</option>
+          <option value="deliberate">Deliberate — full cortex</option>
+          <option value="deep">Deep — cortex + self-critique</option>
+          <option value="comprehensive">Comprehensive — decompose, build, integrate</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="btnNew">New session</button>
+      </div>
+    </header>
+
+    <div class="think-body">
+      <div class="sessions" id="sessionList"></div>
+      <div class="stream" id="stream">
+        <div class="empty">
+          <div class="empty-mark">◉</div>
+          <h2>Nothing on my mind yet</h2>
+          <p>Ask something. I'll recall what I know, deliberate across regions, and commit to an answer.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="attachStrip" class="attach-strip" hidden></div>
+    <div class="composer">
+      <button class="attach-btn" id="btnAttach" title="Attach a file" aria-label="Attach a file">+</button>
+      <input type="file" id="fileInput" multiple hidden>
+      <textarea id="prompt" rows="3" placeholder="What are we thinking about?  ·  Enter to send, Shift+Enter for a new line"></textarea>
+      <button class="btn btn-primary" id="btnThink">Think</button>
+    </div>
+    <div class="progress" id="progress" hidden><div class="bar"><i></i></div><span id="progressMsg"></span><span class="progress-elapsed" id="progressElapsed"></span></div>
+  </section>
+
+  <!-- ============ MEMORY ============ -->
+  <section class="view" id="view-memory">
+    <header class="head">
+      <div>
+        <h1>Memory</h1>
+        <p class="sub">Episodes fade. Facts and patterns persist. Recall reinforces.</p>
+      </div>
+      <div class="head-actions">
+        <input id="memSearch" class="sel" placeholder="Search by association…">
+        <button class="btn btn-ghost btn-sm" id="btnPrune">Run decay</button>
+      </div>
+    </header>
+
+    <div class="filters" id="memFilters">
+      <button class="chip active" data-kind="all">All</button>
+      <button class="chip" data-kind="semantic">Semantic — what I know</button>
+      <button class="chip" data-kind="procedural">Procedural — how I work</button>
+      <button class="chip" data-kind="episodic">Episodic — what happened</button>
+    </div>
+
+    <div class="add-row">
+      <select id="newMemKind" class="sel sel-sm">
+        <option value="semantic">Semantic</option>
+        <option value="procedural">Procedural</option>
+      </select>
+      <input id="newMemContent" class="sel" placeholder="Teach me something directly — a fact, or a 'when X, do Y' rule…">
+      <button class="btn btn-sm" id="btnAddMem">Encode</button>
+    </div>
+
+    <div class="mem-list" id="memList"></div>
+  </section>
+
+  <!-- ============ IDENTITY ============ -->
+  <section class="view" id="view-identity">
+    <header class="head">
+      <div>
+        <h1>Identity</h1>
+        <p class="sub">Standing directives. Always injected, never decays — this is the self-concept.</p>
+      </div>
+    </header>
+
+    <div class="add-row">
+      <input id="newIdLabel" class="sel sel-sm" placeholder="Label (e.g. role, voice)">
+      <input id="newIdContent" class="sel" placeholder="e.g. I work for a digital marketing agency; every recommendation must be executable this quarter.">
+      <button class="btn btn-sm" id="btnAddId">Add</button>
+    </div>
+
+    <div class="mem-list" id="idList"></div>
+  </section>
+
+  <!-- ============ PROMPT MASTER ============ -->
+  <section class="view" id="view-prompts">
+    <header class="head">
+      <div>
+        <h1>Prompt Master</h1>
+        <p class="sub">Write the brief once. Execute. The Brain works it the way a master of the craft would.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost btn-sm" id="btnSavePrompts">Save brief</button>
+      </div>
+    </header>
+
+    <div class="pm-scroll">
+
+      <div class="card pm-brief">
+        <label class="pm-label">Persona <span class="pm-hint">— who the Brain becomes for this work</span></label>
+        <textarea id="briefPersona" rows="4" class="pm-text"
+          placeholder="e.g. You are the most respected performance marketing strategist in India. Fifteen years running acquisition for large consumer brands. You have seen every channel fad come and go and you judge everything on incremental revenue."></textarea>
+
+        <label class="pm-label">Directive <span class="pm-hint">— the standard they hold themselves to</span></label>
+        <textarea id="briefDirective" rows="4" class="pm-text"
+          placeholder="e.g. Every recommendation must be executable this quarter by an existing team. Always commit to one approach. Show the numbers behind any claim. Never present an option you would not personally run."></textarea>
+
+        <label class="pm-label">What you must do <span class="pm-hint">— the actual work</span></label>
+        <textarea id="briefTask" rows="7" class="pm-text"
+          placeholder="Paste or write the brief here. The more specific the better — client, category, budget, timeline, constraints, what the output needs to be."></textarea>
+
+        <div class="pm-attach">
+          <button class="attach-btn" id="pmBtnAttach" title="Attach a file — any format" aria-label="Attach a file">+</button>
+          <input type="file" id="pmFileInput" multiple hidden>
+          <span class="pm-attach-hint">Attach reference files (any format). They are read, understood and researched, and become part of the brain's context for this run.</span>
+        </div>
+        <div id="pmAttachStrip" class="attach-strip" hidden></div>
+
+        <details class="pm-skills" id="pmSkillsBox">
+          <summary>
+            <span class="pm-sk-label">Skills for this run</span>
+            <span class="pm-sk-sum" id="pmSkillSummary">none selected</span>
+          </summary>
+          <div class="pm-sk-body">
+            <div class="pm-sk-tools">
+              <input type="search" id="pmSkFilter" placeholder="Filter skills…" spellcheck="false">
+              <label class="sk-only"><input type="checkbox" id="pmSkOnlySel"> Selected only</label>
+              <button class="btn btn-sm btn-ghost" id="pmSkClear">Clear all</button>
+            </div>
+            <div id="pmSkillList" class="pm-sk-list"></div>
+          </div>
+        </details>
+
+        <div class="pm-execute">
+          <button class="btn btn-execute" id="btnExecute">▶ Execute</button>
+          <button class="btn btn-sm btn-ghost" id="btnClearBrief">Clear brief</button>
+          <span class="brief-status" id="briefStatus"></span>
+        </div>
+        <p class="pm-exec-note">Runs the full workflow — recall, orient, deliberate, draft, critique, finalise. Expect 2–5 minutes. Your typing is saved as you go and kept until you execute or clear it.</p>
+        <div class="progress" id="execProgress" hidden><div class="bar"><i></i></div><span id="execProgressMsg"></span></div>
+      </div>
+
+      <div id="execOutput"></div>
+
+      <details class="pm-advanced">
+        <summary>Advanced — operator persona, per-region wiring and prompts</summary>
+        <div class="pm-advanced-body">
+          <div class="card pm-operator">
+            <h3>Operator persona</h3>
+            <p class="muted">
+              Who this Brain works for, across all briefs. Injected into every region.
+              The brief above overrides it for a specific piece of work.
+            </p>
+            <textarea id="pmOperator" rows="4" class="pm-text"></textarea>
+            <div class="pm-foot">
+              <button class="btn btn-sm btn-ghost" id="pmOperatorReset">Reset to default</button>
+              <span class="pm-flag" id="pmOperatorFlag"></span>
+            </div>
+          </div>
+
+          <h2 class="section-title">Regions</h2>
+          <p class="muted" style="max-width:660px;margin-bottom:14px">
+            Each region's cognitive role — how it contributes, not who it is. The persona above
+            governs identity. Leave a box empty to fall back to the built-in default.
+          </p>
+          <div id="pmRegions"></div>
+          <button class="btn btn-sm" id="btnSaveAdvanced">Save advanced settings</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ TRAITS ============ -->
+  <section class="view" id="view-traits">
+    <header class="head">
+      <div>
+        <h1>Traits</h1>
+        <p class="sub">The temperament every region inherits. Wired traits change machinery; voice traits change register.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost btn-sm" id="btnResetTraits">Reset all</button>
+        <button class="btn btn-primary" id="btnSaveTraits">Save traits</button>
+      </div>
+    </header>
+
+    <div class="pm-scroll">
+      <div class="card tr-derived" id="trDerived"></div>
+      <div id="traitGroups"></div>
+
+      <div class="card" style="max-width:820px">
+        <h3>Values</h3>
+        <p class="muted">
+          Not a slider — values are specific, and a number cannot express them. Whatever you write
+          here outranks every style setting above.
+        </p>
+        <textarea id="traitValues" rows="4" class="pm-text"
+          placeholder="e.g. Never recommend something I would not defend to the client's board. If the honest answer is that the budget is too small, say so rather than designing around it."></textarea>
+      </div>
+
+      <div class="card tr-floor" style="max-width:820px">
+        <h3>Integrity floor <span class="tr-lock">locked</span></h3>
+        <p class="muted" id="trFloorText"></p>
+      </div>
+
+      <details class="pm-advanced" style="max-width:820px">
+        <summary>View the temperament block currently injected into every region</summary>
+        <pre class="pm-resolved" id="trPreview"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ CONNECTORS ============ -->
+  <section class="view" id="view-connectors">
+    <header class="head">
+      <div>
+        <h1>Connectors</h1>
+        <p class="sub">MCP servers the Brain can call for real data before it reasons.</p>
+      </div>
+    </header>
+
+    <div class="pm-scroll">
+      <div id="vendorList"></div>
+
+      <details class="pm-advanced" style="max-width:820px">
+        <summary>Add a custom MCP server, or edit connection details</summary>
+        <div class="pm-advanced-body">
+      <div class="card cn-note">
+        <h3>Why you need your own keys</h3>
+        <p class="muted" style="margin:0">
+          The connectors on your claude.ai account are authenticated by OAuth tied to that account,
+          and those tokens live on Anthropic's servers — this app cannot borrow them, and replaying
+          session tokens would break the moment you re-authenticate. Instead the Brain connects to
+          the <em>same services</em> with credentials you supply here. Presets below fill in the
+          known connection shape; you add the key. <strong>Always press Test</strong> — vendors
+          change endpoints, and Test is the only source of truth.
+        </p>
+        <p class="muted" style="margin:10px 0 0">
+          <strong>Connect with sign-in</strong> replaces key-pasting where the vendor supports OAuth:
+          it discovers their authorization server, registers this app, and opens their consent page.
+          If that vendor offers "Sign in with Google", your Gmail signs you in <em>there</em> — Google
+          authenticates you to the vendor, and the vendor issues the token. Google cannot grant access
+          to Apify or Semrush; only they can.
+        </p>
+      </div>
+
+      <div id="connectorList"></div>
+
+      <div class="card cn-editor" id="connectorEditor" hidden>
+        <h3 id="cnEditorTitle">New connector</h3>
+
+        <label class="pm-label">Start from a preset</label>
+        <select id="cnPreset" class="sel"></select>
+        <div class="cn-help muted" id="cnHelp"></div>
+
+        <label class="pm-label">Name</label>
+        <input id="cnName" class="sel" placeholder="e.g. DataForSEO">
+
+        <label class="pm-label">Transport</label>
+        <select id="cnTransport" class="sel">
+          <option value="http">HTTP — remote MCP server at a URL</option>
+          <option value="stdio">stdio — local server spawned as a process</option>
+        </select>
+
+        <div id="cnHttpFields">
+          <label class="pm-label">Server URL</label>
+          <input id="cnUrl" class="sel" placeholder="https://mcp.example.com/mcp">
+          <label class="pm-label">Auth headers <span class="pm-hint">— one per line, <code>Header: value</code></span></label>
+          <textarea id="cnHeaders" rows="3" class="pm-text" placeholder="Authorization: Bearer sk-…"></textarea>
+        </div>
+
+        <div id="cnStdioFields" hidden>
+          <label class="pm-label">Command</label>
+          <input id="cnCommand" class="sel" placeholder="npx">
+          <label class="pm-label">Arguments <span class="pm-hint">— one per line</span></label>
+          <textarea id="cnArgs" rows="3" class="pm-text" placeholder="-y&#10;dataforseo-mcp-server"></textarea>
+          <label class="pm-label">Environment <span class="pm-hint">— one per line, <code>KEY=value</code></span></label>
+          <textarea id="cnEnv" rows="3" class="pm-text" placeholder="DATAFORSEO_USERNAME=you@example.com&#10;DATAFORSEO_PASSWORD=…"></textarea>
+        </div>
+
+        <div class="rc-actions" style="margin-top:16px">
+          <button class="btn btn-sm btn-primary" id="cnSave">Save connector</button>
+          <button class="btn btn-sm btn-ghost" id="cnCancel">Cancel</button>
+          <span class="rc-status" id="cnStatus"></span>
+        </div>
+      </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ KNOWLEDGE BASE ============ -->
+  <section class="view" id="view-knowledge">
+    <header class="head">
+      <div>
+        <h1>Knowledge Base</h1>
+        <p class="sub">Before the brain thinks, one model goes and finds out. It reads the request, decides what needs looking up, researches several angles at once, and hands the regions a briefing built minutes ago rather than from training data.</p>
+      </div>
+    </header>
+
+    <div class="pm-scroll">
+      <div class="card kb-config">
+        <div class="kb-row">
+          <label class="kb-toggle">
+            <input type="checkbox" id="kbEnabled">
+            <span>Research every request</span>
+          </label>
+          <span class="hint" id="kbStat"></span>
+        </div>
+
+        <label class="pm-label">Researching model
+          <span class="pm-hint">— this job is breadth and following tool schemas, not judgement, so it is chosen separately from the four regions</span>
+        </label>
+        <select id="kbModel" class="kb-select"></select>
+
+        <label class="pm-label">Angles per request
+          <span class="pm-hint">— how many distinct lines of enquiry to run at once. More is broader and slower.</span>
+        </label>
+        <input type="range" id="kbBudget" min="1" max="12" step="1" class="kb-range">
+        <span class="kb-budget-val" id="kbBudgetVal"></span>
+
+        <div class="kb-actions">
+          <button class="btn btn-primary btn-sm" id="btnKbSave">Save</button>
+          <span class="rc-status" id="kbSaveStatus"></span>
+        </div>
+      </div>
+
+      <div class="card kb-manual">
+        <h3>Research something now</h3>
+        <p class="hint">Build a briefing without asking the brain anything. Useful before a pitch, or to see what the research pass actually returns.</p>
+        <div class="kb-manual-row">
+          <input type="text" id="kbQuery" placeholder="e.g. Komaki electric scooter competitive position in India" spellcheck="false">
+          <button class="btn btn-primary" id="btnKbBuild">Research</button>
+        </div>
+        <div class="progress" id="kbProgress" hidden><div class="bar"><i></i></div><span id="kbProgressMsg"></span></div>
+        <span class="rc-status" id="kbBuildStatus"></span>
+      </div>
+
+      <h2 class="section-title">Briefings</h2>
+      <div id="kbList"></div>
+    </div>
+  </section>
+
+  <!-- ============ SKILLS ============ -->
+  <section class="view" id="view-skills">
+    <header class="head">
+      <div>
+        <h1>Skills</h1>
+        <p class="sub">Your own working methods. Tick the ones a run should follow — selected skills are handed to every region of the brain as method, not as reading material.</p>
+      </div>
+    </header>
+
+    <div class="pm-scroll">
+      <div class="card sk-import">
+        <h3>Add skills</h3>
+        <p class="hint">Point at any folder containing <code>SKILL.md</code> files — subfolders are scanned too. Re-importing a folder updates skills you have already edited.</p>
+        <div class="sk-import-row">
+          <input type="text" id="skPath" placeholder="~/Documents/my-skills" spellcheck="false">
+          <button class="btn btn-primary" id="btnSkImport">Import folder</button>
+        </div>
+        <span class="rc-status" id="skImportStatus"></span>
+      </div>
+
+      <div class="sk-filter">
+        <input type="search" id="skFilter" placeholder="Filter by name or description…" spellcheck="false">
+        <label class="sk-only"><input type="checkbox" id="skOnlySel"> Selected only</label>
+      </div>
+      <div id="skillsList" class="sk-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="view" id="view-settings">
+    <header class="head">
+      <div>
+        <h1>Settings</h1>
+        <p class="sub">Keys are stored locally in data/brain.sqlite and never leave this machine except to the model APIs.</p>
+      </div>
+    </header>
+
+    <div class="pm-scroll">
+    <div id="creditBanner"></div>
+
+    <div class="card">
+      <h3>Anthropic</h3>
+      <p class="muted">Used by any region pointed at a bare model id, and always by memory consolidation.</p>
+      <input id="anthropicKey" class="sel" type="password" placeholder="sk-ant-…">
+      <div class="status" id="anthropicStatus"></div>
+    </div>
+
+    <div class="card">
+      <h3>OpenRouter</h3>
+      <p class="muted">One key reaches 340+ models. Any region pointed at a <code>vendor/model</code> id routes through here.</p>
+      <input id="openrouterKey" class="sel" type="password" placeholder="sk-or-…">
+      <div class="status" id="openrouterStatus"></div>
+    </div>
+
+    <button class="btn btn-primary" id="btnSaveKeys">Save keys</button>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Market</h3>
+      <p class="muted">
+        Applied to every connector call. SEO and ads tools default to the United States when no
+        location is given — this forces the right one, so you don't get authoritative-looking data
+        about the wrong country.
+      </p>
+      <div class="add-row" style="margin:0">
+        <input id="marketCountry" class="sel" placeholder="India">
+        <input id="marketLanguage" class="sel sel-sm" placeholder="English">
+        <button class="btn btn-sm" id="btnSaveMarket">Save</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Pinecone — semantic memory <span id="pineconeStatus" class="status off">○ not configured</span></h3>
+      <p class="muted">
+        The backend vector store. Every memory is mirrored here and recall runs against it, so the
+        Brain retrieves by meaning across runs — not just matching words. SQLite stays the record of
+        truth; if Pinecone is empty or unreachable, recall falls back to the local pass and nothing
+        breaks. The API key is stored server-side and never sent back to the browser. Uses Pinecone's
+        hosted embeddings, so no separate embedding key is needed; the index is created automatically
+        on first use.
+      </p>
+      <label class="lbl">API key</label>
+      <input id="pineconeKey" class="sel" type="password" placeholder="pcsk_…">
+      <div class="add-row" style="margin:8px 0 0">
+        <input id="pineconeIndex" class="sel sel-sm" placeholder="the-brain">
+        <input id="pineconeModel" class="sel" placeholder="llama-text-embed-v2">
+      </div>
+      <div class="add-row" style="margin:8px 0 0">
+        <button class="btn btn-primary btn-sm" id="btnSavePinecone">Save</button>
+        <button class="btn btn-sm" id="btnTestPinecone">Test connection</button>
+        <button class="btn btn-sm" id="btnSyncPinecone">Sync memory now</button>
+      </div>
+      <p id="pineconeMsg" class="muted" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Companion crawler <span id="scraperStatus" class="status off">○ offline</span></h3>
+      <p class="muted">
+        A local Scrapy + Playwright service that complements Apify. When a request names a specific
+        site, the Brain deep-crawls that whole domain here — fast and free, no per-run cost — while
+        Apify keeps handling the anti-bot open web. It runs as a separate service on port 4791; if it's
+        offline, research quietly falls back to Apify alone and nothing breaks.
+      </p>
+      <p class="muted" style="margin:-4px 0 10px">
+        First time: <code>cd scraper &amp;&amp; ./service.sh setup</code> then <code>./service.sh start</code>.
+      </p>
+      <label class="lbl">Service URL</label>
+      <input id="scraperUrl" class="sel" placeholder="http://127.0.0.1:4791">
+      <div class="add-row" style="margin:8px 0 0">
+        <label class="kb-toggle"><input type="checkbox" id="scraperEnabled"> <span>Use the crawler when a site is named</span></label>
+      </div>
+      <div class="add-row" style="margin:8px 0 0">
+        <button class="btn btn-primary btn-sm" id="btnSaveScraper">Save</button>
+        <button class="btn btn-sm" id="btnTestScraper">Test crawl</button>
+      </div>
+      <p id="scraperMsg" class="muted" style="margin:8px 0 0"></p>
+    </div>
+
+    <h2 class="section-title">The four regions</h2>
+    <p class="muted" style="max-width:720px;margin-bottom:14px">
+      Each region runs its own model. A namespaced id (<code>vendor/model</code>) routes through
+      OpenRouter; a bare id (<code>claude-opus-4-8</code>) goes direct to Anthropic. Pick from the
+      recommended five or search the full catalogue, then Save — the choice persists until you
+      change it. Persona and directive for each region stay in <strong>Prompt Master</strong>.
+    </p>
+    <div id="brainRegions"></div>
+    </div>
+  </section>
+
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

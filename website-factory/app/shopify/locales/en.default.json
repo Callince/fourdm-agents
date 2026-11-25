@@ -1,0 +1,28 @@
+{
+  "accessibility": { "skip": "Skip to content" },
+  "general": { "close": "Close", "pages": "Pages", "page": "Page {{ page }}", "previous": "Previous", "next": "Next", "loading": "Loading" },
+  "meta": { "tagged": "tagged {{ tags }}", "page": "page {{ page }}" },
+  "header": { "menu": "Menu", "main": "Main", "all": "All {{ title }}", "search": "Search", "cart": "Cart", "announcement": "Announcement" },
+  "footer": { "reach": "Reach us", "social": "Social media", "country": "Country", "language": "Language", "change": "Change", "payment": "Payment methods" },
+  "newsletter": { "label": "Email address", "join": "Sign up", "consent": "By signing up you agree to get emails from us. You can stop them at any time.", "privacy": "Privacy notice", "done": "Thank you. You are signed up." },
+  "products": {
+    "regular_price": "Regular price", "sale_price": "Sale price", "unit_price": "Unit price", "from_price": "From {{ price }}", "sold_out": "Sold out", "on_sale": "Sale",
+    "quantity_of": "Quantity of {{ product }}", "less": "One less of {{ product }}", "more": "One more of {{ product }}", "gallery": "Product pictures", "view": "Show picture {{ n }}",
+    "add": "Add to cart", "unavailable": "Not available", "taxes_included": "Price includes all taxes.", "purchase_option": "How to buy", "one_time": "Buy once",
+    "count": { "one": "{{ count }} product", "other": "{{ count }} products" }, "none": "No products match."
+  },
+  "collections": { "title": "Collections" },
+  "filters": { "from": "From", "to": "To", "sort": "Sort by", "apply": "Apply", "active": "Filters in use", "remove": "Remove filter", "clear": "Clear filters" },
+  "cart": {
+    "title": "Your cart", "empty": "Your cart is empty.", "browse": "See all products", "remove": "Remove", "subtotal": "Subtotal", "taxes_included": "Taxes included. Delivery is worked out at checkout.",
+    "taxes_later": "Taxes and delivery are worked out at checkout.", "shipping_policy": "Delivery policy", "note": "Note for this order", "update": "Update cart", "checkout": "Check out", "view": "View cart", "error": "That could not be added. Please try again."
+  },
+  "search": { "title": "Search", "label": "Search this shop", "go": "Search", "products": "Products", "article": "Article", "page": "Page", "all": "See all results for {{ terms }}", "none": "Nothing was found for {{ terms }}. Try another word.", "count": { "one": "{{ count }} result for {{ terms }}", "other": "{{ count }} results for {{ terms }}" } },
+  "pickup": { "ready": "Ready to collect.", "none": "Not available here today" },
+  "law": { "net_quantity": "Net quantity", "country_of_origin": "Country of origin", "manufacturer": "Manufactured by", "packer_importer": "Packed or imported by", "ingredients": "Ingredients", "best_before": "Best before", "fssai_licence": "FSSAI licence", "consumer_care": "Consumer care" },
+  "gift": { "title": "Gift card from {{ shop }}", "send": "Send as a gift", "email": "Recipient email", "name": "Recipient name (optional)", "message": "Message (optional)", "date": "Send on (optional)", "expired": "Expired", "balance": "Balance {{ balance }}", "expires": "Expires", "wallet": "Add to Apple Wallet", "shop": "Visit the shop", "print": "Print" },
+  "missing": { "title": "This page is not here", "text": "The address may have changed. Search, or start again from the home page.", "home": "Home page" },
+  "blog": { "comments": { "one": "{{ count }} comment", "other": "{{ count }} comments" }, "name": "Name", "email": "Email", "comment": "Comment", "send": "Post comment", "waiting": "Thank you. Your comment will appear once it is approved.", "posted": "Thank you. Your comment is posted." },
+  "password": { "label": "Password", "enter": "Enter" },
+  "contact": { "sent": "Thank you. Your message has been sent.", "choose": "Please choose", "optional": "(optional)", "consent": "I agree to {{ shop }} using these details to answer my enquiry. I can withdraw this at any time.", "privacy": "Privacy notice", "send": "Send enquiry", "call": "Call", "write": "Write", "visit": "Visit", "hours": "Hours" }
+}

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aesthetic+</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23111318'/><path d='M10 23L16 8l6 15' stroke='%23f5f6f8' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.6 18.4h6.8' stroke='%23e8734a' stroke-width='2.6' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="brandmark">
+    <div class="mark">A<span>+</span></div>
+    <div><strong>Aesthetic+</strong><span>Look and feel, designed from the evidence</span></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="new" class="on">New study</button>
+    <button data-view="studio">Studio</button>
+    <button data-view="visualiser">Design visualiser</button>
+    <button data-view="refs">References</button>
+    <button data-view="models">Models</button>
+    <button data-view="figma">Figma</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <div class="pills" id="pills"></div>
+</header>
+
+<main>
+<!-- ============================ FORM 1 ============================ -->
+<section class="view on" id="view-new">
+  <div class="hero">
+    <h1>Six specialists redesign how your site looks and feels</h1>
+    <p>Selenium opens your site in a real Chrome and measures its typography, its rhythm, every button and its true hover and focus states, the scroll timeline of every section and its whole aesthetic layer — on a desktop and on a phone. Scrapy and a second browser assemble fifty to sixty reference sites for your category: the market leaders, the global leaders, the award winners, the galleries, European brands and the developer sources. Then six agents, each on a model you choose, design five or six fully specified options for each aspect — and take any one of them down to shippable code.</p>
+  </div>
+
+  <form id="form" class="card" autocomplete="off">
+    <div class="card-body">
+      <h2 class="sec">Form 1 — the brand</h2>
+      <div class="grid2">
+        <label>Brand name <span class="req">*</span><input name="brand" required placeholder="e.g. Fourth Dimension"></label>
+        <label>Brand category <span class="req">*</span><input name="category" required placeholder="e.g. premium furniture retail" list="catlist">
+          <datalist id="catlist"></datalist></label>
+      </div>
+      <div class="grid2">
+        <label>Brand URL <span class="req">*</span><input name="url" required placeholder="https://www.example.com"></label>
+        <label>Font family per the brand guidelines<input name="font_family" placeholder="e.g. Neue Montreal"></label>
+      </div>
+      <div class="lbl">Competitor URLs <span class="muted">(up to 6 — measured, and excluded from the reference corpus)</span></div>
+      <div class="grid3" id="comps"></div>
+
+      <div class="uploadrow">
+        <label class="upload">
+          <input type="file" id="guideline" accept=".pdf,.doc,.docx,.txt,.md,.rtf,.png,.jpg,.jpeg,.webp" hidden>
+          <span class="btn ghost" id="uploadBtn">Upload brand guideline document</span>
+          <span class="muted small">Optional. PDF, Word, text or an image. Its typefaces, colours and rules become HARD constraints.</span>
+        </label>
+        <div id="guidelineOut" class="guideout"></div>
+      </div>
+
+      <div class="row gap"><button type="button" class="link" id="loadBrand">Load a saved brand…</button><select id="brandPick" class="hidden"></select></div>
+
+      <h2 class="sec">The six aspects</h2>
+      <p class="muted small nom">Each ticked aspect gets its own agent, its own model and its own set of options. The Brand &amp; Guideline Study, the Reference Corpus Assessment, the Art Direction Lock and the Design Critic always run.</p>
+      <div class="row gap small"><button type="button" class="chip" id="allOn">Select all</button><button type="button" class="chip" id="allOff">Clear</button><span class="muted" id="scopeCount"></span></div>
+      <div class="checks" id="checks"></div>
+
+      <details class="adv">
+        <summary>Study settings</summary>
+        <div class="grid4">
+          <label>Pages of your site to measure<input type="number" name="brand_pages" min="1" max="30"></label>
+          <label>Pages to re-measure on a phone<input type="number" name="mobile_pages" min="0" max="10"></label>
+          <label>Reference sites to assemble<input type="number" name="ref_target" min="10" max="120"></label>
+          <label>Reference sites to measure in Chrome<input type="number" name="ref_measure" min="0" max="60"></label>
+        </div>
+        <div class="grid4">
+          <label>Options per aspect<input type="number" name="options_per_aspect" min="3" max="8"></label>
+          <label>Pages per competitor<input type="number" name="competitor_pages" min="1" max="10"></label>
+          <label>Pages per reference site<input type="number" name="ref_pages" min="1" max="5"></label>
+          <label class="toggleRow"><span>Rebuild the corpus<span class="muted small">Ignore the cached corpus for this category and discover it again</span></span><input type="checkbox" name="refresh_corpus"></label>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button class="primary" type="submit" id="go">Run the study</button>
+        <span class="muted small" id="goNote"></span>
+      </div>
+    </div>
+  </form>
+
+  <div class="card" id="recent"><div class="card-body"><h2 class="sec">Recent studies</h2><div id="recentList" class="runlist"></div></div></div>
+</section>
+
+<!-- ============================ STUDIO ============================ -->
+<section class="view" id="view-studio">
+  <div id="studioEmpty" class="empty">No study open. Start one, or pick a recent study from the New study tab.</div>
+  <div id="studioBody" class="hidden">
+    <div class="runhead card"><div class="card-body">
+      <div class="runtitle">
+        <div><h1 id="runBrand"></h1><p class="muted" id="runMeta"></p></div>
+        <div class="runactions" id="runActions"></div>
+      </div>
+      <div class="phasebar"><div class="phasefill" id="phaseFill"></div><span id="phaseLabel"></span></div>
+      <div class="scorerow" id="scoreRow"></div>
+    </div></div>
+    <div class="split">
+      <div class="col-main" id="aspectPanels"></div>
+      <aside class="col-side">
+        <div class="card"><div class="card-body">
+          <div class="row between"><h3>Live log</h3><button class="chip" id="logToggle">Hide</button></div>
+          <div class="log" id="log"></div>
+        </div></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== DESIGN VISUALISER ======================= -->
+<section class="view" id="view-visualiser">
+  <div id="visEmpty" class="empty">No study open. Open one in the Studio, choose the option you want for each aspect, then come back here.</div>
+  <div id="visBody" class="hidden">
+
+    <div class="vis-head card"><div class="card-body">
+      <div class="runtitle">
+        <div>
+          <p class="eyebrow">Design visualiser</p>
+          <h1 id="visBrand"></h1>
+          <p class="muted" id="visMeta"></p>
+        </div>
+        <div class="runactions" id="visActions"></div>
+      </div>
+      <div class="vis-steps" id="visSteps"></div>
+      <!-- What is running, and its whole log. Outside every redrawn area, so a
+           refresh never wipes it mid-job. -->
+      <div class="vis-live hidden" id="visLive">
+        <div class="vis-live-head" id="visLiveHead"></div>
+        <div class="log" id="visLiveLog"></div>
+      </div>
+    </div></div>
+
+    <!-- 1 — what has been chosen -->
+    <section class="vis-sec" id="visChosenSec">
+      <div class="vis-sec-head">
+        <h2><span class="n">1</span> Your design system</h2>
+        <p class="muted">One option per aspect. Change any of them in the Studio and everything below rebuilds from the new choice.</p>
+      </div>
+      <div class="chosen-grid" id="visChosen"></div>
+      <div class="split2 top">
+        <div class="card"><div class="card-body">
+          <div class="row between"><h3>The system, assembled</h3><span class="muted small" id="visTokenCount"></span></div>
+          <div id="visSystem"></div>
+        </div></div>
+        <div class="card"><div class="card-body">
+          <h3>Checked in code</h3>
+          <p class="muted small nom">Computed from the values you chose — not asked of a model.</p>
+          <div id="visAudit"></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- 2 — the architecture -->
+    <section class="vis-sec" id="visArchSec">
+      <div class="vis-sec-head">
+        <h2><span class="n">2</span> Pages and sections</h2>
+        <p class="muted" id="visArchSub">The Site Architect reads your whole crawled site and plans what each page should carry. Tick what you want built.</p>
+      </div>
+      <div id="visArch"></div>
+    </section>
+
+    <!-- 3 — art-direct the build -->
+    <section class="vis-sec" id="visDirectSec">
+      <div class="vis-sec-head">
+        <h2><span class="n">3</span> Art-direct it</h2>
+        <p class="muted">Two models compose the actual pages: <strong>Claude Opus 5.5</strong> decides how every section is
+          laid out, and <strong>Kimi K3</strong> writes what it says.</p>
+      </div>
+      <div id="visDirect"></div>
+    </section>
+
+    <!-- 4 — build it -->
+    <section class="vis-sec" id="visBuildSec">
+      <div class="vis-sec-head">
+        <h2><span class="n">4</span> Build it</h2>
+        <p class="muted">The same design document becomes both, so the website and the Figma file cannot disagree.</p>
+      </div>
+      <div id="visBuildScope"></div>
+      <div class="build-grid" id="visBuild"></div>
+      <div id="visBuildOut"></div>
+      <div id="visPrompt"></div>
+    </section>
+
+  </div>
+</section>
+
+<!-- ========================== REFERENCES ========================== -->
+<section class="view" id="view-refs">
+  <div class="card"><div class="card-body">
+    <h2 class="sec">The reference corpus</h2>
+    <p class="muted nom">Every site the discovery engine has assembled, by category. A corpus is cached for 21 days and shared by every brand in that category, so the second study in a category starts warm.</p>
+    <div class="row gap">
+      <select id="refCat"></select>
+      <button class="chip" id="refReload">Reload</button>
+      <button class="chip danger" id="refPurge">Discard this corpus</button>
+    </div>
+    <div id="refStats" class="muted small"></div>
+    <div id="refTable"></div>
+  </div></div>
+</section>
+
+<!-- ============================ MODELS ============================ -->
+<section class="view" id="view-models">
+  <div class="card"><div class="card-body">
+    <h2 class="sec">A model per agent</h2>
+    <p class="muted nom">Every agent is offered the <strong>top seven</strong> models for the kind of work it does, ranked live from OpenRouter's open-weight catalogue against the Artificial Analysis indices, context, output ceiling, vision and price — or Anthropic's own models, where you decide to use them. The default is the best of the seven, load-balanced across labs so one bad hour at one provider cannot stop a study.</p>
+    <div class="row gap"><button class="chip" id="refreshModels">Refresh the catalogues</button><span class="muted small" id="catStatus"></span></div>
+    <div id="modelPanel"></div>
+  </div></div>
+</section>
+
+<!-- ============================= FIGMA ============================ -->
+<section class="view" id="view-figma">
+  <div class="card"><div class="card-body">
+    <h2 class="sec">Figma</h2>
+    <p class="muted nom">Two routes. <strong>MCP</strong> talks to Figma's own Dev Mode server in the desktop app (127.0.0.1:3845) or a remote MCP URL, and can read a real selection and its variables. <strong>REST</strong> uses a personal access token and works with no desktop app at all: it reads a file's styles and variables, and posts the chosen direction back onto the file as a comment.</p>
+    <div class="callout"><b>To build a design INTO Figma, use the Design visualiser.</b>
+      Figma's REST API cannot create nodes — there is no endpoint for it — so a design is built either by an MCP server that offers a write tool, or by the plugin shipped with this app, which always works.
+      <a href="/api/figma/plugin.zip">Download the plugin</a> · Figma → Plugins → Development → Import plugin from manifest.</div>
+    <div class="row gap"><button class="chip" id="figmaCheck">Check the connection</button></div>
+    <div id="figmaStatus"></div>
+    <div class="grid2 top">
+      <div>
+        <h3>Read a Figma file</h3>
+        <p class="muted small">Its type styles and colour variables become a hard constraint the six agents design within.</p>
+        <input id="figmaLink" placeholder="https://www.figma.com/design/…">
+        <div class="row gap"><button class="chip" id="figmaRead">Read the file</button></div>
+        <div id="figmaFile"></div>
+      </div>
+      <div>
+        <h3>Send a direction to Figma</h3>
+        <p class="muted small">Posts as a comment on the file — the one write the REST API allows without a plugin. Nothing is sent until you press the button.</p>
+        <select id="figmaRun"></select>
+        <textarea id="figmaMsg" rows="6" placeholder="The message to post…"></textarea>
+        <div class="row gap"><button class="chip" id="figmaPost">Post the comment</button></div>
+        <div id="figmaPostOut"></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- =========================== SETTINGS =========================== -->
+<section class="view" id="view-settings">
+  <div class="card"><div class="card-body">
+    <h2 class="sec">Keys</h2>
+    <p class="muted nom">Every key is checked before it is saved — its shape, that it is not a duplicate of another box, and live against the provider. A key saved here wins over the shared fourdm credential store.</p>
+    <div id="keyRows"></div>
+    <div class="row gap"><button class="chip" id="importSiblings">Import from your other fourdm apps</button><span class="muted small" id="siblingNote"></span></div>
+    <h2 class="sec">Limits</h2>
+    <div class="grid4" id="tunables"></div>
+    <h2 class="sec">Safety</h2>
+    <label class="toggleRow"><span>Allow private addresses<span class="muted small">Off by default. Turn on only to study a site on this machine (localhost, 192.168.x).</span></span><input type="checkbox" id="allowPrivate"></label>
+    <label class="toggleRow"><span>Delete screenshots after<span class="muted small">0 keeps everything. Findings, options and code are never deleted.</span></span><input type="number" id="retention" min="0" max="365" style="width:90px"> <span class="muted small">days</span></label>
+    <div class="actions"><button class="primary" id="saveSettings">Save</button><span class="muted small" id="settingsNote"></span></div>
+    <div id="systemInfo" class="sysinfo"></div>
+  </div></div>
+</section>
+</main>
+
+<div id="toast" class="toast"></div>
+<div id="sheet" class="sheet"><div class="sheet-inner"><button class="sheet-close" id="sheetClose">Close</button><div id="sheetBody"></div></div></div>
+<script src="app.js"></script>
+</body>
+</html>

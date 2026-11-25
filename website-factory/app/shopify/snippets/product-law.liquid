@@ -1,0 +1,12 @@
+{%- comment -%} Details the law may require. Each line shows only when its product metafield is filled in. {%- endcomment -%}
+{%- capture rows -%}
+  {%- assign names = 'net_quantity,country_of_origin,manufacturer,packer_importer,ingredients,best_before,fssai_licence,consumer_care' | split: ',' -%}
+  {%- for name in names -%}
+    {%- assign value = product.metafields.custom[name].value -%}
+    {%- if value != blank -%}
+      {%- assign key = 'law.' | append: name -%}
+      <div><dt>{{ key | t }}</dt><dd>{{ value | escape }}</dd></div>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if rows != blank -%}<dl class="law">{{ rows }}</dl>{%- endif -%}

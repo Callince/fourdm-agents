@@ -1,0 +1,24 @@
+{%- if localization.available_countries.size > 1 -%}
+  {%- form 'localization', class: 'locale', data-locale: '' -%}
+    <label><span>{{ 'footer.country' | t }}</span>
+      <select name="country_code">
+        {%- for country in localization.available_countries -%}
+          <option value="{{ country.iso_code }}" {% if country.iso_code == localization.country.iso_code %}selected{% endif %}>{{ country.name | escape }} ({{ country.currency.iso_code }})</option>
+        {%- endfor -%}
+      </select>
+    </label>
+    <button class="btn ghost" type="submit">{{ 'footer.change' | t }}</button>
+  {%- endform -%}
+{%- endif -%}
+{%- if localization.available_languages.size > 1 -%}
+  {%- form 'localization', class: 'locale', data-locale: '' -%}
+    <label><span>{{ 'footer.language' | t }}</span>
+      <select name="locale_code">
+        {%- for language in localization.available_languages -%}
+          <option value="{{ language.iso_code }}" lang="{{ language.iso_code }}" {% if language.iso_code == localization.language.iso_code %}selected{% endif %}>{{ language.endonym_name | escape }}</option>
+        {%- endfor -%}
+      </select>
+    </label>
+    <button class="btn ghost" type="submit">{{ 'footer.change' | t }}</button>
+  {%- endform -%}
+{%- endif -%}

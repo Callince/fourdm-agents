@@ -1,0 +1,13 @@
+import { sys } from "../src/server/db";
+import { seedDemoTenant } from "../src/server/seed";
+const t0 = Date.now();
+const [a] = await sys<{ id: string }>(`insert into agencies (name) values ('Test') returning id`);
+const r = await seedDemoTenant(a.id);
+console.log(JSON.stringify(r), ((Date.now() - t0) / 1000).toFixed(1), "s");
+const one = async (s: string) => JSON.stringify(await sys(s));
+console.log("future outcomes", await one(`select count(*)::int n from deal_outcomes where recorded_at > now()`));
+console.log("visibility rows", await one(`select source, count(*)::int n from search_visibility group by 1`));
+console.log("mentions rows", await one(`select source, count(*)::int n from brand_mentions_daily group by 1`));
+console.log("benchmark settings", await one(`select settings->'benchmarks' b from tenants`));
+console.log("models", await one(`select version, trained_on, round((metrics->>'auc')::numeric,3) auc from scoring_models`));
+process.exit(0);

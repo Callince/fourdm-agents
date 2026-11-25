@@ -1,0 +1,17 @@
+{
+  "name": "webtester-plus",
+  "private": true,
+  "description": "WebTester+ \u2014 agentic website testing",
+  "dependencies": {
+    "lighthouse": "^13.4.1"
+  },
+  "version": "2.0.0",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node --max-http-header-size=262144 server.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:slow": "WT_TEST_SLOW=1 node --test --test-concurrency=1 test/*.test.js"
+  }
+}

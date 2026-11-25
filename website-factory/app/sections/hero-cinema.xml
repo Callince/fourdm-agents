@@ -1,0 +1,4 @@
+<section class="s s-hero-cinema" data-tone="{s.tone}" id="{s.id}">
+<div class="bleed"><Pic of="s.image" class="pic" sizes="100vw" eager="true"/></div>
+<div class="wrap"><div class="copy"><If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If><Title of="s.title" as="h1" class="h0"/><div class="foot"><If test="s.intro"><p class="lede">{s.intro}</p></If><If test="s.cta || s.cta2"><div class="actions"><Btn of="s.cta" kind="primary"/><Btn of="s.cta2" kind="ghost"/></div></If></div></div></div>
+</section>

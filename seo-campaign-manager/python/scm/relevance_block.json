@@ -1,0 +1,4 @@
+{
+  "note": "Terms no brand strategy may carry unless they are the brand's own category. Read by python/scm/relevance.py and src/server/relevance.ts.",
+  "pattern": "(^|[^a-z0-9])(sex|sexy|sexual|sexually|sexting|porn|porno|pornography|pornhub|xxx|xnxx|xvideos|nude|nudes|naked|erotic|erotica|escort|escorts|hookup|hookups|orgasm|masturbat\\w*|blowjob|handjob|fetish|bdsm|hentai|onlyfans|stripper|strippers|boobs|penis|vagina|viagra|call girls?|adult (video|videos|movie|movies|film|films|site|sites|toy|toys)|kamasutra|kama sutra|cocaine|heroin|meth|marijuana|cannabis|ganja|weed|lsd|mdma|ecstasy pills?|casino|casinos|betting|satta|matka|gambling|poker|lottery|torrent|torrents|pirated|crack(ed)? (download|version|apk)|suicide|self harm|rape|murder|terrorist|terrorism)([^a-z0-9]|$)"
+}

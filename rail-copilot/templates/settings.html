@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Settings - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="sub">Everything here is stored locally in SQLite; API keys and passwords are encrypted
+at rest with a key that never leaves this machine. Leave a secret field blank to keep the value
+already saved.</p>
+
+<form method="post">
+  <div class="card">
+    <h2 style="margin-top:0">OpenRouter (LLM)</h2>
+    <div class="row">
+      <div class="field">
+        <label>OpenRouter API key {% if has_secret.openrouter_api_key %}(saved — leave blank to keep){% endif %}</label>
+        <input type="password" name="openrouter_api_key" placeholder="sk-or-v1-...">
+      </div>
+      <div class="field">
+        <label>Model — pick from the top 5 open-weight models on OpenRouter</label>
+        <select name="openrouter_model">
+          {% for m in models %}
+          <option value="{{ m.id }}" {% if s.openrouter_model == m.id %}selected{% endif %}>{{ m.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <p class="help">Get a key at openrouter.ai/keys. Model IDs occasionally change on OpenRouter's
+      end — if a run fails with a 404, check openrouter.ai/models.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Live availability data source</h2>
+    <div class="field">
+      <label>Provider</label>
+      <select name="rail_api_provider">
+        <option value="manual" {% if s.rail_api_provider=='manual' %}selected{% endif %}>Manual entry only (paste what you see on IRCTC — no API needed)</option>
+        <option value="rapidapi_generic" {% if s.rail_api_provider=='rapidapi_generic' %}selected{% endif %}>Generic REST API (a rail-data API you've subscribed to)</option>
+      </select>
+    </div>
+    <p class="help">This app never scrapes irctc.co.in. In API mode, point it at any legitimate
+      rail-data API you hold a key for (several are listed on RapidAPI) by describing its
+      response shape below.</p>
+    <div class="row">
+      <div class="field"><label>Base URL (use {from} {to} {date} placeholders)</label>
+        <input name="rail_api_base_url" value="{{ s.rail_api_base_url }}" placeholder="https://.../search?from={from}&to={to}&date={date}"></div>
+      <div class="field"><label>API key {% if has_secret.rail_api_key %}(saved){% endif %}</label>
+        <input type="password" name="rail_api_key"></div>
+      <div class="field"><label>API host header (if required)</label>
+        <input name="rail_api_host" value="{{ s.rail_api_host }}"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>JSON path to results list</label><input name="rail_api_list_path" value="{{ s.rail_api_list_path }}" placeholder="data"></div>
+      <div class="field"><label>Field: train number</label><input name="rail_api_field_train_no" value="{{ s.rail_api_field_train_no }}" placeholder="trainNumber"></div>
+      <div class="field"><label>Field: train name</label><input name="rail_api_field_train_name" value="{{ s.rail_api_field_train_name }}" placeholder="trainName"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Field: class</label><input name="rail_api_field_class" value="{{ s.rail_api_field_class }}" placeholder="class"></div>
+      <div class="field"><label>Field: quota</label><input name="rail_api_field_quota" value="{{ s.rail_api_field_quota }}" placeholder="quota"></div>
+      <div class="field"><label>Field: status</label><input name="rail_api_field_status" value="{{ s.rail_api_field_status }}" placeholder="availability"></div>
+      <div class="field"><label>Field: fare</label><input name="rail_api_field_fare" value="{{ s.rail_api_field_fare }}" placeholder="fare"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">PNR status data source</h2>
+    <div class="field">
+      <label>Provider</label>
+      <select name="pnr_api_provider">
+        <option value="manual" {% if s.pnr_api_provider=='manual' %}selected{% endif %}>Manual entry only (type in the status yourself)</option>
+        <option value="rapidapi_generic" {% if s.pnr_api_provider=='rapidapi_generic' %}selected{% endif %}>Generic REST API (a PNR-status API you've subscribed to)</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="field"><label>Base URL (use {pnr} placeholder)</label>
+        <input name="pnr_api_base_url" value="{{ s.pnr_api_base_url }}" placeholder="https://.../pnr/{pnr}"></div>
+      <div class="field"><label>API key {% if has_secret.pnr_api_key %}(saved){% endif %}</label>
+        <input type="password" name="pnr_api_key"></div>
+      <div class="field"><label>API host header (if required)</label>
+        <input name="pnr_api_host" value="{{ s.pnr_api_host }}"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>JSON path to status text</label><input name="pnr_api_status_path" value="{{ s.pnr_api_status_path }}" placeholder="data.currentStatus"></div>
+      <div class="field"><label>JSON path to waitlist number (optional)</label><input name="pnr_api_waitlist_path" value="{{ s.pnr_api_waitlist_path }}" placeholder="data.waitlistNumber"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Timings</h2>
+    <div class="row">
+      <div class="field"><label>Default chart-prep buffer (hours before departure)</label>
+        <input name="chart_prep_default_hours" value="{{ s.chart_prep_default_hours or '4' }}"></div>
+      <div class="field"><label>AC-class Tatkal opening time (IST)</label>
+        <input name="tatkal_ac_open_time" value="{{ s.tatkal_ac_open_time or '10:00' }}"></div>
+      <div class="field"><label>Non-AC Tatkal opening time (IST)</label>
+        <input name="tatkal_nonac_open_time" value="{{ s.tatkal_nonac_open_time or '11:00' }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Notifications (your own accounts only)</h2>
+    <p class="help">Alerts also always fire as a desktop notification and appear on the
+      Dashboard/Activity Log — email is optional on top of that.</p>
+    <div class="row">
+      <div class="field"><label>SMTP host</label><input name="smtp_host" value="{{ s.smtp_host }}" placeholder="smtp.gmail.com"></div>
+      <div class="field"><label>SMTP port</label><input name="smtp_port" value="{{ s.smtp_port }}" placeholder="587"></div>
+      <div class="field"><label>SMTP username</label><input name="smtp_user" value="{{ s.smtp_user }}"></div>
+      <div class="field"><label>SMTP password / app password {% if has_secret.smtp_pass %}(saved){% endif %}</label><input type="password" name="smtp_pass"></div>
+      <div class="field"><label>Send alerts to</label><input name="notify_email_to" value="{{ s.notify_email_to }}"></div>
+    </div>
+  </div>
+
+  <button class="btn" type="submit">Save settings</button>
+</form>
+{% endblock %}

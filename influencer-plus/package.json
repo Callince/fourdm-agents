@@ -1,0 +1,7 @@
+{
+  "name": "influencer-plus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "influencer++ — influencer discovery, content intelligence and the optimal mix",
+  "scripts": { "start": "node server.js", "test": "IP_OFFLINE=1 IP_DATA_DIR=$(mktemp -d -t influencerpp-test) node --test --test-concurrency=1 test/*.test.js" }
+}

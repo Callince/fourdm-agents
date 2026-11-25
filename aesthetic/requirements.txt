@@ -1,0 +1,22 @@
+# Python side of Aesthetic+
+#   probe/  — the Selenium design harness (computed styles, states, motion)
+#   refs/   — the Scrapy spiders that build the reference corpus
+selenium==4.36.0
+Scrapy>=2.11
+pillow>=10.0
+pypdf>=4.0
+python-docx>=1.1
+lxml>=5.0          # probe/patch.py — the build's markup repairs
+# Design engine (engine/) — light core; see requirements-ml.txt for the models
+Jinja2==3.1.6           # code generation: Next.js project, WordPress plugin, reel frames
+pydantic==2.14.4        # contracts between models, Node and renderers
+playwright==1.65.2      # engine renders (system Chrome via channel="chrome", no browser download)
+coloraide==8.14.1       # OKLCH palettes, WCAG + APCA contrast
+scikit-learn==1.7.2     # KMeans palettes from photography
+numpy==2.2.6
+skia-python==144.1      # print-quality vector plates
+uharfbuzz==0.56.4       # real glyph shaping for type fitting
+fonttools==4.65.0
+kiwisolver==1.5.1       # constraint layout (baseline grid, clear-space, alignment)
+psd-tools==1.24.0       # read client PSDs
+opencv-contrib-python-headless==5.1.0.95   # saliency, dnn_superres — ONLY this OpenCV variant

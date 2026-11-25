@@ -1,0 +1,24 @@
+{%- comment -%} product, sizes, level {%- endcomment -%}
+<article class="pcard" data-reveal="">
+  <a class="pcard-media" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+    {%- if product.featured_media -%}
+      <span class="pic">
+        {{
+          product.featured_media
+          | image_url: width: 1200
+          | image_tag: loading: 'lazy', alt: '', sizes: sizes, widths: '240, 360, 540, 720, 960, 1200'
+        }}
+      </span>
+      {%- assign second = product.media[1] -%}
+      {%- if second and second.media_type == 'image' -%}
+        <span class="pic pic-2">
+          {{ second | image_url: width: 900 | image_tag: loading: 'lazy', alt: '', sizes: sizes, widths: '240, 360, 540, 720, 900' }}
+        </span>
+      {%- endif -%}
+    {%- else -%}
+      <span class="pic">{{ 'product-1' | placeholder_svg_tag: 'ph' }}</span>
+    {%- endif -%}
+  </a>
+  <h3 class="h4"><a href="{{ product.url }}">{{ product.title | escape }}</a></h3>
+  {%- render 'price', product: product -%}
+</article>

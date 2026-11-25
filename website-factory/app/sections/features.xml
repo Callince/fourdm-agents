@@ -1,0 +1,7 @@
+<section class="s s-features" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><ul class="grid"><For each="s.items" as="it"><li data-reveal=""><span class="ico"><Icon name="{it.icon}"/></span><h3 class="h4">{it.title}</h3><p>{it.text}</p></li></For></ul></div>
+</section>

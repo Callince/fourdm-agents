@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#14151A">
+<title>Performance Audit+ — Agentic Performance Marketing Audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2314151A'/><path d='M22 26h56L60 50v22l-20 8V50z' fill='none' stroke='%230EA5A0' stroke-width='7' stroke-linejoin='round'/><path d='M66 30l10-10M76 20h-8M76 20v8' stroke='%237BD389' stroke-width='6' stroke-linecap='round'/></svg>">
+</head>
+<body>
+
+<!-- ============ SPLASH ============ -->
+<section id="splash" class="splash">
+  <div class="splash-inner">
+    <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="orbit orbit-1" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <circle class="orbit orbit-2" cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <circle cx="60" cy="60" r="27" fill="#fff"/>
+      <path d="M46 49h28L64 61v9l-8 3V61z" fill="none" stroke="#0EA5A0" stroke-width="4" stroke-linejoin="round"/>
+      <circle class="satellite" cx="60" cy="8" r="5" fill="#7BD389"/>
+    </svg>
+    <h1 class="splash-word">Performance Audit<span>+</span></h1>
+    <p class="splash-tag">Agentic performance marketing audit</p>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</section>
+
+<!-- ============ APP CHROME ============ -->
+<header class="appbar hidden" id="appbar">
+  <div class="appbar-brand">
+    <svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#1d1f27"/><path d="M22 26h56L60 50v22l-20 8V50z" fill="none" stroke="#0EA5A0" stroke-width="7" stroke-linejoin="round"/></svg>
+    <div class="brandtext"><strong>Performance Audit+</strong><span>Performance Marketing Audit Network</span></div>
+  </div>
+  <div class="appbar-right">
+    <span class="pill" id="pill-open" title="OpenRouter — runs every model in the roster"><span class="dot"></span><span id="pill-open-txt">OpenRouter</span></span>
+    <span class="pill" id="pill-google" title="GA4 + Search Console read directly — Google sign-in or service account (preferred)"><span class="dot"></span><span id="pill-google-txt">GA4/GSC direct</span></span>
+    <span class="pill" id="pill-meta" title="Meta Ads read directly — Facebook sign-in or System User token"><span class="dot"></span><span id="pill-meta-txt">Meta direct</span></span>
+    <span class="pill" id="pill-windsor" title="Windsor.ai — ad-platform data, and GA4/GSC when no direct key is set"><span class="dot"></span><span id="pill-windsor-txt">Windsor.ai</span></span>
+    <span class="pill" id="pill-apify" title="Apify — competitor ad libraries"><span class="dot"></span><span id="pill-apify-txt">Apify</span></span>
+    <button class="iconbtn" id="btn-settings" title="Connections &amp; agent models" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<nav class="tabs hidden" id="tabs">
+  <button class="tab on" data-tab="brief">Brief &amp; agents</button>
+  <button class="tab" data-tab="dash">Dashboard<span class="count" id="dash-count"></span></button>
+</nav>
+
+<main class="hidden" id="app">
+  <div class="grid">
+
+    <!-- ======= THE BRIEF ======= -->
+    <section class="card" id="form-card">
+      <div class="card-head">
+        <span class="eyebrow">The brief · human input</span>
+        <h2>Performance Audit Brief</h2>
+        <p>The single input the eleven-agent audit runs on. The brand's own accounts are measured in code first — every KPI, funnel rate and comparison — and every agent then audits against those numbers and the strategy document you attach.</p>
+      </div>
+      <div class="card-body">
+
+        <div class="autofill" id="autofill">
+          <b id="autofill-txt">Existing brand found.</b> Prefilled from the last brief.
+          <button class="btn ghost small" id="autofill-dismiss" type="button">Start fresh</button>
+        </div>
+
+        <form id="brief" autocomplete="off" novalidate>
+          <div class="section-label">1–3 · The brand</div>
+          <div class="row3">
+            <div class="field">
+              <label>Brand <span class="req">*</span></label>
+              <input name="brand" id="f-brand" placeholder="e.g. Komaki" list="brandlist" required>
+              <datalist id="brandlist"></datalist>
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <input name="category" id="f-category" placeholder="e.g. Electric two-wheelers">
+            </div>
+            <div class="field">
+              <label>URL of the brand</label>
+              <input name="url" id="f-url" placeholder="https://…">
+            </div>
+          </div>
+
+          <div class="section-label">6 · Competitors — up to six</div>
+          <div class="comp-grid" id="comp-grid"></div>
+          <div class="hint">The website lets the audit read each competitor's Google Ads (Transparency Center) and search footprint; the name is used for the Meta Ad Library.</div>
+
+          <div class="row3" style="margin-top:12px">
+            <div class="field">
+              <label>Market</label>
+              <input name="geography" id="f-geo" placeholder="e.g. India">
+              <div class="hint">Sets the ad-library country and the search market.</div>
+            </div>
+            <div class="field">
+              <label>Planned budget for the window <span class="opt">optional</span></label>
+              <input name="planned_budget" placeholder="e.g. 5 lakh · ₹12,00,000 · $40k">
+              <div class="hint">Enables actual-vs-budgeted and pacing in code.</div>
+            </div>
+            <div class="field">
+              <label>Output format</label>
+              <select name="output_format">
+                <option value="docx">.docx — Document</option>
+                <option value="pptx">.pptx — Presentation</option>
+                <option value="xlsx">.xlsx — Spreadsheet</option>
+                <option value="pdf">.pdf — PDF</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-label">The audit window</div>
+          <div class="field">
+            <div class="daterange">
+              <div class="field">
+                <label style="font-size:11px">Start date</label>
+                <input type="date" name="audit_start" id="f-start">
+              </div>
+              <div class="field">
+                <label style="font-size:11px">End date</label>
+                <input type="date" name="audit_end" id="f-end">
+              </div>
+              <div class="range-len empty" id="range-len">Defaults to the last 90 days</div>
+            </div>
+            <div class="hint">Every "actual" in the audit — and the competitor tracking — covers exactly this window.</div>
+          </div>
+
+          <div class="field">
+            <label>Campaign objective <span class="opt">optional — the strategy document usually states it</span></label>
+            <textarea name="objective" placeholder="e.g. Dealer enquiries in Tier-2 cities at under ₹250 per qualified lead"></textarea>
+          </div>
+
+          <div class="section-label">7 · The strategy document or plan</div>
+          <div class="context-bar">
+            <div class="context-head">
+              <span class="context-note">The strategy presented to the client — <b>.pptx, .pdf, .xlsx or .docx</b>. Agent 2 reads it line by line and extracts the KPI targets the whole audit is measured against. Attach supporting files too if useful.</span>
+            </div>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="context-input" multiple hidden accept=".pptx,.pdf,.xlsx,.docx,.csv,.txt,.md,.xls,.doc,.ppt">
+              <span class="dz-inner"><b>Drop the strategy document here</b> or click to browse</span>
+            </label>
+            <div class="context-files" id="context-files"></div>
+          </div>
+
+          <div class="section-label">4–5 · GA4 &amp; Search Console</div>
+          <div class="conn" id="google-conn">
+            <div class="conn-head"><span class="conn-title">Direct access — used first</span><span class="conn-state" id="google-state">checking…</span></div>
+            <div class="row3" style="margin-top:8px">
+              <div class="field" style="grid-column:span 1">
+                <label>GA4 property</label>
+                <input name="ga4_property" id="f-ga4" list="ga4-list" placeholder="property ID, e.g. 508000145">
+                <datalist id="ga4-list"></datalist>
+              </div>
+              <div class="field" style="grid-column:span 2">
+                <label>Search Console site</label>
+                <input name="gsc_site" id="f-gsc" list="gsc-list" placeholder="https://www.brand.com/ or sc-domain:brand.com">
+                <datalist id="gsc-list"></datalist>
+              </div>
+            </div>
+            <div class="hint">The lists show what every connected Google login can see (Settings → Sign in with Google, one per client). Pick the client's property and site, or leave them blank to auto-match the brand. The audit reads them with whichever login has access, and falls back to Windsor.ai only when none does.</div>
+          </div>
+
+          <div class="conn" id="meta-conn">
+            <div class="conn-head"><span class="conn-title">Meta Ads — direct access (used first)</span><span class="conn-state" id="meta-state">checking…</span></div>
+            <div class="acct-list" id="meta-accts"></div>
+          </div>
+
+          <div class="section-label">Ad accounts &amp; analytics on Windsor.ai</div>
+          <div id="windsor-conn"><div class="conn"><span class="conn-state">Enter a brand, then detect accounts.</span></div></div>
+          <div class="actions" style="margin-top:4px"><button class="btn ghost small" type="button" id="windsor-detect">Detect accounts on Windsor.ai</button></div>
+
+          <div class="section-label">Leads &amp; influencers <span class="opt">optional</span></div>
+          <div class="lead-box">
+            <b>Lead export</b> — CSV or XLSX from the CRM or lead-form download. Enables lead quality: qualified / converted / junk, duplicates, invalid contacts, by source, campaign and city.
+            <div class="lead-state">🔒 Stored on this machine only. The file is reduced to aggregates in code — no name, phone or email is ever sent to a model.</div>
+            <div class="actions" style="margin-top:8px">
+              <label class="btn ghost small"><input type="file" id="lead-input" accept=".csv,.tsv,.txt,.xlsx" hidden>Upload lead file</label>
+              <button class="btn ghost small hidden" type="button" id="lead-remove">Remove</button>
+            </div>
+            <div class="lead-state" id="lead-state">No lead file attached.</div>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label>Influencer roster</label>
+            <textarea name="influencer_roster" placeholder="One per line: name | platform | handle | fee&#10;e.g. Ravi Rides | Instagram | @raviriders | 45000"></textarea>
+            <div class="hint">Matched in code to influencer-tagged GA4 traffic, to give sessions and cost per session / conversion per creator.</div>
+          </div>
+
+          <div class="section-label">8–12 · Connections</div>
+          <div class="conn" id="conn-summary"><span class="conn-state">checking…</span></div>
+
+          <div class="section-label">Skills — attach as requirements</div>
+          <div class="skills-groups" id="skills"></div>
+          <div class="skills-meta"><span id="skills-count">0</span> skills selected · these become hard requirements in every agent prompt.</div>
+
+          <div class="actions">
+            <button class="btn" type="submit" id="submit-btn">Save brief &amp; build</button>
+            <button class="btn ghost" type="reset" id="reset-btn">Clear</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======= SIDE RAIL ======= -->
+    <aside class="rail">
+      <section class="card saved hidden" id="saved-card">
+        <div class="card-head">
+          <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:#dff3f1">Brief saved</span>
+          <h2 id="saved-brand">—</h2>
+          <p>Stored to the database and ready for the agent network.</p>
+        </div>
+        <div class="card-body" id="saved-kvs"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>The Agent Network</h2>
+          <p>Eleven agents run off this brief, one after another, each reading the measured facts and the complete output of every agent above it.</p>
+        </div>
+        <div class="card-body"><ol class="pipe" id="pipe"></ol></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Recent briefs</h2></div>
+        <div class="card-body"><div class="recent" id="recent"><div class="empty">No briefs yet.</div></div></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ======= PIPELINE RUNNER ======= -->
+  <section class="card runner hidden" id="runner">
+    <div class="card-head">
+      <div class="runner-head">
+        <div>
+          <span class="eyebrow">Run the chain</span>
+          <h2>Run the audit for <span id="runner-brand">—</span></h2>
+          <p>Agents run <b>one at a time, top to bottom</b>. The first run measures the brand's accounts and competitors (the snapshot every agent quotes); each agent then reads it and the complete output of every agent above it. <b>Run</b> serves a saved result when nothing changed; <b>ReRun</b> forces a fresh model call.</p>
+          <span id="runner-mode-note"></span>
+          <div class="chain-cost" id="chain-cost"></div>
+        </div>
+        <div class="runner-actions">
+          <label class="fresh-toggle" title="Ignore saved results and re-run the models"><input type="checkbox" id="force-fresh"> Force re-run</label>
+          <button class="btn" id="run-all">Run all agents</button>
+          <button class="btn ghost" id="verify-btn" title="Run the Fact Checker on an independent model and apply its changes — the corrected output becomes the one you see and export">✓ Verify &amp; clean output</button>
+          <button class="btn ghost" id="sharpen-btn" title="Score the agents on the 11-point rubric and refine them toward the bar">✨ Sharpen to the bar</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="runner-list" id="runner-list"></div>
+      <div class="export-bar">
+        <div class="export-left">
+          <span class="export-title">Export the audit</span>
+          <select id="export-format" title="Output format">
+            <option value="docx">.docx — Document</option>
+            <option value="pptx">.pptx — Presentation</option>
+            <option value="xlsx">.xlsx — Spreadsheet</option>
+            <option value="pdf">.pdf — PDF</option>
+          </select>
+          <button class="btn small" id="export-btn">Generate &amp; download</button>
+          <span class="export-note" id="export-note">The brief, the measured dashboard and every agent's audit in one file.</span>
+        </div>
+        <div class="export-files" id="export-files"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ======= DASHBOARD ======= -->
+<section class="dash hidden" id="dash">
+  <div class="empty-dash" id="dash-empty">Save a brief, then refresh the data — the dashboard is built from the brand's own accounts, the ad libraries and the lead file, computed in code.</div>
+  <div id="dash-body" class="hidden"></div>
+</section>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal hidden" id="settings-modal">
+  <div class="box">
+    <div class="mhead"><h3>Connections &amp; Agent Models</h3><button class="iconbtn" id="settings-close">✕</button></div>
+    <div class="card-body">
+      <div class="field">
+        <label>8 · OpenRouter API key <span class="req">*</span></label>
+        <input type="password" id="s-openrouter" placeholder="sk-or-… (leave blank to keep current)">
+        <div class="note" id="s-open-note">Not connected.</div>
+      </div>
+      <div class="field">
+        <label>Anthropic API key <span class="opt">optional — only if an agent is switched to Claude</span></label>
+        <input type="password" id="s-key" placeholder="sk-ant-… (leave blank to keep current)">
+        <div class="note" id="s-key-note">Not connected.</div>
+      </div>
+
+      <div class="section-label">4–5 · GA4 &amp; Search Console — Google</div>
+      <div class="signin">
+        <div class="signin-row">
+          <button class="btn signin-btn google" type="button" id="g-signin"><span class="g-logo">G</span> <span id="g-signin-txt">Sign in with Google</span></button>
+          <button class="btn ghost small" type="button" id="g-copylink" title="Open the link in a private / incognito window">Copy sign-in link</button>
+          <span class="signin-state" id="g-state">Not connected.</span>
+        </div>
+        <div class="conn-list" id="g-conns"></div>
+        <div class="hint"><b>One sign-in per client.</b> Enter the client's Google email and password on <b>Google's own page</b> (pick "Use another account" there), approve read-only access to Analytics and Search Console, and the login is added to this list. The app never sees the password; it keeps a read-only token and renews it itself. Tip: <b>Copy sign-in link</b> and open it in a private / incognito window, so the client's account doesn't stay signed in to your browser. The list updates on its own. Each audit uses whichever login can see that brand's property; Windsor.ai is the fallback.</div>
+        <details class="setup" id="g-setup">
+          <summary>One-time setup — needed once before the button works</summary>
+          <ol>
+            <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud → APIs &amp; Services</a> and create (or pick) a project.</li>
+            <li>Under <b>Library</b>, enable <b>Google Analytics Data API</b>, <b>Google Analytics Admin API</b> and <b>Google Search Console API</b>.</li>
+            <li>Under <b>OAuth consent screen</b> (Google Auth Platform → Audience), choose user type <b>External</b>. Client accounts are outside fourdm.com, so "Internal" would refuse them. Then press <b>Publish app</b> so the status reads <b>In production</b>. While it's in "Testing", every sign-in expires after 7 days.</li>
+            <li>Until Google verifies the app, each client sign-in shows <b>"Google hasn't verified this app"</b>. Click <b>Advanced → Go to … (unsafe)</b> to continue. That's expected for your own app, and the limit is 100 accounts. To remove the warning, submit the app for verification under Google Auth Platform → Verification centre.</li>
+            <li>Under <b>Credentials → Create credentials → OAuth client ID</b>, choose <b>Web application</b> and add this <b>Authorised redirect URI</b>:
+              <div class="copyline"><code id="g-redirect">http://localhost:4950/oauth/google/callback</code><button class="btn ghost small" type="button" data-copy="#g-redirect">Copy</button></div></li>
+            <li>Paste the Client ID and Client secret below, then press <b>Sign in with Google</b>.</li>
+          </ol>
+          <div class="row2">
+            <div class="field"><label>OAuth Client ID</label><input id="s-g-client-id" placeholder="…apps.googleusercontent.com"></div>
+            <div class="field"><label>OAuth Client secret <span class="opt">leave blank to keep current</span></label><input type="password" id="s-g-client-secret" placeholder="GOCSPX-…">
+          <button type="button" class="btn ghost small" id="g-app-clear" style="margin-top:6px">Remove saved Google client</button></div>
+          </div>
+        </details>
+        <details class="setup">
+          <summary>Alternative — service-account key (unattended, no sign-in)</summary>
+          <textarea id="s-google" placeholder='Paste the whole downloaded key file — {"type":"service_account", "client_email": …, "private_key": …}' style="min-height:70px;font-family:var(--mono);font-size:11px;width:100%"></textarea>
+          <div class="note" id="s-google-note">Not set.</div>
+          <div class="hint">Add the key's client_email as a <b>Viewer</b> on the GA4 property and a <b>user</b> in Search Console. Used only when no Google sign-in is connected.</div>
+          <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-google-clear" type="button">Remove key</button></div>
+        </details>
+        <div class="actions" style="margin-top:8px"><button class="btn ghost small" id="s-google-test" type="button">Test all Google logins</button></div>
+      </div>
+
+      <div class="section-label">Meta Ads — direct</div>
+      <div class="signin">
+        <div class="signin-row">
+          <button class="btn signin-btn meta" type="button" id="m-signin"><span class="m-logo">f</span> <span id="m-signin-txt">Continue with Facebook</span></button>
+          <button class="btn ghost small" type="button" id="m-copylink" title="Open the link in a private / incognito window">Copy sign-in link</button>
+          <span class="signin-state" id="m-state">Not connected.</span>
+        </div>
+        <div class="conn-list" id="m-conns"></div>
+        <div class="hint"><b>One login per client.</b> Facebook always uses whoever is already logged in to this browser. To add a client's account, <b>Copy sign-in link</b> and open it in a <b>private / incognito window</b>, log in there with the client's email and password, and allow <b>ads_read</b> (read-only). The list updates on its own. A Facebook sign-in lasts about 60 days; the list shows the days left. Each audit reads an ad account with whichever login can see it; Windsor.ai is the fallback.</div>
+        <details class="setup" id="m-setup">
+          <summary>One-time setup — needed once before the button works</summary>
+          <ol>
+            <li>Open <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta for Developers → My Apps</a> and create an app (use case: <b>Other → Business</b>), connected to your Business portfolio.</li>
+            <li>Add the <b>Marketing API</b> product, and <b>Facebook Login for Business</b>.</li>
+            <li>In Facebook Login for Business → Settings, add this <b>Valid OAuth Redirect URI</b>:
+              <div class="copyline"><code id="m-redirect">http://localhost:4950/oauth/meta/callback</code><button class="btn ghost small" type="button" data-copy="#m-redirect">Copy</button></div></li>
+            <li>If Meta asks for a <b>Configuration</b> (Business apps usually do), create one with the <b>ads_read</b> permission and paste its Configuration ID below.</li>
+            <li>From <b>App settings → Basic</b>, paste the App ID and App secret below.</li>
+            <li><b>Letting client logins in.</b> Until your app has <b>Advanced Access</b> to <b>ads_read</b>, Meta only accepts logins from people with a role on the app. Pick one:
+              <ul><li><b>Per client:</b> App roles → Roles → add the client's Facebook account as a <b>Tester</b>. Then, logged in as the client (in a private window), accept the invitation at developers.facebook.com/requests.</li>
+              <li><b>Once for all clients:</b> App Review → request <b>Advanced Access</b> for <b>ads_read</b>. This needs your business to be verified in Business Settings → Security Centre, and Meta's review usually takes a few days.</li></ul></li>
+          </ol>
+          <div class="row2">
+            <div class="field"><label>App ID</label><input id="s-m-app-id" placeholder="e.g. 1234567890123456"></div>
+            <div class="field"><label>App secret <span class="opt">leave blank to keep current</span></label><input type="password" id="s-m-app-secret" placeholder="32-character secret"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Login configuration ID <span class="opt">Business apps</span></label><input id="s-m-config" placeholder="optional">
+          <button type="button" class="btn ghost small" id="m-app-clear" style="margin-top:6px">Remove saved Meta app</button></div>
+            <div class="field"><label>Graph API version</label><input id="s-m-version" placeholder="v26.0"></div>
+          </div>
+        </details>
+        <details class="setup">
+          <summary>Alternative — System User token (never expires)</summary>
+          <input type="password" id="s-m-system" placeholder="leave blank to keep current" style="width:100%">
+          <div class="note" id="s-m-system-note">Not set.</div>
+          <div class="hint">Business Settings → Users → <b>System users</b> → add one → <b>Generate token</b> for your app with <b>ads_read</b>, then assign it the ad accounts. It does not expire, so an audit can never stall on a lapsed login; when set, it is used instead of the Facebook sign-in.</div>
+          <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-m-system-clear" type="button">Remove token</button></div>
+        </details>
+        <div class="actions" style="margin-top:8px"><button class="btn ghost small" id="s-meta-test" type="button">Test all Facebook logins</button></div>
+      </div>
+
+      <div class="field">
+        <label>10 · Windsor.ai API key</label>
+        <input type="password" id="s-windsor" placeholder="leave blank to keep current">
+        <div class="note" id="s-windsor-note">Not connected.</div>
+        <div class="hint">Reads the brand's ad accounts (Meta, Google Ads, LinkedIn, TikTok, Microsoft) — and GA4 / Search Console when no Google key is set.</div>
+        <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-windsor-test" type="button">Save &amp; test Windsor.ai</button></div>
+      </div>
+
+      <div class="field">
+        <label>9 · Apify API token</label>
+        <input type="password" id="s-apify" placeholder="apify_api_… (leave blank to keep current)">
+        <div class="note" id="s-apify-note">Not connected.</div>
+        <div class="hint">Reads competitors' ads from the Meta Ad Library and the Google Ads Transparency Center. Actors are selected automatically:</div>
+        <div class="auto-actors" id="apify-auto"></div>
+        <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-apify-test" type="button">Save &amp; test Apify</button></div>
+      </div>
+
+      <div class="section-label">11 · DataForSEO</div>
+      <div class="row2">
+        <div class="field"><label>Login ID <span class="opt">the account email</span></label><input id="s-dfs-login" placeholder="you@company.com"></div>
+        <div class="field"><label>API key <span class="opt">leave blank to keep current</span></label><input type="password" id="s-dfs-key" placeholder="API password from API Access"></div>
+      </div>
+      <div class="note" id="s-dfs-note">Not connected.</div>
+      <div class="hint">Both are on the DataForSEO dashboard under API Access. The API key is the separate <b>API password</b>, not the website sign-in password.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-dfs-test" type="button">Save &amp; test DataForSEO</button></div>
+
+      <div class="section-label">12 · Ahrefs</div>
+      <div class="row3">
+        <div class="field"><label>Login name</label><input id="s-ahrefs-login" placeholder="you@company.com"></div>
+        <div class="field"><label>Password</label><input type="password" id="s-ahrefs-pass" placeholder="web sign-in password"></div>
+        <div class="field"><label>API key <span class="opt">authenticates</span></label><input type="password" id="s-ahrefs-key" placeholder="leave blank to keep current"></div>
+      </div>
+      <div class="note" id="s-ahrefs-note">Not connected.</div>
+      <div class="hint">Only the API key is used to call Ahrefs — its API v3 takes a bearer token, so the login and password carry no API rights and are stored for reference. Generate the key under Account settings → API keys.</div>
+      <div class="actions" style="margin-top:6px"><button class="btn ghost small" id="s-ahrefs-test" type="button">Save &amp; test Ahrefs</button></div>
+
+      <div class="field" style="margin-top:14px">
+        <label>Project Brain <span class="opt">brand knowledge every agent adheres to</span></label>
+        <textarea id="s-brain" placeholder="Paste context every agent must adhere to." style="min-height:80px"></textarea>
+        <div class="note"><span id="s-brain-chars">0</span> characters loaded (files + pasted).</div>
+        <div class="actions" style="margin-top:6px">
+          <label class="btn ghost small"><input type="file" id="brain-files" multiple hidden>+ Add files</label>
+          <label class="btn ghost small"><input type="file" id="brain-folder" hidden>+ Add folder</label>
+        </div>
+        <div class="brain-list" id="brain-list"></div>
+      </div>
+
+      <div class="section-label">Agent models</div>
+      <div id="s-models"></div>
+
+      <div class="actions" style="margin-top:14px"><button class="btn" id="settings-save">Save settings</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Tatkal Drill - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Tatkal Drill</h1>
+<p class="sub">Everything staged ahead of time — passenger master, fallback list ranked by
+confirmation odds, payment reminder, and a countdown alert. You make the final click and solve
+the CAPTCHA yourself; this app never auto-submits.</p>
+<a class="btn" href="{{ url_for('tatkal_new') }}">+ Build a Tatkal plan</a>
+
+<div class="card" style="margin-top:16px">
+  {% if plans %}
+  <table>
+    <tr><th>Date</th><th>Primary train</th><th>Class/Quota</th><th>Window opens (IST)</th><th></th></tr>
+    {% for p in plans %}
+    <tr>
+      <td>{{ p.journey_date }}</td>
+      <td>{{ p.primary_train_no }} {{ p.primary_train_name }}</td>
+      <td>{{ p.travel_class }} / {{ p.quota }}</td>
+      <td>{{ p.opens_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td><a href="{{ url_for('tatkal_view', plan_id=p.id) }}">View →</a> · <a href="{{ url_for('tatkal_sheet', plan_id=p.id) }}">Cheat sheet →</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">No Tatkal plan yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

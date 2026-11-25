@@ -1,0 +1,8 @@
+{%- for discount in cart.cart_level_discount_applications -%}
+  <p class="sum"><span>{{ discount.title | escape }}</span><span>&minus;{{ discount.total_allocated_amount | money }}</span></p>
+{%- endfor -%}
+<p class="sum total"><span>{{ 'cart.subtotal' | t }}</span><strong>{{ cart.total_price | money_with_currency }}</strong></p>
+<p class="mutes">
+  {%- if cart.taxes_included -%}{{ 'cart.taxes_included' | t }}{%- else -%}{{ 'cart.taxes_later' | t }}{%- endif -%}
+  {%- if shop.shipping_policy.body != blank %} <a href="{{ shop.shipping_policy.url }}">{{ 'cart.shipping_policy' | t }}</a>{%- endif -%}
+</p>

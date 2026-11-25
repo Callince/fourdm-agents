@@ -1,0 +1,91 @@
+:root {
+  --bg: #0f1420;
+  --panel: #161d2e;
+  --panel-2: #1e2740;
+  --border: #2a3452;
+  --text: #e7ecf7;
+  --muted: #93a0c2;
+  --accent: #4f8cff;
+  --accent-2: #6ee7b7;
+  --warn: #f5a623;
+  --danger: #ff6b6b;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 230px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
+  padding: 20px 16px; display: flex; flex-direction: column; gap: 4px;
+}
+.sidebar a { padding: 8px 10px; border-radius: 8px; color: var(--text); }
+.sidebar a:hover { background: var(--panel-2); text-decoration: none; }
+.brand { font-weight: 700; font-size: 18px; margin-bottom: 16px; }
+.nav-sep { height: 1px; background: var(--border); margin: 10px 0; }
+.disclaimer { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: auto; padding: 10px; }
+
+.content { flex: 1; padding: 28px 36px; max-width: 1100px; }
+
+h1 { font-size: 22px; margin: 0 0 6px; }
+h2 { font-size: 17px; margin: 24px 0 10px; }
+p.sub { color: var(--muted); margin-top: 0; }
+
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 20px; margin-bottom: 18px;
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+
+.flashes { margin-bottom: 16px; }
+.flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
+.flash-success { background: #143d2b; color: var(--accent-2); border: 1px solid #1f6b45; }
+.flash-error { background: #3d1414; color: var(--danger); border: 1px solid #6b1f1f; }
+
+form { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
+label { font-size: 12px; color: var(--muted); }
+input, select, textarea {
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit;
+}
+textarea { min-height: 70px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+.btn {
+  background: var(--accent); color: white; border: none; border-radius: 8px;
+  padding: 9px 16px; font-size: 14px; cursor: pointer; align-self: flex-start;
+}
+.btn:hover { opacity: 0.9; }
+.btn-secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+.btn-danger { background: #5a1f1f; color: var(--danger); border: 1px solid #6b1f1f; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.badge-hold { background: #143d2b; color: var(--accent-2); }
+.badge-switch { background: #3d3314; color: var(--warn); }
+.badge-tatkal { background: #3d1414; color: var(--danger); }
+.badge-info { background: #1a2540; color: var(--accent); }
+
+.dyn-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 6px; flex-wrap: wrap; }
+.dyn-row input, .dyn-row select { min-width: 110px; }
+
+.countdown {
+  font-size: 40px; font-weight: 700; text-align: center; padding: 24px; letter-spacing: 1px;
+}
+.sheet-section { margin-bottom: 20px; }
+.sheet-section h3 { margin-bottom: 6px; color: var(--muted); font-size: 13px; text-transform: uppercase; }
+.copy-line { font-family: ui-monospace, monospace; background: var(--panel-2); padding: 8px 10px; border-radius: 8px; margin-bottom: 4px; }
+
+.llm-output { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 14px; line-height: 1.5; }
+
+.help { font-size: 12px; color: var(--muted); margin: -4px 0 4px; }
+
+.section-divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }

@@ -1,0 +1,3 @@
+<section class="s s-marquee" data-tone="{s.tone}" id="{s.id}">
+<div class="strip" aria-hidden="true"><ul><For each="s.items" as="it"><li>{it.label}</li></For></ul><ul><For each="s.items" as="it"><li>{it.label}</li></For></ul></div>
+</section>

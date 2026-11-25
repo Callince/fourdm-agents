@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B132B">
+<title>Social Team Open — Automated Social Media Strategy Builder (OpenRouter + Anthropic)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230B132B'/><circle cx='50' cy='50' r='24' fill='none' stroke='%235B7CFA' stroke-width='5'/><circle cx='50' cy='26' r='7' fill='%2322b4a6'/></svg>">
+</head>
+<body>
+
+<!-- ============ SPLASH ============ -->
+<section id="splash" class="splash">
+  <div class="splash-inner">
+    <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="orbit orbit-1" cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5" stroke-dasharray="6 8"/>
+      <circle class="orbit orbit-2" cx="60" cy="60" r="40" fill="none" stroke="rgba(255,255,255,.30)" stroke-width="1.5" stroke-dasharray="4 6"/>
+      <circle cx="60" cy="60" r="26" fill="#fff"/>
+      <text x="60" y="69" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="22" fill="#0B132B">ST</text>
+      <circle class="satellite" cx="60" cy="8" r="5" fill="#22b4a6"/>
+    </svg>
+    <h1 class="splash-word">SOCIAL&nbsp;<span>TEAM</span></h1>
+    <p class="splash-tag">Automated Social Media Strategy Builder</p>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</section>
+
+<!-- ============ APP CHROME ============ -->
+<header class="appbar hidden" id="appbar">
+  <div class="appbar-brand">
+    <div class="mark">ST</div>
+    <div class="brandtext"><strong>Social Team Open</strong><span>Strategy Builder · OpenRouter + Anthropic</span></div>
+  </div>
+  <div class="appbar-right">
+    <span class="pill" id="pill-claude" title="Anthropic connection"><span class="dot"></span><span id="pill-claude-txt">Anthropic</span></span>
+    <span class="pill" id="pill-openrouter" title="OpenRouter connection"><span class="dot"></span><span id="pill-openrouter-txt">OpenRouter</span></span>
+    <button class="iconbtn" id="btn-settings" title="Connections & agent models" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="hidden" id="app">
+  <div class="grid">
+
+    <!-- ======= AGENT 1 · THE BRIEF FORM ======= -->
+    <section class="card" id="form-card">
+      <div class="card-head">
+        <span class="eyebrow">Agent 1 · Form Creation · Sonnet 5</span>
+        <h2>Strategy Brief</h2>
+        <p>The single input the whole agent network runs on. Every field feeds the downstream research, audit, algorithm, strategy and ideation agents.</p>
+      </div>
+      <div class="card-body">
+
+        <div class="autofill" id="autofill">
+          <b id="autofill-txt">Existing brand found.</b> Prefilled from the last brief.
+          <button class="btn ghost small" id="autofill-dismiss" type="button">Start fresh</button>
+        </div>
+
+        <form id="brief" autocomplete="off" novalidate>
+          <div class="section-label">Brand</div>
+          <div class="row3">
+            <div class="field">
+              <label>Brand <span class="req">*</span></label>
+              <input name="brand" id="f-brand" placeholder="e.g. Levista Coffee" list="brandlist" required>
+              <datalist id="brandlist"></datalist>
+            </div>
+            <div class="field">
+              <label>Category <span class="opt">optional</span></label>
+              <input name="category" placeholder="e.g. Packaged coffee">
+            </div>
+            <div class="field">
+              <label>URL <span class="opt">optional</span></label>
+              <input name="url" placeholder="https://…">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Competitors</label>
+            <textarea name="competitors" placeholder="One per line or comma-separated — e.g. Bru, Nescafé, Continental"></textarea>
+            <div class="hint">Used by the competitor research & audit agents.</div>
+          </div>
+          <div class="field">
+            <label>Platforms</label>
+            <textarea name="platforms" placeholder="Instagram, Facebook, YouTube, LinkedIn, X, TikTok…"></textarea>
+            <div class="hint">Strategy and algorithm agents run per platform listed.</div>
+          </div>
+          <div class="field">
+            <label>Social handles <span class="opt">optional — enables live scraping</span></label>
+            <textarea name="social_handles" placeholder="One per line — platform: handle or URL&#10;instagram: levistacoffee&#10;youtube: @levista&#10;facebook: https://facebook.com/levista"></textarea>
+            <div class="hint">Used by the Apify data source to scrape the brand's real profiles per platform.</div>
+          </div>
+
+          <div class="section-label">Campaign</div>
+          <div class="row2">
+            <div class="field">
+              <label>Geography</label>
+              <textarea name="geography" placeholder="e.g. South India — Karnataka, Tamil Nadu"></textarea>
+            </div>
+            <div class="field">
+              <label>Period</label>
+              <textarea name="period" placeholder="e.g. Aug 2026 – Jul 2027 (annual)"></textarea>
+            </div>
+          </div>
+          <div class="field">
+            <label>Campaign Level Objective</label>
+            <textarea name="objective" placeholder="The over-arching objective the strategy must deliver against"></textarea>
+          </div>
+          <div class="field">
+            <label>Core Audience</label>
+            <textarea name="core_audience" placeholder="Who we're talking to — demographics, mindset, behaviour"></textarea>
+          </div>
+          <div class="field">
+            <label>Key Brand Message</label>
+            <textarea name="key_brand_message" placeholder="The single most important thing the brand must land"></textarea>
+          </div>
+
+          <div class="section-label">Execution parameters</div>
+          <div class="row3">
+            <div class="field">
+              <label>Creative Reference Count</label>
+              <input type="number" name="creative_ref_count" min="0" max="50" value="3">
+              <div class="hint">Design refs per concept.</div>
+            </div>
+            <div class="field">
+              <label>Hashtag Count Per Item</label>
+              <textarea name="hashtag_count" placeholder="e.g. 8–12 (mix trending, relevant, new)" style="min-height:44px"></textarea>
+            </div>
+            <div class="field">
+              <label>Output Format</label>
+              <select name="output_format">
+                <option value="pptx">.pptx — Presentation</option>
+                <option value="docx">.docx — Document</option>
+                <option value="xlsx">.xlsx — Spreadsheet</option>
+                <option value="pdf">.pdf — PDF</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section-label">Skills — attach as requirements</div>
+          <div class="skills-groups" id="skills"></div>
+          <div class="skills-meta"><span id="skills-count">0</span> skills selected · these become hard requirements in every agent prompt.</div>
+
+          <div class="section-label">Context files — any extension</div>
+          <div class="context-bar">
+            <div class="context-head">
+              <span class="context-note">Attach brand decks, guidelines, audits, data — text is extracted and given to every agent as ground truth. Files attach to this brief (saved automatically when you add the first one).</span>
+            </div>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="context-input" multiple hidden>
+              <span class="dz-inner"><b>Drop files here</b> or click to browse · any extension</span>
+            </label>
+            <div class="context-files" id="context-files"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn" type="submit" id="submit-btn">Save brief &amp; build</button>
+            <button class="btn ghost" type="reset" id="reset-btn">Clear</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======= SIDE RAIL ======= -->
+    <aside class="rail">
+      <!-- saved confirmation (hidden until first save) -->
+      <section class="card saved hidden" id="saved-card">
+        <div class="card-head">
+          <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:#cdd6f2">Brief saved</span>
+          <h2 id="saved-brand">—</h2>
+          <p>Stored to the database and ready for the agent network.</p>
+        </div>
+        <div class="card-body" id="saved-kvs"></div>
+      </section>
+
+      <!-- pipeline -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Agent Network</h2>
+          <p>9 agents run in sequence off this brief. Agent 1 is live; the rest are wired next.</p>
+        </div>
+        <div class="card-body">
+          <ol class="pipe" id="pipe"></ol>
+        </div>
+      </section>
+
+      <!-- recent briefs -->
+      <section class="card">
+        <div class="card-head"><h2>Recent briefs</h2></div>
+        <div class="card-body">
+          <div class="recent" id="recent"><div class="empty">No briefs yet.</div></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ======= PIPELINE RUNNER (appears after a brief is saved) ======= -->
+  <section class="card runner hidden" id="runner">
+    <div class="card-head">
+      <div class="runner-head">
+        <div>
+          <span class="eyebrow">Agents 2 → 9 · run the network</span>
+          <h2>Run the pipeline for <span id="runner-brand">—</span></h2>
+          <p>Agents run in sequence, top to bottom — each reads the brief and every prior agent's output, builds comprehensive context, then produces its part.</p>
+          <span id="runner-mode-note"></span>
+        </div>
+        <div class="runner-actions">
+          <label class="fresh-toggle" title="Tick / untick every agent"><input type="checkbox" id="pick-all" checked> Select all</label>
+          <label class="fresh-toggle" title="Ignore saved results and re-run the models"><input type="checkbox" id="force-fresh"> Force re-run</label>
+          <button class="btn" id="run-all">Run selected agents</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="runner-list" id="runner-list"></div>
+
+      <div class="export-bar">
+        <div class="export-left">
+          <span class="export-title">Export deliverable</span>
+          <select id="export-format" title="Output format">
+            <option value="pptx">.pptx — Presentation</option>
+            <option value="docx">.docx — Document</option>
+            <option value="xlsx">.xlsx — Spreadsheet</option>
+            <option value="pdf">.pdf — PDF</option>
+          </select>
+          <button class="btn small" id="export-btn">Generate &amp; download</button>
+          <span class="export-note" id="export-note">Compiles the brief + all agent outputs into one file.</span>
+        </div>
+        <div class="export-files" id="export-files"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal hidden" id="settings-modal">
+  <div class="box">
+    <div class="mhead"><h3>Connections &amp; Agent Models</h3><button class="iconbtn" id="settings-close">✕</button></div>
+    <div class="card-body">
+      <div class="field">
+        <label>Anthropic API key <span class="opt">powers the synthesis &amp; creative agents</span></label>
+        <input type="password" id="s-key" placeholder="sk-ant-… (leave blank to keep current)">
+        <div class="note">Used for Brand Researcher, Strategy, Big Ideas and Small Ideas — the agents kept on Claude per the recommendation. Stored locally in the app database.</div>
+      </div>
+      <div class="field">
+        <label>OpenRouter API key <span class="opt">powers the audit &amp; objective agents</span></label>
+        <input type="password" id="s-orkey" placeholder="sk-or-… (leave blank to keep current)">
+        <div class="note">Used for Setting the Objective, Brand/Competitor Audit and Algorithm Understanding — routed to open-weight models (GLM-5.2 / Kimi K3) via <span class="mono">openrouter.ai</span>. Stored locally in the app database.</div>
+      </div>
+      <div class="note" style="margin-top:-6px">This app is <b>live-only</b> — an agent with no key configured for its assigned provider returns a clear error instead of demo output. The two providers are independent: you can run the Anthropic-routed agents with only an Anthropic key, or vice versa.</div>
+      <div class="field">
+        <label>Project Brain — pasted brand knowledge</label>
+        <textarea id="s-brain" placeholder="Paste brand context every agent must adhere to." style="min-height:90px"></textarea>
+        <div class="note"><span id="s-brain-chars">0</span> characters loaded (files + pasted).</div>
+      </div>
+      <div class="field">
+        <label>Project Brain — upload files or a folder <span class="opt">any extension</span></label>
+        <div class="brain-upload">
+          <label class="btn ghost small"><input type="file" id="brain-files" multiple hidden>+ Add files</label>
+          <label class="btn ghost small"><input type="file" id="brain-folder" hidden>+ Add folder</label>
+        </div>
+        <div class="brain-list" id="brain-list"></div>
+        <div class="note">Files land in the app's <span class="mono">brain/</span> folder and are read into every agent (global, all brands). Text is extracted from .txt/.md/.csv/.json/.html, .docx/.pptx/.xlsx and .pdf.</div>
+      </div>
+      <div class="section-label">Live data sources <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">— optional; injected into live agent runs</span></div>
+      <div class="field">
+        <label>Apify API token <span class="opt">per-platform social scraping</span></label>
+        <input type="password" id="s-apify" placeholder="apify_api_… (leave blank to keep current)">
+        <div class="note" id="s-apify-note">Not connected.</div>
+        <div class="note">Add only the token — the right Apify actor is selected <b>automatically</b> for each platform and run against the handles on the brief.</div>
+        <div class="auto-actors" id="apify-auto"></div>
+      </div>
+      <div class="field">
+        <label>Windsor.ai API key <span class="opt">connected account metrics</span></label>
+        <input type="password" id="s-windsor" placeholder="leave blank to keep current">
+        <div class="note" id="s-windsor-note">Not connected.</div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>DataForSEO login</label>
+          <input id="s-dfs-login" placeholder="email/login">
+        </div>
+        <div class="field">
+          <label>DataForSEO password</label>
+          <input type="password" id="s-dfs-pass" placeholder="leave blank to keep current">
+        </div>
+      </div>
+      <div class="note" id="s-dfs-note">Not connected.</div>
+
+      <div class="section-label">Per-agent models</div>
+      <div id="s-models"></div>
+      <div class="note">Defaults follow the tiered-hybrid recommendation (Anthropic for research/synthesis/creative, OpenRouter for objective/audit/algorithm). Override a model by typing <span class="mono">anthropic:claude-opus-5</span> or <span class="mono">openrouter:z-ai/glm-5.2</span> — omit the prefix to keep the agent's current provider and just swap the model id.</div>
+      <div class="actions">
+        <button class="btn" id="settings-save">Save settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

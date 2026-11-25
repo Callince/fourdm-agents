@@ -1,0 +1,14 @@
+{
+  "name": "Aesthetic+ — build this design",
+  "id": "aesthetic-plus-site-builder",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "permissions": ["currentuser"],
+  "networkAccess": {
+    "allowedDomains": ["http://localhost:4970", "http://127.0.0.1:4970"],
+    "reasoning": "Connects to the Aesthetic+ application running on your own machine to receive designs pushed to Figma, and reports the build's progress back to it. Nothing leaves your computer."
+  }
+}

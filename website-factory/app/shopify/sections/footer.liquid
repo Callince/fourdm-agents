@@ -1,0 +1,78 @@
+<footer class="site-foot" data-tone="deep">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <p class="say">{{ section.settings.line | escape }}</p>
+        {%- if section.settings.newsletter -%}
+          {%- form 'customer', class: 'news', id: 'footer-news' -%}
+            <input type="hidden" name="contact[tags]" value="newsletter">
+            <label for="footer-email">{{ 'newsletter.label' | t }}</label>
+            <div class="row">
+              <input id="footer-email" type="email" name="contact[email]" autocomplete="email" required {% if form.errors %}aria-invalid="true" aria-describedby="footer-news-err"{% endif %}>
+              <button class="btn primary" type="submit">{{ 'newsletter.join' | t }}</button>
+            </div>
+            <p class="mutes">{{ 'newsletter.consent' | t }}{% if shop.privacy_policy.body != blank %} <a href="{{ shop.privacy_policy.url }}">{{ 'newsletter.privacy' | t }}</a>{% endif %}</p>
+            {%- if form.posted_successfully? -%}<p role="status">{{ 'newsletter.done' | t }}</p>{%- endif -%}
+            {%- if form.errors -%}<p id="footer-news-err" role="alert">{{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}</p>{%- endif -%}
+          {%- endform -%}
+        {%- endif -%}
+      </div>
+      <div>
+        <h2>{{ section.settings.heading | escape }}</h2>
+        <ul>
+          {%- if section.settings.menu.links.size > 0 -%}
+            {%- for link in section.settings.menu.links -%}<li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>{%- endfor -%}
+          {%- else -%}
+            %PAGES%
+          {%- endif -%}
+        </ul>
+      </div>
+      <div>
+        {%- if settings.phone != blank or settings.email != blank or settings.address != blank -%}
+          <h2>{{ 'footer.reach' | t }}</h2>
+          <address>
+            {%- if settings.phone != blank -%}<div><a href="tel:{{ settings.phone | remove: ' ' | remove: '-' | remove: '(' | remove: ')' }}">{{ settings.phone | escape }}</a></div>{%- endif -%}
+            {%- if settings.email != blank -%}<div><a href="mailto:{{ settings.email | escape }}">{{ settings.email | escape }}</a></div>{%- endif -%}
+            {%- if settings.address != blank -%}<div><span>{{ settings.address | escape }}</span></div>{%- endif -%}
+          </address>
+        {%- endif -%}
+        {%- render 'social' -%}
+        {%- if section.settings.follow_on_shop and shop.features.follow_on_shop? -%}<div class="follow">{{ shop | login_button: action: 'follow' }}</div>{%- endif -%}
+      </div>
+    </div>
+    <p class="giant %GIANT%" aria-hidden="true">{{ section.settings.wordmark | default: shop.name | escape }}</p>
+    {%- if section.settings.notice != blank -%}<p class="notice">{{ section.settings.notice | escape }}</p>{%- endif -%}
+    {%- render 'localization' -%}
+    {%- if section.settings.payment -%}
+      <ul class="pay" aria-label="{{ 'footer.payment' | t }}">
+        {%- for type in shop.enabled_payment_types -%}<li>{{ type | payment_type_svg_tag }}</li>{%- endfor -%}
+      </ul>
+    {%- endif -%}
+    <div class="legal">
+      <span>&copy; {{ 'now' | date: '%Y' }} {{ shop.name | escape }}{% if section.settings.powered %} &middot; {{ powered_by_link }}{% endif %}</span>
+      <ul>
+        {%- for policy in shop.policies -%}
+          {%- if policy != blank -%}<li><a href="{{ policy.url }}">{{ policy.title | escape }}</a></li>{%- endif -%}
+        {%- endfor -%}
+        %LEGAL%
+      </ul>
+    </div>
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": [
+    { "type": "text", "id": "line", "label": "Closing line" },
+    { "type": "text", "id": "wordmark", "label": "Large name", "info": "The store name is used when empty" },
+    { "type": "text", "id": "heading", "label": "Menu heading", "default": "Pages" },
+    { "type": "link_list", "id": "menu", "label": "Menu", "default": "footer" },
+    { "type": "textarea", "id": "notice", "label": "Notice" },
+    { "type": "checkbox", "id": "newsletter", "label": "Show email sign-up", "default": true },
+    { "type": "checkbox", "id": "payment", "label": "Show payment methods", "default": true },
+    { "type": "checkbox", "id": "follow_on_shop", "label": "Show Follow on Shop", "default": true },
+    { "type": "checkbox", "id": "powered", "label": "Show Powered by Shopify", "default": false }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,10 @@
+<section class="s s-cards s-products" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><div class="grid"><For each="s.items" as="it"><article class="card" data-reveal="">
+  <div class="media"><Pic of="it.image" class="pic" sizes="(min-width: 900px) 30vw, 100vw"/></div>
+  <h3 class="h3">{it.title}</h3><p>{it.text}</p><Btn of="it.link" kind="text"/>
+</article></For></div><If test="s.cta"><div class="actions"><Btn of="s.cta" kind="primary"/></div></If></div>
+</section>

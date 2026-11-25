@@ -1,0 +1,118 @@
+import "server-only";
+import { tx } from "../db";
+import { brandDomain, getCampaign, type Campaign } from "../campaigns";
+import { geoOf } from "../geo";
+import { runPy } from "../py";
+import { dfs } from "../providers";
+import type { AgentKey, Prior } from "../agents/types";
+import { classifyKeywords, type BoardKeyword, type Classified, type W } from "./board";
+import { hostOf, insertRankHistory, providerGate } from "./store";
+
+export type { W, BoardKeyword } from "./board";
+export type StatusBoard = W & {
+  window: 30 | 60; as_of: string | null; has_data: boolean; tolerance: Record<string, unknown>; by_cluster: Record<string, unknown>[];
+  tracked: number; cap: number; sources: string[]; gaps: string[]; worded: number;
+};
+
+const g = globalThis as unknown as { __scmBoard?: Map<string, { at: number; data: Classified; sources: string[]; gaps: string[] }> };
+const cache = (g.__scmBoard ??= new Map());
+const TTL_MS = 60_000;
+export const clearBoardCache = (campaignId?: string) => (campaignId ? cache.delete(campaignId) : cache.clear());
+
+async function priorOf(tenantId: string, campaignId: string, agents: AgentKey[]): Promise<Prior> {
+  const rows = await tx([tenantId], (q) => q.q<{ agent: AgentKey; output: Record<string, unknown>; markdown: string; mode: string | null }>(
+    `select agent, output, '' markdown, mode from agent_runs where campaign_id = $1 and status = 'done' and agent = any($2::text[])`, [campaignId, agents]));
+  const p: Prior = {};
+  for (const r of rows) p[r.agent] = { output: r.output ?? {}, markdown: "", mode: r.mode };
+  return p;
+}
+
+/**
+ * The keyword status board for one comparison window, recomputed from rank_history + gsc_rows (cached for a minute).
+ * Reasons / actions / strategy the analyser's model worded are reused for a keyword only while its status and the
+ * check that fired are unchanged; otherwise the code-written text stands.
+ */
+export async function statusBoard(tenantId: string, campaignId: string, window: 30 | 60): Promise<StatusBoard> {
+  const campaign = await getCampaign(tenantId, campaignId);
+  let hit = cache.get(campaignId);
+  if (!hit || Date.now() - hit.at > TTL_MS) {
+    const prior = await priorOf(tenantId, campaignId, ["past", "brand", "technical"]);
+    const { result, sources, gaps } = await classifyKeywords(tenantId, campaign, prior, { limit: Math.max(campaign.tracked_keywords, 1000) });
+    hit = { at: Date.now(), data: result, sources, gaps };
+    cache.set(campaignId, hit);
+  }
+  const w = hit.data.windows[String(window)] ?? hit.data.windows["30"];
+  const [analyser, tracked] = await Promise.all([
+    priorOf(tenantId, campaignId, ["analyser"]),
+    tx([tenantId], (q) => q.one<{ n: number }>(`select count(*)::int n from tracked_keywords where campaign_id = $1`, [campaignId])),
+  ]);
+  const worded = new Map<string, BoardKeyword>();
+  const aw = ((analyser.analyser?.output?.windows ?? {}) as Record<string, { keywords?: BoardKeyword[] }>)[String(window)];
+  for (const k of aw?.keywords ?? []) if (k && typeof k.keyword === "string" && k.worded_by === "model") worded.set(k.keyword, k);
+  let n = 0;
+  const keywords = (w.keywords as BoardKeyword[]).map((k: BoardKeyword) => {
+    const m = worded.get(k.keyword);
+    if (!m || m.status !== k.status || m.reason_check !== k.reason_check) return k;
+    n++;
+    return { ...k, reason: m.reason || k.reason, action: m.action || k.action, strategy: m.strategy || k.strategy, worded_by: "model" as const };
+  });
+  return { ...w, keywords, window, as_of: hit.data.as_of, has_data: hit.data.has_data, tolerance: hit.data.tolerance, by_cluster: hit.data.by_cluster, tracked: tracked?.n ?? 0, cap: campaign.tracked_keywords, sources: hit.sources, gaps: hit.gaps, worded: n };
+}
+
+type DfsSerpItem = { type?: string; rank_group?: number; rank_absolute?: number; domain?: string; url?: string };
+
+/**
+ * Append the newest positions for the tracked keywords.
+ *  - Search Console: always (free) — every day stored in gsc_rows that rank_history does not have yet.
+ *  - DataForSEO live results: only when the campaign is live (the user pressed "Go live"); capped by depth.
+ *  - Demo brand: today's synthetic positions from scm.demoworld (no outward call).
+ */
+export async function refreshRanks(tenantId: string, campaignId: string): Promise<{ gsc: number; dataforseo: number; demo: number; messages: string[] }> {
+  const campaign: Campaign = await getCampaign(tenantId, campaignId);
+  const messages: string[] = [];
+  const gsc = await tx([tenantId], async (q) => {
+    const r = await q.q<{ n: number }>(
+      `with ins as (
+         insert into rank_history (tenant_id, campaign_id, keyword, date, position, url, source)
+         select $1, $2, t.keyword, g.date, (sum(g.position * greatest(g.impressions, 1)) / sum(greatest(g.impressions, 1)))::float,
+                coalesce((array_agg(g.page order by g.clicks desc, g.impressions desc))[1], ''), 'gsc'
+           from tracked_keywords t join gsc_rows g on g.tenant_id = $1 and g.query = t.keyword and g.search_type = 'web'
+          where t.campaign_id = $2 and g.date > coalesce((select max(date) from rank_history where campaign_id = $2 and source = 'gsc'), current_date - 180) - 3
+          group by t.keyword, g.date
+         on conflict (campaign_id, keyword, date, source) do update set position = excluded.position, url = excluded.url
+         returning 1)
+       select count(*)::int n from ins`, [tenantId, campaignId]);
+    return r[0]?.n ?? 0;
+  });
+  if (!gsc) messages.push("Search Console had no new days for the tracked keywords.");
+  let demo = 0, paid = 0;
+  if (campaign.is_demo) {
+    const d = await runPy<{ rows: [string, string, number, string][] }>("kwselect_demo_ranks", {}, { timeoutMs: 60_000 });
+    demo = await insertRankHistory(tenantId, campaignId, d.rows.map(([keyword, date, position, url]) => ({ keyword, date, position, url, source: "demo" })));
+    messages.push("Demo brand: today's positions come from the synthetic demo world.");
+  } else if (campaign.status === "live") {
+    const cap = campaign.depth === "deep" ? campaign.tracked_keywords : Math.min(200, campaign.tracked_keywords);
+    const kws = await tx([tenantId], (q) => q.q<{ keyword: string }>(`select keyword from tracked_keywords where campaign_id = $1 order by priority, id limit $2`, [campaignId, cap]));
+    const geo = geoOf(campaign);
+    const brand = brandDomain(campaign);
+    const gaps: string[] = [];
+    const gate = providerGate((m) => messages.push(m), gaps);
+    const today = new Date().toISOString().slice(0, 10);
+    const rows: { keyword: string; date: string; position: number | null; url: string; source: string }[] = [];
+    let blocked = false;
+    for (const { keyword } of kws) {
+      if (blocked) break;
+      const res = await gate("live positions for the tracked keywords", () =>
+        dfs<{ items?: DfsSerpItem[] }>(tenantId, "/v3/serp/google/organic/live/regular", { keyword, location_code: geo.primary.dfs_location_code, language_code: geo.primary.language_code, device: "mobile", depth: 20 }, { ttlHours: 20 }));
+      if (!res) { blocked = true; break; }
+      const hit = (res.result[0]?.items ?? []).find((i) => i.type === "organic" && hostOf(i.url ?? i.domain ?? "") === brand);
+      rows.push({ keyword, date: today, position: hit?.rank_group ?? null, url: hit?.url ?? "", source: "dataforseo" });
+    }
+    paid = rows.length ? await insertRankHistory(tenantId, campaignId, rows) : 0;
+    if (paid) messages.push(`DataForSEO: ${paid} of ${kws.length} tracked keywords checked today (cap ${cap} at ${campaign.depth} depth).`);
+  } else {
+    messages.push("Paid rank checks run only once the campaign is live.");
+  }
+  clearBoardCache(campaignId);
+  return { gsc, dataforseo: paid, demo, messages };
+}

@@ -1,0 +1,9 @@
+{
+  "name": "narrative-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Narrative AI — sourced narrative intelligence: news and social conversation fused into one verified story, read through twelve lenses.",
+  "scripts": { "start": "node server.js", "test": "node --no-warnings --test test/*.test.js" },
+  "engines": { "node": ">=22.5" }
+}

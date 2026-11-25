@@ -1,0 +1,40 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+const nf = new Intl.NumberFormat("en-IN");
+export const fmt = (n: number | null | undefined, digits = 0) =>
+  n == null || Number.isNaN(n) ? "—" : new Intl.NumberFormat("en-IN", { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(n);
+export const fmtInt = (n: number | null | undefined) => (n == null ? "—" : nf.format(Math.round(n)));
+export const compact = (n: number | null | undefined) =>
+  n == null ? "—" : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+export const pct = (n: number | null | undefined, digits = 1) => (n == null || !isFinite(n) ? "—" : `${(n * 100).toFixed(digits)}%`);
+export const signedPct = (n: number | null | undefined, digits = 1) =>
+  n == null || !isFinite(n) ? "—" : `${n > 0 ? "+" : ""}${(n * 100).toFixed(digits)}%`;
+
+export function ago(iso: string | Date | null | undefined) {
+  if (!iso) return "never";
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  const s = Math.round((Date.now() - d.getTime()) / 1000);
+  if (s < 0) return until(d.toISOString());
+  if (s < 45) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  if (s < 86400 * 30) return `${Math.round(s / 86400)}d ago`;
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function until(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const s = Math.round((new Date(iso).getTime() - Date.now()) / 1000);
+  const a = Math.abs(s);
+  const txt = a < 3600 ? `${Math.round(a / 60)}m` : a < 86400 ? `${Math.round(a / 3600)}h` : `${Math.round(a / 86400)}d`;
+  return s >= 0 ? `in ${txt}` : `${txt} overdue`;
+}
+
+export const dateShort = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+export const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });

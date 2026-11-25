@@ -1,0 +1,3 @@
+<section class="s s-quote" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap"><figure class="q" data-reveal=""><blockquote><p>{s.quote}</p></blockquote><figcaption><strong>{s.name}</strong><If test="s.role"><span>{s.role}</span></If></figcaption></figure></div>
+</section>

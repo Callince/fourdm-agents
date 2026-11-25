@@ -1,0 +1,28 @@
+<section class="s s-newsletter" data-tone="{{ section.settings.tone }}">
+  <div class="wrap">
+    <header class="head"><h2 class="h2">{% render 'title', text: section.settings.title %}</h2>{%- if section.settings.intro != blank -%}<p class="lede">{{ section.settings.intro | escape }}</p>{%- endif -%}</header>
+    {%- form 'customer', class: 'news' -%}
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      <label for="news-{{ section.id }}">{{ 'newsletter.label' | t }}</label>
+      <div class="row">
+        <input id="news-{{ section.id }}" type="email" name="contact[email]" autocomplete="email" required>
+        <button class="btn primary" type="submit">{{ 'newsletter.join' | t }}</button>
+      </div>
+      <p class="mutes">{{ 'newsletter.consent' | t }}</p>
+      {%- if form.posted_successfully? -%}<p role="status">{{ 'newsletter.done' | t }}</p>{%- endif -%}
+      {%- if form.errors -%}<p class="err" role="alert">{{ form.errors | default_errors }}</p>{%- endif -%}
+    {%- endform -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Email sign-up",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Heading", "default": "Hear from us first" },
+    { "type": "textarea", "id": "intro", "label": "Text" },
+    { "type": "select", "id": "tone", "label": "Tone", "options": %TONES%, "default": "tint" }
+  ],
+  "presets": [{ "name": "Email sign-up" }]
+}
+{% endschema %}

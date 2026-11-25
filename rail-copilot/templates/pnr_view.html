@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}PNR {{ w.pnr_number }} - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>PNR {{ w.pnr_number }}</h1>
+<p class="sub">{{ w.train_no }} {{ w.train_name }} · {{ w.journey_date }} {{ w.departure_time or '' }} · {{ w.travel_class }}</p>
+
+<div class="grid">
+  <div class="card">
+    <h2 style="margin-top:0">Current status</h2>
+    <p style="font-size:20px">{{ w.current_status or 'not checked yet' }}{% if w.current_waitlist %} (WL {{ w.current_waitlist }}){% endif %}</p>
+    <p class="sub">Last checked: {{ w.last_checked_at or 'never' }}</p>
+    <p class="sub">Chart preparation deadline (est.): {{ deadline.strftime('%Y-%m-%d %H:%M IST') }}</p>
+    <div class="row">
+      <form method="post" action="{{ url_for('pnr_refresh', watch_id=w.id) }}">
+        <button class="btn btn-secondary" type="submit">Refresh now (via configured API)</button>
+      </form>
+      <form method="post" action="{{ url_for('pnr_recommend', watch_id=w.id) }}">
+        <button class="btn" type="submit">Get advisor recommendation</button>
+      </form>
+      <form method="post" action="{{ url_for('pnr_toggle', watch_id=w.id) }}">
+        <button class="btn btn-secondary" type="submit">{{ 'Pause' if w.active else 'Resume' }} watching</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Record status manually</h2>
+    <form method="post" action="{{ url_for('pnr_update_status', watch_id=w.id) }}">
+      <div class="row">
+        <div class="field"><label>Status text</label><input name="status_text" placeholder="WL 18 / RAC 4 / CNF"></div>
+        <div class="field"><label>Waitlist number (if any)</label><input name="waitlist_number" type="number"></div>
+      </div>
+      <button class="btn" type="submit">Save reading</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Advisor call</h2>
+  {% if w.last_recommendation %}
+  <div class="llm-output">{{ w.last_recommendation }}</div>
+  {% else %}
+  <p class="sub">No recommendation yet — add at least one status reading, then click "Get advisor recommendation".</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">History</h2>
+  {% if w.history %}
+  <table>
+    <tr><th>When</th><th>Status</th><th>WL</th></tr>
+    {% for h in w.history|reverse %}
+    <tr><td>{{ h.checked_at[:19] }}</td><td>{{ h.status_text }}</td><td>{{ h.waitlist_number or '' }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">No history yet.</p>
+  {% endif %}
+</div>
+
+<form method="post" action="{{ url_for('pnr_delete', watch_id=w.id) }}" onsubmit="return confirm('Delete this watch?')">
+  <button class="btn btn-danger" type="submit">Delete watch</button>
+</form>
+{% endblock %}

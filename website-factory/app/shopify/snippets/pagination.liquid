@@ -1,0 +1,19 @@
+{%- if paginate.pages > 1 -%}
+  <nav class="pages" aria-label="{{ 'general.pages' | t }}">
+    <ul>
+      {%- if paginate.previous -%}<li><a href="{{ paginate.previous.url }}" rel="prev">{{ 'general.previous' | t }}</a></li>{%- endif -%}
+      {%- for part in paginate.parts -%}
+        <li>
+          {%- if part.is_link -%}
+            <a href="{{ part.url }}" aria-label="{{ 'general.page' | t: page: part.title }}">{{ part.title }}</a>
+          {%- elsif part.title == paginate.current_page -%}
+            <span aria-current="page">{{ part.title }}</span>
+          {%- else -%}
+            <span>{{ part.title }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+      {%- if paginate.next -%}<li><a href="{{ paginate.next.url }}" rel="next">{{ 'general.next' | t }}</a></li>{%- endif -%}
+    </ul>
+  </nav>
+{%- endif -%}

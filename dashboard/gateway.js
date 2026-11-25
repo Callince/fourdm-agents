@@ -1,0 +1,67 @@
+// Deployed mode: every app is served at https://<app-key>.<dashboard host> and reached ONLY through here.
+// Each request needs a dashboard session whose department may use that app; then it is piped to the app
+// on 127.0.0.1 (HTTP, streaming responses and WebSocket upgrades). The apps themselves stay unreachable
+// from outside — the server firewall only opens 80/443 (see DEPLOY.md).
+const http = require('http');
+const net = require('net');
+
+function createGateway({ auth, byKey, ensureUp }) {
+  const base = auth.baseHost;
+  // "seoplus.apps.example.com" → "seoplus" (null for the dashboard itself or anything else)
+  const keyOf = hostHeader => { const h = String(hostHeader || '').split(':')[0].toLowerCase();
+    return h.endsWith('.' + base) && h !== base ? h.slice(0, -base.length - 1) : null; };
+
+  const page = (res, code, title, body, refresh) => {
+    res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? '<meta http-equiv="refresh" content="3">' : ''}
+<title>${title}</title><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;color:#221a45;background:#fff8f0">
+<div style="max-width:440px;text-align:center"><h2>${title}</h2><p style="color:#756f93">${body}</p><p><a href="${auth.publicUrl}/">Back to the Apps Dashboard</a></p></div>`);
+  };
+  // Decide what may happen to this request. { app } = forward; otherwise a response was sent.
+  function gate(req, res, key) {
+    const app = byKey(key);
+    if (!app) return page(res, 404, 'No such app', `Nothing is published at ${key}.${base}.`), null;
+    const user = auth.sessionUser(req);
+    if (!user) {
+      const next = `https://${req.headers.host}${req.url}`;
+      res.writeHead(302, { Location: `${auth.publicUrl}/login?next=${encodeURIComponent(next)}` }); res.end(); return null;
+    }
+    if (!auth.canSee(user, key)) return page(res, 403, `No access to ${app.name}`,
+      `Your department${user.department ? ` (${user.department.toUpperCase()})` : ''} can't use ${app.name}. Ask an admin to add it under Admin → Department access.`), null;
+    return { app, user };
+  }
+  const headersFor = (req, user) => ({ ...req.headers, cookie: auth.stripOwnCookies(req.headers.cookie),
+    'x-forwarded-host': req.headers.host, 'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https', 'x-forwarded-user': user.email });
+
+  function handle(req, res, key) {
+    const g = gate(req, res, key); if (!g) return;
+    const up = http.request({ host: '127.0.0.1', port: g.app.port, method: req.method, path: req.url, headers: headersFor(req, g.user) }, r => {
+      res.writeHead(r.statusCode, r.headers); // set-cookie stays an array, so every cookie the app sets survives
+      r.pipe(res);
+    });
+    up.on('error', e => {
+      if (res.headersSent) return res.destroy();
+      if (e.code === 'ECONNREFUSED') { ensureUp(g.app).catch(() => {}); return page(res, 503, `Starting ${g.app.name}…`, 'It was asleep. This page refreshes on its own in a few seconds.', true); }
+      page(res, 502, `${g.app.name} didn't answer`, 'Try again in a moment. If it keeps happening, an admin can check its log on the dashboard.');
+    });
+    req.pipe(up);
+  }
+
+  function upgrade(req, socket, head) {
+    const key = keyOf(req.headers.host);
+    const fakeRes = { headersSent: false, writeHead(code, h) { this.code = code; this.h = h; }, end() { socket.end(`HTTP/1.1 ${this.code || 403} Denied\r\nConnection: close\r\n\r\n`); }, setHeader() {} };
+    const g = key && gate(req, fakeRes, key); if (!g) { if (!key) socket.destroy(); return; }
+    const up = net.connect(g.app.port, '127.0.0.1', () => {
+      const h = headersFor(req, g.user);
+      up.write(`${req.method} ${req.url} HTTP/1.1\r\n` + Object.entries(h).map(([k, v]) => `${k}: ${v}`).join('\r\n') + '\r\n\r\n');
+      if (head && head.length) up.write(head);
+      up.pipe(socket); socket.pipe(up);
+    });
+    up.on('error', () => socket.destroy()); socket.on('error', () => up.destroy());
+    up.on('close', () => socket.destroy()); socket.on('close', () => up.destroy()); // one side gone → close the other (no leaked sockets)
+  }
+
+  return { keyOf, handle, upgrade };
+}
+
+module.exports = { createGateway };

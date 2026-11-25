@@ -1,0 +1,78 @@
+<header class="site-head shop-head" data-tone="base">
+  <div class="wrap">
+    <a class="brand" href="{{ routes.root_url }}">
+      {%- if settings.logo != blank -%}
+        {{ settings.logo | image_url: width: 480 | image_tag: alt: shop.name, loading: 'eager', widths: '160, 240, 320, 480', sizes: '160px' }}
+      {%- else -%}
+        %LOGO%
+      {%- endif -%}
+    </a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="{{ 'header.menu' | t }}">
+      %BARS%
+    </button>
+    <nav class="nav" id="nav" aria-label="{{ 'header.main' | t }}">
+      <ul>
+        {%- assign menu = section.settings.menu -%}
+        {%- if menu.links.size > 0 -%}
+          {%- for link in menu.links -%}
+            <li>
+              {%- if link.links.size > 0 -%}
+                <details class="sub">
+                  <summary>{{ link.title | escape }}{% render 'icon', name: 'plus' %}</summary>
+                  <ul>
+                    <li><a href="{{ link.url }}">{{ 'header.all' | t: title: link.title }}</a></li>
+                    {%- for child in link.links -%}
+                      <li>
+                        <a href="{{ child.url }}" {% if child.current %}aria-current="page"{% endif %}>{{ child.title | escape }}</a>
+                        {%- if child.links.size > 0 -%}
+                          <ul>{% for leaf in child.links %}<li><a href="{{ leaf.url }}" {% if leaf.current %}aria-current="page"{% endif %}>{{ leaf.title | escape }}</a></li>{% endfor %}</ul>
+                        {%- endif -%}
+                      </li>
+                    {%- endfor -%}
+                  </ul>
+                </details>
+              {%- else -%}
+                <a href="{{ link.url }}" {% if link.current %}aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        {%- else -%}
+          %NAV%
+        {%- endif -%}
+      </ul>
+      {%- render 'btn', label: section.settings.cta_label, link: section.settings.cta_link, kind: 'primary' -%}
+    </nav>
+    <div class="tools">
+      <button type="button" class="tool" data-open="search" aria-label="{{ 'header.search' | t }}">%SEARCH%</button>
+      {%- if shop.customer_accounts_enabled -%}
+        <shopify-account menu="{{ section.settings.account_menu.handle | default: 'customer-account-main-menu' }}"></shopify-account>
+      {%- endif -%}
+      <a class="tool" href="{{ routes.cart_url }}" data-open="cart">
+        %BAG%<span class="vh">{{ 'header.cart' | t }}</span>
+        <span class="count" data-cart-count {% if cart.item_count == 0 %}hidden{% endif %}>{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+</header>
+<dialog class="search-box" id="search" aria-label="{{ 'header.search' | t }}" data-tone="base">
+  <form action="{{ routes.search_url }}" method="get" role="search">
+    <label class="vh" for="search-q">{{ 'search.label' | t }}</label>
+    <input id="search-q" type="search" name="q" placeholder="{{ 'search.label' | t }}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" data-predict>
+    <input type="hidden" name="options[prefix]" value="last">
+    <button class="btn primary" type="submit">{{ 'search.go' | t }}</button>
+    <button class="tool" type="button" data-close aria-label="{{ 'general.close' | t }}">%CLOSE%</button>
+  </form>
+  <div id="search-results" data-predict-results></div>
+</dialog>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    { "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" },
+    { "type": "link_list", "id": "account_menu", "label": "Account menu", "default": "customer-account-main-menu" },
+    { "type": "text", "id": "cta_label", "label": "Button label" },
+    { "type": "url", "id": "cta_link", "label": "Button link" }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,30 @@
+<section class="s s-cart" data-tone="base" data-cart="{{ section.id }}">
+  <div class="wrap">
+    <header class="head"><h1 class="h1">{{ 'cart.title' | t }}</h1></header>
+    {%- if cart.item_count > 0 -%}
+      <form action="{{ routes.cart_url }}" method="post" class="cartform">
+        <div>{%- render 'cart-lines', prefix: 'page' -%}</div>
+        <div class="summary">
+          {%- if section.settings.note -%}
+            <label for="cart-note">{{ 'cart.note' | t }}</label>
+            <textarea id="cart-note" name="note">{{ cart.note | escape }}</textarea>
+          {%- endif -%}
+          {%- render 'cart-totals' -%}
+          <button class="btn ghost" type="submit" name="update">{{ 'cart.update' | t }}</button>
+          <button class="btn primary" type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+          {%- if additional_checkout_buttons -%}<div class="fast">{{ content_for_additional_checkout_buttons }}</div>{%- endif -%}
+        </div>
+      </form>
+    {%- else -%}
+      <p class="lede">{{ 'cart.empty' | t }}</p>
+      <p class="actions"><a class="btn primary" href="{{ routes.all_products_collection_url }}">{{ 'cart.browse' | t }}</a></p>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Cart",
+  "settings": [{ "type": "checkbox", "id": "note", "label": "Show order note", "default": true }]
+}
+{% endschema %}

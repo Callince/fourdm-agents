@@ -1,0 +1,94 @@
+{
+ "brand_url": "https://voltramotors.example",
+ "landing_url": "https://voltramotors.example/s2/test-ride",
+ "brand": [
+  {
+   "url": "https://voltramotors.example/",
+   "file": "home.html",
+   "depth": 0,
+   "seed": true
+  },
+  {
+   "url": "https://voltramotors.example/s2",
+   "file": "s2.html",
+   "depth": 1,
+   "seed": false
+  },
+  {
+   "url": "https://voltramotors.example/s1",
+   "file": "s1.html",
+   "depth": 1,
+   "seed": false
+  },
+  {
+   "url": "https://voltramotors.example/s2/test-ride",
+   "file": "test-ride.html",
+   "depth": 0,
+   "seed": true
+  },
+  {
+   "url": "https://voltramotors.example/offers",
+   "file": "offers.html",
+   "depth": 1,
+   "seed": false
+  },
+  {
+   "url": "https://voltramotors.example/dealers",
+   "file": "dealers.html",
+   "depth": 1,
+   "seed": false
+  },
+  {
+   "url": "https://voltramotors.example/about",
+   "file": "about.html",
+   "depth": 1,
+   "seed": false
+  },
+  {
+   "url": "https://voltramotors.example/contact",
+   "file": "contact.html",
+   "depth": 1,
+   "seed": false
+  },
+  {
+   "url": "https://voltramotors.example/blog/real-world-range-test",
+   "file": "blog.html",
+   "depth": 1,
+   "seed": false
+  }
+ ],
+ "peers": {
+  "Ather Energy": [
+   {
+    "url": "https://www.atherenergy.com",
+    "file": "peer-ather.html",
+    "depth": 0,
+    "seed": true
+   }
+  ],
+  "Ola Electric": [
+   {
+    "url": "https://www.olaelectric.com",
+    "file": "peer-ola.html",
+    "depth": 0,
+    "seed": true
+   }
+  ],
+  "TVS iQube": [
+   {
+    "url": "https://www.tvsmotor.com/electric-scooters/tvs-iqube",
+    "file": "peer-tvs.html",
+    "depth": 0,
+    "seed": true
+   }
+  ],
+  "Bajaj Chetak": [
+   {
+    "url": "https://www.chetak.com",
+    "file": "peer-chetak.html",
+    "depth": 0,
+    "seed": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apps Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%237C4DFF'/><rect x='20' y='20' width='26' height='26' rx='8' fill='%23FFCB47'/><rect x='54' y='20' width='26' height='26' rx='8' fill='%23FF4F9A'/><rect x='20' y='54' width='26' height='26' rx='8' fill='%2333E0FF'/><rect x='54' y='54' width='26' height='26' rx='8' fill='white'/></svg>">
+<style>
+  :root{--ink:#221a45;--muted:#756f93;--line:#ece6f7;--violet:#7C4DFF;--pink:#FF4F9A;--amber:#FF9F1C;--teal:#00B894;--sky:#2D7FF9;--ok:#12a36f;--okbg:#e2f8ee;--bad:#e23d5b;--badbg:#ffe6eb;--pop:0 14px 0 -8px rgba(34,26,69,.10),0 22px 44px rgba(64,36,140,.14)}
+  *{box-sizing:border-box}
+  body{margin:0;overflow-x:hidden;font-family:ui-rounded,'SF Pro Rounded','Nunito','Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);font-size:14.5px;line-height:1.45;-webkit-font-smoothing:antialiased;
+    background:#fff8f0;background-image:radial-gradient(900px 500px at 8% 18%,#ffe1ef 0,transparent 60%),radial-gradient(800px 520px at 96% 30%,#dff0ff 0,transparent 60%),radial-gradient(700px 480px at 50% 100%,#e9ffe8 0,transparent 60%);background-attachment:fixed;min-height:100vh}
+  /* ---- hero ---- */
+  .hero{position:relative;overflow:hidden;color:#fff;padding:28px 28px 70px;background:linear-gradient(115deg,#6a3cff 0%,#b44dff 34%,#ff4f9a 68%,#ff9f1c 100%)}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:#fff8f0;clip-path:path('M0 44 L0 22 C 160 -6 320 46 520 20 S 900 -4 1100 22 S 1500 44 2400 8 L2400 44 Z')}
+  .hero .blob{position:absolute;border-radius:50%;opacity:.28;filter:blur(2px)}
+  .hero .b1{width:240px;height:240px;background:#ffe14d;right:-60px;top:-80px}.hero .b2{width:130px;height:130px;background:#33e0ff;left:40%;top:-64px}.hero .b3{width:96px;height:96px;background:#fff;left:-26px;bottom:8px;opacity:.16}
+  .hero .in{position:relative;max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .hero .mark{width:58px;height:58px;border-radius:19px;background:#fff;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:11px;transform:rotate(-7deg);box-shadow:0 8px 0 rgba(0,0,0,.14);flex:none}
+  .hero .mark i{border-radius:6px}
+  .hero h1{margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1.05}
+  .hero p{margin:5px 0 0;font-size:14px;font-weight:600;opacity:.92}
+  .hero .right{margin-left:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .ring{--p:0;width:74px;height:74px;border-radius:50%;background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.28) 0);display:flex;align-items:center;justify-content:center;flex:none;transition:--p .5s}
+  .ring > div{width:56px;height:56px;border-radius:50%;background:rgba(60,20,150,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+  .ring b{font-size:17px;font-weight:900}.ring small{font-size:9.5px;font-weight:800;opacity:.85;margin-top:2px;letter-spacing:.04em}
+  .pill{border:0;background:#fff;color:var(--ink);border-radius:999px;padding:12px 20px;font:inherit;font-weight:900;font-size:14.5px;cursor:pointer;text-decoration:none;box-shadow:0 5px 0 rgba(0,0,0,.16);white-space:nowrap;transition:transform .14s}
+  .pill:hover{transform:translateY(-2px) rotate(-1deg)}
+  .tabs{display:flex;gap:4px;background:rgba(40,10,120,.32);border-radius:999px;padding:5px;backdrop-filter:blur(6px)}
+  .tabs a{color:#fff;text-decoration:none;font-weight:900;font-size:14px;padding:10px 18px;border-radius:999px;white-space:nowrap;transition:transform .14s,background .14s}
+  .tabs a:hover{background:rgba(255,255,255,.18)}
+  .tabs a.on{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.16)}
+  /* Onboard tab: the hero stays, the onboarding fills the rest of the window. */
+  body.onboarding{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  body.onboarding .hero{flex:none;padding-bottom:54px}
+  body.onboarding #apps{display:none}
+  #onb{flex:1;width:100%;min-height:0;border:0;display:block;background:transparent}
+  #onb[hidden]{display:none}
+  main{max-width:1180px;margin:-30px auto 0;padding:0 18px 90px;position:relative}
+  /* ---- onboarding banner ---- */
+  .onb{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#fff;border-radius:28px;box-shadow:var(--pop);padding:16px 22px;margin-bottom:16px;text-decoration:none;color:var(--ink);transition:transform .16s}
+  .onb:hover{transform:translateY(-3px)}
+  .onb .stack{display:flex;flex:none;padding-left:8px}
+  .onb .stack span{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:23px;margin-left:-8px;border:3px solid #fff;background:var(--c);box-shadow:0 5px 0 rgba(0,0,0,.08)}
+  .onb .stack span:nth-child(odd){transform:rotate(-7deg)}.onb .stack span:nth-child(even){transform:rotate(6deg) translateY(3px)}
+  .onb b{font-size:18px;font-weight:900;letter-spacing:-.01em;display:block}
+  .onb small{font-size:13px;font-weight:600;color:var(--muted)}
+  .onb .go{margin-left:auto;background:linear-gradient(115deg,#7C4DFF,#FF4F9A);color:#fff;border-radius:999px;padding:11px 20px;font-weight:900;font-size:14px;white-space:nowrap;box-shadow:0 5px 0 rgba(124,77,255,.28)}
+  /* ---- filter bar ---- */
+  .bar{background:#fff;border-radius:26px;padding:8px;box-shadow:var(--pop);margin-bottom:8px}
+  .bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  /* Departments: one line always; on narrow screens it scrolls sideways instead of wrapping into ragged rows */
+  .bar .depts{margin-top:8px;padding:8px 4px 0;border-top:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .bar .depts::-webkit-scrollbar{display:none}
+  .bar .depts > *{flex:none}
+  .bar .depts .chip{padding:8px 11px}
+  .bar .depts > b{font-size:11.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:0 6px 0 8px}
+  .bar input{flex:1;min-width:170px;border:0;background:#f6f1fd;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;color:var(--ink)}
+  .bar input:focus{outline:3px solid var(--violet);outline-offset:1px;background:#fff}
+  .chip{border:0;background:transparent;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+  .chip i{font-style:normal;background:#f3eefc;color:#5b4b9a;border-radius:999px;padding:1px 8px;font-size:11.5px}
+  .chip:hover{color:var(--ink)}
+  .chip.on{background:var(--c,var(--violet));color:#fff;box-shadow:0 8px 18px -6px var(--c,var(--violet))}
+  .chip.on i{background:rgba(255,255,255,.28);color:#fff}
+  /* ---- sections ---- */
+  h2{margin:26px 0 12px;font-size:15px;font-weight:900;display:inline-flex;align-items:center;gap:9px;background:#fff;padding:7px 16px 7px 8px;border-radius:999px;box-shadow:0 6px 16px -8px rgba(64,36,140,.3)}
+  h2 .e{width:32px;height:32px;border-radius:50%;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:16px}
+  h2 i{font-style:normal;color:var(--muted);font-size:12.5px;font-weight:800}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:16px}
+  /* ---- app cards ---- */
+  .card{position:relative;border-radius:26px;padding:16px 16px 12px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));overflow:hidden;min-height:196px;display:flex;flex-direction:column;gap:7px;transition:transform .16s,box-shadow .16s,filter .2s;box-shadow:0 10px 0 -5px color-mix(in srgb,var(--a) 60%,#000 12%),0 18px 30px -12px var(--a)}
+  .card::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.17);right:-44px;top:-56px;transition:transform .3s}
+  .card::after{content:"";position:absolute;width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.13);left:46%;bottom:38px}
+  .card:hover{transform:translateY(-5px) rotate(-.7deg)}
+  .card:hover::before{transform:scale(1.25)}
+  .card:hover .emo{transform:rotate(6deg) scale(1.08)}
+  .card.off{filter:saturate(.35) brightness(1.04)}
+  .card.off:hover{filter:saturate(.8)}
+  .card > *{position:relative;z-index:1}
+  .card .row{display:flex;align-items:flex-start;gap:10px}
+  .emo{width:56px;height:56px;border-radius:19px;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:30px;transform:rotate(-6deg);box-shadow:0 6px 0 rgba(0,0,0,.12);flex:none;transition:transform .2s}
+  .stat{margin-left:auto;background:rgba(255,255,255,.26);border-radius:999px;padding:4px 11px 4px 9px;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .stat::before{content:"";width:9px;height:9px;border-radius:50%;background:#fff}
+  .stat.up::before{background:#8dffc4;box-shadow:0 0 0 3px rgba(141,255,196,.35)}
+  .stat.down::before{background:#ffd0d8}
+  .stat.busy::before{background:#ffe14d;animation:pulse .8s infinite alternate}
+  @keyframes pulse{to{transform:scale(1.7);opacity:.5}}
+  .nm{font-size:19px;font-weight:900;letter-spacing:-.01em;margin-top:4px;line-height:1.15}
+  .ds{font-size:12.8px;font-weight:600;opacity:.95;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tray{margin-top:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px}
+  .port{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:700;background:rgba(0,0,0,.16);border-radius:999px;padding:3px 9px}
+  .acts{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{border:0;background:#fff;color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.14);transition:transform .12s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn.ghost{background:rgba(255,255,255,.24);color:#fff;box-shadow:none}
+  .btn.ghost:hover{background:rgba(255,255,255,.4)}
+  .btn.stop{background:#fff;color:var(--bad)}
+  .btn.start{background:#fff;color:var(--ok)}
+  .card:focus-visible,.btn:focus-visible,.chip:focus-visible,a:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+  .empty{text-align:center;padding:50px 20px;color:var(--muted);font-weight:800;font-size:16px}
+  .empty span{font-size:54px;display:block;margin-bottom:6px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:13.5px;font-weight:800;opacity:0;pointer-events:none;transition:.25s;box-shadow:var(--pop);z-index:9}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.bad{background:var(--bad)}
+  @media (max-width:640px){.hero{padding:22px 16px 62px}.hero h1{font-size:24px}.hero .right{margin-left:0}.bar{border-radius:24px}.onb .go{margin-left:0}
+    .bar input{flex:1 1 100%}                      /* search on its own line; status chips sit together below it */
+    .bar .depts{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)} /* fade = "scroll for more" */
+    .tabs{flex-wrap:wrap;border-radius:22px}.tabs a{padding:9px 13px;font-size:13px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .who{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);padding:6px 8px 6px 6px;border-radius:999px;font-weight:800}
+  .who img,.who .av{width:34px;height:34px;border-radius:50%;background:#fff;color:#6a3cff;display:grid;place-items:center;font-weight:900;flex:none}
+  .who small{display:block;font-size:11.5px;opacity:.9;font-weight:700;letter-spacing:.02em}
+  .who button{font:inherit;font-weight:800;font-size:12.5px;color:#fff;background:rgba(255,255,255,.2);border:0;border-radius:999px;padding:7px 12px;cursor:pointer}
+  .who button:hover{background:rgba(255,255,255,.32)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="hero">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  <div class="in">
+    <div class="mark"><i style="background:#FFCB47"></i><i style="background:#FF4F9A"></i><i style="background:#33C6FF"></i><i style="background:#7C4DFF"></i></div>
+    <div>
+      <h1>Apps Dashboard</h1>
+      <p id="sub">Tap a card. It wakes up and opens. 🎈</p>
+    </div>
+    <div class="right">
+      <div class="ring" id="ring" title="Apps running"><div><b id="upcount">…</b><small>AWAKE</small></div></div>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#" data-tab="apps" class="on">🧩 Apps</a>
+        <a href="#onboard" data-tab="onboard" class="adm" hidden>🚀 Onboard a client</a>
+        <a href="/admin" class="adm" hidden>⚙️ Admin</a>
+      </nav>
+      <div class="who" id="who"></div>
+    </div>
+  </div>
+</div>
+<iframe id="onb" title="Onboard a client" hidden></iframe>
+<main id="apps">
+  <a class="onb adm" href="#onboard" hidden>
+    <div class="stack"><span style="--c:#ece4ff">♟️</span><span style="--c:#ffe3e4">📈</span><span style="--c:#dcf7ef">🌐</span><span style="--c:#fff0d9">📊</span><span style="--c:#e0ecff">🔎</span><span style="--c:#ffe1f0">🧭</span></div>
+    <div><b>New client? One brief, six tools.</b><small>Connect Search Console, GA4 and ad accounts once — then press Implement.</small></div>
+    <span class="go">Start onboarding →</span>
+  </a>
+  <div class="bar">
+    <div class="row">
+      <input id="q" type="search" placeholder="🔍  Find an app…" aria-label="Find an app">
+      <span id="chips" style="display:contents"></span>
+    </div>
+    <div class="row depts" id="dchips" role="group" aria-label="Departments" hidden></div>
+  </div>
+  <div id="grid"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+let APPS = [], FILTER = 'all', Q = '', SIG = '';
+function toast(m, bad){ const t=$('#toast'); t.textContent=m; t.classList.toggle('bad',!!bad); t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// Departments (which apps each sees is set under Admin → Department access): emoji, chip colour, soft tint, card gradients.
+const LOOK = {
+  seo:     { e:'🔎', c:'#2D7FF9', tint:'#e0ecff', g:[['#2166e8','#33b4ff'],['#0aa5c9','#27d3c3'],['#3a55d9','#6f8bff']] },
+  ppc:     { e:'📈', c:'#F08A00', tint:'#fff0d9', g:[['#f07f0a','#ffb62e'],['#e8590c','#ff8f3d'],['#d97706','#f5b01f']] },
+  dev:     { e:'🛠️', c:'#7C4DFF', tint:'#ece4ff', g:[['#6a3cff','#b44dff'],['#8a4dff','#d04dff'],['#5b4bff','#8f6bff']] },
+  content: { e:'✍️', c:'#FF4F9A', tint:'#ffe1f0', g:[['#ff3d8b','#ff7a59'],['#e83e8c','#b44dff'],['#ff5a5f','#ff9f1c']] },
+  social:  { e:'📣', c:'#00A383', tint:'#dcf7ef', g:[['#00a383','#35d39a'],['#0f9d6e','#7ccf3f'],['#079a9a','#3fd0c0']] },
+};
+const ADMIN_ONLY = { id:'admin-only', name:'Admin only', e:'🔐', c:'#6b7488', tint:'#eef0f6', g:[['#5d6785','#8b95b3']] };
+let ME = null, CATS = [];   // CATS = the department sections this person sees, in order
+const inCat = (a, c) => c === ADMIN_ONLY ? !a.depts.length : a.depts.includes(c.id);
+
+async function load(){
+  try{ const r = await fetch('/api/apps'); if (r.status === 401) return location.replace('/login'); APPS = await r.json(); render(); }catch(e){ /* keep last */ }
+}
+function matches(a){
+  if (FILTER === 'up' && !a.up) return false;
+  if (FILTER === 'down' && a.up) return false;
+  if (!['all','up','down'].includes(FILTER) && !inCat(a, CATS.find(c => c.id === FILTER) || ADMIN_ONLY)) return false;
+  if (Q && !(a.name + ' ' + a.desc + ' ' + a.port).toLowerCase().includes(Q)) return false;
+  return true;
+}
+function render(force){
+  const sig = JSON.stringify(APPS) + '|' + FILTER + '|' + Q;
+  if (!force && sig === SIG) return;          // nothing changed: leave the cards alone (no flicker mid-hover)
+  SIG = sig;
+  const up = APPS.filter(a=>a.up).length;
+  $('#upcount').textContent = up + '/' + APPS.length;
+  $('#ring').style.setProperty('--p', APPS.length ? Math.round(up / APPS.length * 100) : 0);
+
+  const used = CATS.filter(c => APPS.some(a => inCat(a, c)));
+  // Row 1: status filters next to the search. Row 2 (admins, several departments): the department filters.
+  const chip = ([id,lb,e,n,c]) => `<button class="chip ${FILTER===id?'on':''}" style="--c:${c}" data-f="${id}" aria-pressed="${FILTER===id}">${e?e+' ':''}${esc(lb)}<i>${n}</i></button>`;
+  $('#chips').innerHTML = [['all','Everything','',APPS.length,'#7C4DFF'],['up','Awake','✅',up,'#12a36f'],['down','Asleep','😴',APPS.length-up,'#e23d5b']]
+    .filter(c => c[3] || c[0]==='all').map(chip).join('');
+  const dept = used.length > 1 ? used.map(c => [c.id, c.name, c.e, APPS.filter(a => inCat(a, c)).length, c.c]) : [];
+  $('#dchips').hidden = !dept.length;
+  $('#dchips').innerHTML = dept.length ? '<b>Departments</b>' + dept.map(chip).join('') : '';
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; render(); });
+
+  const card = (a, c, i) => { const g = c.g[i % c.g.length]; return `
+    <div class="card ${a.up?'':'off'}" style="--a:${g[0]};--b:${g[1]}" data-key="${a.key}" tabindex="0" role="button" aria-label="Open ${esc(a.name)}">
+      <div class="row"><div class="emo">${a.emoji}</div><span class="stat ${a.up?'up':'down'}" data-stat>${a.up?'awake':'asleep'}</span></div>
+      <div class="nm">${esc(a.name)}</div>
+      <div class="ds" title="${esc(a.desc)}">${esc(a.desc)}</div>
+      <div class="tray">
+        <span class="port">:${a.port}</span>
+        <div class="acts">
+          ${(a.links||[]).map((l,j)=>`<button class="btn" data-link="${j}" title="Open ${esc(a.name)} at ${esc(l.label)}">${esc(l.label)}</button>`).join('')}
+          ${a.folder?`<button class="btn ghost" data-act="folder" title="Open the folder on this computer" aria-label="Folder">📁</button>`:''}
+          ${ME.isAdmin?`<button class="btn ghost" data-act="terminal" title="View its log" aria-label="Logs">📜</button>`:''}
+          ${ME.isAdmin || !a.up?`<button class="btn ${a.up?'stop':'start'}" data-act="toggle">${a.up?'⏸ Stop':'▶ Start'}</button>`:''}
+        </div>
+      </div>
+    </div>`; };
+  const html = used.map(c => {
+    const all = APPS.filter(a => inCat(a, c));
+    const list = all.filter(matches);
+    if (!list.length) return '';
+    return `<div><h2><span class="e" style="--c:${c.tint}">${c.e}</span>${esc(c.name)} <i>${list.length}</i></h2></div>
+      <div class="grid">${list.map(a => card(a, c, all.indexOf(a))).join('')}</div>`;
+  }).join('');
+  $('#grid').innerHTML = html || (APPS.length ? `<div class="empty"><span>🫥</span>Nothing matches that.</div>` : '');
+
+  document.querySelectorAll('.card').forEach(card=>{
+    const key = card.dataset.key;
+    card.addEventListener('click', e=>{ if(e.target.closest('[data-act],[data-link]')) return; openApp(key, card); });
+    card.addEventListener('keydown', e=>{ if((e.key==='Enter'||e.key===' ') && e.target===card){ e.preventDefault(); openApp(key, card); } });
+    const lb = card.querySelector('[data-act="terminal"]'); if (lb) lb.addEventListener('click', e=>{ e.stopPropagation(); window.open('/api/apps/'+key+'/log','_blank'); });
+    const tb = card.querySelector('[data-act="toggle"]'); if (tb) tb.addEventListener('click', e=>{ e.stopPropagation(); toggle(key, card); });
+    const fb = card.querySelector('[data-act="folder"]'); if (fb) fb.addEventListener('click', e=>{ e.stopPropagation(); act(key,'folder'); toast('Opening the folder…'); });
+    card.querySelectorAll('[data-link]').forEach(b=>b.addEventListener('click', e=>{ e.stopPropagation(); const a=APPS.find(x=>x.key===key); openApp(key, card, a.links[Number(b.dataset.link)].path); }));
+  });
+}
+$('#q').addEventListener('input', e => { Q = e.target.value.trim().toLowerCase(); render(); });
+function setStat(card, txt, cls){ const s=card.querySelector('[data-stat]'); s.textContent=txt; s.className='stat '+cls; SIG=''; }
+
+async function openApp(key, card, sub){
+  const a = APPS.find(x=>x.key===key);
+  // open a tab immediately (avoids popup blocking), then point it at the app.
+  const win = window.open('about:blank','_blank');
+  setStat(card,'waking…','busy');
+  try{
+    const r = await (await fetch('/api/apps/'+key+'/open',{method:'POST'})).json();
+    const to = r.url + (sub || '');
+    if(r.up){ if(win) win.location = to; else location.assign(to); toast(a.name+' opened'); }
+    else { if(win) win.close(); toast(a.name+' failed to start — try Logs', true); }
+  }catch(e){ if(win) win.close(); toast('Error opening '+a.name, true); }
+  load();
+}
+async function act(key, action){ try{ return await (await fetch('/api/apps/'+key+'/'+action,{method:'POST'})).json(); }catch(e){ return {ok:false}; } }
+async function toggle(key, card){
+  const a = APPS.find(x=>x.key===key);
+  if(a.up){ setStat(card,'stopping…','busy'); await act(key,'stop'); toast(a.name+' stopped'); }
+  else { setStat(card,'waking…','busy'); const r=await act(key,'start'); toast(r.up?a.name+' started':a.name+' failed to start',!r.up); }
+  load();
+}
+// Two sections in one page: Apps (default) and Onboard a client (#onboard or #onboard/<client id>).
+function route(){
+  const on = location.hash.startsWith('#onboard');
+  document.body.classList.toggle('onboarding', on);
+  document.querySelectorAll('.tabs a').forEach(a => { const me = (a.dataset.tab === 'onboard') === on; a.classList.toggle('on', me); if (me) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  const f = $('#onb');
+  if (on && !f.getAttribute('src')) { const id = location.hash.split('/')[1]; f.src = '/onboard' + (id ? '#' + encodeURIComponent(id) : ''); }   // loaded once, then kept so a run in progress stays on screen
+  f.hidden = !on;
+  document.title = on ? 'Onboard a client · Apps Dashboard' : 'Apps Dashboard';
+  $('#sub').textContent = on ? 'Pick tools · fill one brief · plug in their data · go 🚀' : 'Tap a card. It wakes up and opens. 🎈';
+  if (on) window.scrollTo(0, 0);
+}
+// Who is signed in decides the sections (their department; admins: every department + admin-only apps).
+async function start(){
+  const r = await fetch('/api/me'); if (!r.ok) return location.replace('/login');
+  const j = await r.json(); ME = j.user;
+  if (!ME.department && !ME.isAdmin) return location.replace('/login#department');
+  const depts = j.departments.map(d => ({ ...d, ...LOOK[d.id] }));
+  CATS = ME.isAdmin ? [...depts, ADMIN_ONLY] : depts.filter(d => d.id === ME.department);
+  document.querySelectorAll('.adm').forEach(el => el.hidden = !ME.isAdmin);
+  const dept = depts.find(d => d.id === ME.department);
+  $('#who').innerHTML = `${ME.picture ? `<img src="${esc(ME.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${esc(ME.name[0].toUpperCase())}</span>`}
+    <div>${esc(ME.name)}<small>${ME.isAdmin ? 'Admin' : ''}${ME.isAdmin && dept ? ' · ' : ''}${dept ? esc(dept.name) : ''}</small></div>
+    <button id="out" title="Sign out">Sign out</button>`;
+  $('#out').onclick = async () => { await fetch('/auth/logout', { method:'POST' }); location.replace('/login'); };
+  if (!ME.isAdmin && location.hash.startsWith('#onboard')) location.hash = '';
+  window.addEventListener('hashchange', route);
+  route();
+  load();
+  setInterval(load, 4000);
+}
+start();
+</script>
+</body>
+</html>

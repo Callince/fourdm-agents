@@ -1,0 +1,18 @@
+# /etc/caddy/Caddyfile on the DigitalOcean server.
+# Caddy terminates HTTPS for the dashboard (apps.fourdm.digital) and every app subdomain
+# (seoplus.apps.fourdm.digital …) and hands everything to the dashboard, which checks the
+# sign-in and department before passing a request to an app.
+{
+	# email you@fourdm.com              # optional: Let's Encrypt contact for certificate notices
+	on_demand_tls {
+		ask http://127.0.0.1:4700/api/tls-allowed   # certificates only for the dashboard host and real app subdomains
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	encode gzip
+	reverse_proxy 127.0.0.1:4700
+}

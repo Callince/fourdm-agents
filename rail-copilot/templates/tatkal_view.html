@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Tatkal Plan - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Tatkal Plan — {{ p.journey_date }}</h1>
+<p class="sub">{{ p.from_station }} → {{ p.to_station }} · primary {{ p.primary_train_no }} {{ p.primary_train_name }} · {{ p.travel_class }}/{{ p.quota }}</p>
+<p class="sub">Window opens: <strong>{{ p.opens_at.strftime('%Y-%m-%d %H:%M IST') }}</strong></p>
+
+<a class="btn" href="{{ url_for('tatkal_sheet', plan_id=p.id) }}">Open Tatkal Cheat Sheet →</a>
+
+<div class="card">
+  <h2 style="margin-top:0">Fallback ranking</h2>
+  {% if p.llm_ranking %}
+  <div class="llm-output">{{ p.llm_ranking }}</div>
+  {% else %}
+  <p class="sub">Not ranked yet.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('tatkal_rank', plan_id=p.id) }}">
+    <button class="btn btn-secondary btn-sm" type="submit">Re-rank now</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Passengers</h2>
+  {% if p.passengers %}
+  <ul>{% for ps in p.passengers %}<li>{{ ps.name }} ({{ ps.age }}, {{ ps.gender }}) — {{ ps.berth_pref or 'no berth pref' }}</li>{% endfor %}</ul>
+  {% else %}<p class="sub">None selected.</p>{% endif %}
+</div>
+
+<form method="post" action="{{ url_for('tatkal_delete', plan_id=p.id) }}" onsubmit="return confirm('Delete this plan?')">
+  <button class="btn btn-danger" type="submit">Delete plan</button>
+</form>
+{% endblock %}

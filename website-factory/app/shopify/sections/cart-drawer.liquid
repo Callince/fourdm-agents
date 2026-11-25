@@ -1,0 +1,20 @@
+<dialog class="drawer" id="cart" aria-label="{{ 'cart.title' | t }}" data-tone="base" data-drawer="{{ section.id }}">
+  <div class="drawer-in">
+    <header><h2 class="h3">{{ 'cart.title' | t }}</h2><button class="tool" type="button" data-close aria-label="{{ 'general.close' | t }}">{% render 'icon', name: 'x' %}</button></header>
+    {%- if cart.item_count > 0 -%}
+      <form action="{{ routes.cart_url }}" method="post">
+        {%- render 'cart-lines', prefix: 'drawer' -%}
+        {%- render 'cart-totals' -%}
+        <button class="btn primary" type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+        <a class="btn ghost" href="{{ routes.cart_url }}">{{ 'cart.view' | t }}</a>
+      </form>
+    {%- else -%}
+      <p class="lede">{{ 'cart.empty' | t }}</p>
+      <a class="btn primary" href="{{ routes.all_products_collection_url }}">{{ 'cart.browse' | t }}</a>
+    {%- endif -%}
+  </div>
+</dialog>
+
+{% schema %}
+{ "name": "Cart drawer", "settings": [] }
+{% endschema %}

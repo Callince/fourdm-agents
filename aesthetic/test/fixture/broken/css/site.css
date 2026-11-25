@@ -1,0 +1,6 @@
+body { margin: 0; font: 16px/1.5 Georgia, serif; color: #111; background: #fff; }
+.section { padding: 32px 16px; }
+.faint { color: #c8c8c8; }
+.wide { width: 600px; background: #eee; }
+.tiny { display: inline-block; font-size: 13px; line-height: 1; padding: 0; }
+.btn { min-block-size: 40px; padding: 0 20px; background: #0b3d2e; color: #fff; border: 0; }

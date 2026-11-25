@@ -1,0 +1,40 @@
+<section class="s s-page-hero" data-tone="base">
+  <div class="wrap"><div class="copy">
+    <h1 class="h0">{{ 'search.title' | t }}</h1>
+    <form class="searchform" action="{{ routes.search_url }}" method="get" role="search">
+      <label class="vh" for="page-q">{{ 'search.label' | t }}</label>
+      <input id="page-q" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ 'search.label' | t }}">
+      <input type="hidden" name="options[prefix]" value="last">
+      <button class="btn primary" type="submit">{{ 'search.go' | t }}</button>
+    </form>
+  </div></div>
+</section>
+{%- if search.performed -%}
+  <section class="s s-shop" data-tone="base" data-results="{{ section.id }}">
+    <div class="wrap">
+      {%- paginate search.results by 24 -%}
+        {%- if search.filters.size > 0 -%}{%- render 'facets', results: search -%}{%- endif -%}
+        <p class="mutes" role="status">{{ 'search.count' | t: count: search.results_count, terms: search.terms }}</p>
+        {%- if search.results.size > 0 -%}
+          <div class="pgrid">
+            {%- for item in search.results -%}
+              {%- case item.object_type -%}
+                {%- when 'product' -%}
+                  {%- render 'product-card', product: item, sizes: '(min-width: 900px) 23vw, 50vw' -%}
+                {%- else -%}
+                  <article class="pcard plain"><p class="eyebrow">{% if item.object_type == 'article' %}{{ 'search.article' | t }}{% else %}{{ 'search.page' | t }}{% endif %}</p><h3 class="h4"><a href="{{ item.url }}">{{ item.title | escape }}</a></h3><p>{{ item.content | strip_html | truncatewords: 24 | escape }}</p></article>
+              {%- endcase -%}
+            {%- endfor -%}
+          </div>
+          {%- render 'pagination', paginate: paginate -%}
+        {%- else -%}
+          <p class="lede">{{ 'search.none' | t: terms: search.terms }}</p>
+        {%- endif -%}
+      {%- endpaginate -%}
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{ "name": "Search", "settings": [] }
+{% endschema %}

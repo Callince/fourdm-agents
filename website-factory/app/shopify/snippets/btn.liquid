@@ -1,0 +1,16 @@
+{%- if label != blank -%}
+  {%- liquid
+    case kind
+      when 'primary'
+        assign event = 'cta_primary'
+      when 'ghost'
+        assign event = 'cta_secondary'
+      else
+        assign event = 'link'
+    endcase
+  -%}
+  <a class="btn {{ kind }}" href="{{ link | default: routes.root_url }}" data-event="{{ event }}">
+    {{- label | escape -}}
+    {%- unless kind == 'ghost' -%}{%- render 'icon', name: 'arrow-right' -%}{%- endunless -%}
+  </a>
+{%- endif -%}

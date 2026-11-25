@@ -1,0 +1,6 @@
+<section class="s s-hero-collage" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap">
+  <div class="copy"><If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If><Title of="s.title" as="h1" class="h0"/><p class="lede">{s.intro}</p><If test="s.cta || s.cta2"><div class="actions"><Btn of="s.cta" kind="primary"/><Btn of="s.cta2" kind="ghost"/></div></If></div>
+  <div class="pile"><Pic of="s.image" class="pic p1" sizes="(min-width: 900px) 34vw, 70vw" eager="true"/><Pic of="s.image2" class="pic p2" sizes="(min-width: 900px) 20vw, 40vw" eager="true"/><Pic of="s.image3" class="pic p3" sizes="(min-width: 900px) 28vw, 50vw" eager="true"/></div>
+</div>
+</section>

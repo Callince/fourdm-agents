@@ -1,0 +1,8 @@
+{%- capture items -%}
+  {%- assign names = 'Instagram,Facebook,YouTube,LinkedIn,X,Pinterest,TikTok,Snapchat' | split: ',' -%}
+  {%- for name in names -%}
+    {%- assign key = 'social_' | append: name | downcase -%}
+    {%- if settings[key] != blank -%}<li><a href="{{ settings[key] }}" rel="noopener">{{ name }}</a></li>{%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if items != blank -%}<ul class="social" aria-label="{{ 'footer.social' | t }}">{{ items }}</ul>{%- endif -%}

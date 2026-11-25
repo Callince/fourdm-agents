@@ -1,0 +1,19 @@
+{%- if section.settings.text != blank -%}
+  <aside class="announce" data-tone="accent" aria-label="{{ 'header.announcement' | t }}">
+    <div class="wrap">
+      {%- if section.settings.link != blank -%}<a href="{{ section.settings.link }}">{{ section.settings.text | escape }}</a>{%- else -%}<p>{{ section.settings.text | escape }}</p>{%- endif -%}
+    </div>
+  </aside>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Announcement",
+  "settings": [
+    { "type": "text", "id": "text", "label": "Text", "info": "Leave empty to hide the bar" },
+    { "type": "url", "id": "link", "label": "Link" }
+  ],
+  "enabled_on": { "groups": ["header"] },
+  "presets": [{ "name": "Announcement" }]
+}
+{% endschema %}

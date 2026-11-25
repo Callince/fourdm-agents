@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>tvgrab+ player</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+</head>
+<body>
+<!-- The page capture.py tunes to: the YouTube embed full-window, id="yt" so the grabber
+     can switch into it. YouTube refuses embeds that have no hosting page/referrer. -->
+<script>
+const p = new URLSearchParams(location.search);
+const v = (p.get('v') || '').replace(/[^\w-]/g, '');
+const list = (p.get('list') || '').replace(/[^\w-]/g, '');
+const q = new URLSearchParams({ autoplay: '1', mute: '1', controls: '0', playsinline: '1', rel: '0', iv_load_policy: '3', enablejsapi: '1', origin: location.origin });
+if (list) q.set('list', list);
+const f = document.createElement('iframe');
+f.id = 'yt';
+f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+f.referrerPolicy = 'strict-origin-when-cross-origin';
+f.src = `https://www.youtube.com/embed/${v || 'videoseries'}?${q}`;
+document.body.appendChild(f);
+</script>
+</body>
+</html>

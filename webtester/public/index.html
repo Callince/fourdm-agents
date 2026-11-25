@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebTester+</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235B7CFA'/><path d='M8 17l5 5 11-12' stroke='white' stroke-width='3.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js" defer></script>
+</head>
+<body>
+<header class="appbar">
+  <div class="brandmark"><div class="mark">W+</div><div><strong>WebTester+</strong><span>Agentic website testing</span></div></div>
+  <nav class="tabs" id="tabs">
+    <button data-view="new" class="on">New audit</button>
+    <button data-view="dash">Dashboard</button>
+    <button data-view="builder">Builder</button>
+    <button data-view="models">Models</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <div class="pills" id="pills"></div>
+</header>
+
+<main>
+  <!-- ======================= FORM 1 ======================= -->
+  <section class="view on" id="view-new">
+    <div class="hero">
+      <h1>Test every aspect of a website</h1>
+      <p>Parallel Chrome workers (Selenium) test every page; every page is also checked on 10 devices — desktop, MacBook, iPads, Android tablet, iPhones and Android phones. Google PageSpeed / Lighthouse supply the speed and load analytics; LanguageTool, the dictionaries, the W3C validator and a link checker add their own evidence. Then seventeen specialist agents — all at once, each on an open-weight model chosen for its job — turn the evidence into findings, competitor comparisons and developer actions. Read-only: nothing on the audited site is changed.</p>
+    </div>
+    <form id="form" class="card" autocomplete="off">
+      <div class="card-body">
+        <h2 class="sec">Form 1 — the client</h2>
+        <div class="grid2">
+          <label>Brand name <span class="req">*</span><input name="brand" required placeholder="e.g. Fourth Dimension"></label>
+          <label>Brand category<input name="category" placeholder="e.g. Media outsourcing & digital agency"></label>
+        </div>
+        <label>Website URL <span class="req">*</span><input name="url" required placeholder="https://www.example.com"></label>
+        <div class="lbl">Competitor URLs <span class="muted">(up to 6)</span></div>
+        <div class="grid3" id="comps"></div>
+        <div class="row gap"><button type="button" class="link" id="loadClient">Load a saved client…</button><select id="clientPick" class="hidden"></select></div>
+
+        <h2 class="sec">Areas to check</h2>
+        <div class="row gap small"><button type="button" class="chip" id="allOn">Select all</button><button type="button" class="chip" id="allOff">Clear</button><span class="muted" id="scopeCount"></span></div>
+        <div class="checks" id="checks"></div>
+
+        <details class="adv">
+          <summary>Test settings</summary>
+          <div class="grid4">
+            <label>Pages to deep-test<input type="number" name="deep_pages" min="1" max="200"></label>
+            <label>Pages to inventory<input type="number" name="inventory_pages" min="10" max="2000"></label>
+            <label>Pages per competitor<input type="number" name="competitor_pages" min="1" max="20"></label>
+            <label>Phone-profile pages<input type="number" name="mobile_pages" min="0" max="10"></label>
+          </div>
+          <div class="grid3">
+            <label>Audit speed
+              <select name="speed"><option value="fast">Fast — parallel workers, Google/Lighthouse speed data, all agents at once (~10 min on this Mac)</option><option value="thorough">Thorough — one page at a time, throttled phone runs, deeper models (~20–25 min)</option></select>
+            </label>
+            <label>Pages on all 10 devices<input type="number" name="responsive_pages" min="1" max="30"></label>
+            <label>Scale<select name="scale"><option value="auto">Automatic — more pages for bigger sites (every template covered)</option><option value="manual">Use exactly the numbers above</option></select></label>
+            <label class="muted small" style="font-weight:400;padding-top:18px">Devices: Desktop 1920, MacBook, iPad Pro, iPad Air (portrait + landscape), Galaxy Tab S9, iPhone 15 Pro, iPhone SE, Pixel 8, Galaxy S24.</label>
+          </div>
+          <div class="grid3">
+            <label>Language variant
+              <select name="language"><option value="auto">Auto (from the site)</option><option value="en-GB">British English</option><option value="en-IN">Indian English (British spelling)</option><option value="en-US">American English</option><option value="en-AU">Australian English</option><option value="en-CA">Canadian English</option></select>
+            </label>
+            <label>Form testing
+              <select name="forms"><option value="safe">Safe — fill &amp; submit in a sandbox (nothing is sent)</option><option value="off">Off</option><option value="submit" id="liveOpt">LIVE — really submit valid test data</option></select>
+            </label>
+            <label class="apifyRow">Apify cloud crawl<span class="toggle"><input type="checkbox" name="apify" checked> <span id="apifyNote" class="muted small"></span></span></label>
+          </div>
+          <div class="grid2 hidden" id="liveBox">
+            <label>Test email for live submissions<input name="test_email" type="email" placeholder="qa@yourdomain.com"></label>
+            <label class="warnbox"><span><input type="checkbox" name="confirm_live"> I own this site, or have permission, and understand real enquiries will reach its inbox/CRM.</span></label>
+          </div>
+        </details>
+        <div class="actions"><button class="primary" type="submit" id="go">Run WebTester+</button><span class="muted small" id="goNote"></span></div>
+      </div>
+    </form>
+  </section>
+
+  <!-- ======================= DASHBOARD ======================= -->
+  <section class="view" id="view-dash">
+    <div class="dashbar card">
+      <div class="card-body row gap wrap">
+        <label class="inline">Client<select id="dClient"></select></label>
+        <label class="inline">Audit<select id="dAudit"></select></label>
+        <div class="grow"></div>
+        <div class="row gap" id="dExport"></div>
+      </div>
+    </div>
+    <div id="dEmpty" class="empty hidden">No audits yet. Start one from <b>New audit</b>.</div>
+    <div id="dBody"></div>
+  </section>
+
+  <!-- ======================= BUILDER ======================= -->
+  <section class="view" id="view-builder">
+    <div class="card"><div class="card-body">
+      <h2 class="sec">Builder</h2>
+      <p class="muted">Writes the code for a fix exactly the way this site's developer writes code — matched to the platform and a style profile measured from the site — with integration steps, and machine-checks it (syntax, and that every "find this" anchor really exists). Paste or upload the real source files for the best result: live sites usually serve compiled code.</p>
+      <div class="grid3">
+        <label>Audit<select id="bAudit"></select></label>
+        <label>From finding / action<select id="bFinding"><option value="">— free request —</option></select></label>
+        <label>Page<select id="bPage"></select></label>
+      </div>
+      <label>What should be built?<textarea id="bRequest" rows="3" placeholder="e.g. Add width/height and fetchpriority to the hero image so it stops shifting the layout"></textarea></label>
+      <div class="grid2">
+        <label>Source files <span class="muted">(optional — upload the files to change)</span><input type="file" id="bFiles" multiple></label>
+        <label>…or paste source<textarea id="bPaste" rows="3" placeholder="Paste a file here. First line can be its path, e.g. // components/Hero.jsx"></textarea></label>
+      </div>
+      <div class="actions"><button class="primary" id="bGo">Build the code</button><span class="muted small" id="bNote"></span></div>
+    </div></div>
+    <div id="bOut"></div>
+    <div class="card"><div class="card-body"><h3>Previous builds for this client</h3><div id="bList" class="muted">—</div></div></div>
+  </section>
+
+  <!-- ======================= MODELS ======================= -->
+  <section class="view" id="view-models">
+    <div class="card"><div class="card-body">
+      <div class="row gap wrap"><h2 class="sec grow">Models — the top 8 open-weight LLMs for each agent</h2><button class="chip" id="mRefresh">Refresh from OpenRouter</button></div>
+      <p class="muted" id="mStatus"></p>
+      <div id="mGrid" class="mgrid"></div>
+    </div></div>
+  </section>
+
+  <!-- ======================= SETTINGS ======================= -->
+  <section class="view" id="view-settings">
+    <div class="card"><div class="card-body">
+      <h2 class="sec">Connections</h2>
+      <div id="sibling" class="note hidden"></div>
+      <div class="grid2" id="keys"></div>
+      <h2 class="sec">Capacity</h2>
+      <div class="grid4" id="tunables"></div>
+      <div class="actions"><button class="primary" id="sSave">Save settings</button><span class="muted small" id="sNote"></span></div>
+      <h2 class="sec">System</h2>
+      <div id="sys" class="muted small"></div>
+    </div></div>
+  </section>
+</main>
+
+<!-- Builder result / toast -->
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

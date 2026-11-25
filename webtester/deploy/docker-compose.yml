@@ -1,0 +1,25 @@
+# docker compose -f deploy/docker-compose.yml up -d
+# Put a TLS-terminating reverse proxy (Caddy, nginx, a cloud load balancer) in
+# front of it for public access; WebTester+ itself speaks plain HTTP.
+services:
+  webtester:
+    build: ..
+    image: webtester-plus
+    restart: unless-stopped
+    ports: ["4940:4940"]
+    shm_size: "2gb"
+    environment:
+      WT_HOST: 0.0.0.0
+      WT_TOKEN: ${WT_TOKEN:?set WT_TOKEN to a long random secret}
+      WT_MIN_FREE_GB: "2"
+      # OPENROUTER_API_KEY / APIFY_TOKEN / PAGESPEED_API_KEY can be set here
+      # instead of in Settings.
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      PAGESPEED_API_KEY: ${PAGESPEED_API_KEY:-}
+      APIFY_TOKEN: ${APIFY_TOKEN:-}
+    volumes: ["webtester-data:/app/data"]
+    deploy:
+      resources:
+        limits: { memory: 8g }
+volumes:
+  webtester-data: {}

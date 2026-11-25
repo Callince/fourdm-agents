@@ -1,0 +1,17 @@
+{%- comment -%} Heading text: *stars* mark emphasis, | starts a new line. {%- endcomment -%}
+{%- liquid
+  assign safe = text | escape
+  assign bits = safe | split: '*'
+  assign odd = bits.size | modulo: 2
+-%}
+{%- if safe contains '*' and odd == 1 or bits.size == 2 -%}
+  {%- capture out -%}
+    {%- for bit in bits -%}
+      {%- assign turn = forloop.index0 | modulo: 2 -%}
+      {%- if turn == 1 -%}<em>{{ bit }}</em>{%- else -%}{{ bit }}{%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {{- out | replace: '|', '<br>' -}}
+{%- else -%}
+  {{- safe | replace: '|', '<br>' -}}
+{%- endif -%}

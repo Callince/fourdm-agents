@@ -1,0 +1,25 @@
+{%- comment -%}
+  A picture chosen in the editor, or the one that came with the theme.
+  image: image object, bundled: name of a bundled picture, class, sizes, eager, uid (keeps ids inside drawings unique)
+{%- endcomment -%}
+{%- if image != blank -%}
+  <picture class="{{ class }}">
+    {%- liquid
+      assign how = 'lazy'
+      assign rank = 'auto'
+      if eager
+        assign how = 'eager'
+        assign rank = 'high'
+      endif
+    -%}
+    {{
+      image
+      | image_url: width: 2400
+      | image_tag: loading: how, fetchpriority: rank, sizes: sizes, widths: '360, 540, 720, 960, 1200, 1600, 2000, 2400'
+    }}
+  </picture>
+{%- elsif bundled != blank -%}
+  {%- render 'bundled-picture', name: bundled, class: class, sizes: sizes, eager: eager, uid: uid -%}
+{%- else -%}
+  <span class="{{ class }}" aria-hidden="true"></span>
+{%- endif -%}

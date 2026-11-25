@@ -1,0 +1,10 @@
+<section class="s s-split" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap" data-flip="{s.flip}">
+  <div class="media" data-reveal="mask"><Pic of="s.image" class="pic" sizes="(min-width: 900px) 46vw, 100vw"/></div>
+  <div class="copy"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><Rich of="s.body" class="rich"/><Btn of="s.cta" kind="text"/></div>
+</div>
+</section>

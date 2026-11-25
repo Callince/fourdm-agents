@@ -1,0 +1,11 @@
+import { sys } from "../src/server/db";
+import { seedDemoTenant } from "../src/server/seed";
+const t0 = Date.now();
+process.env.AUDIENCE_DATA_DIR ||= "/private/tmp/claude-501/-Users-bharathviswanathan-Desktop/d68a4869-29de-4c92-ba17-a595752f2851/scratchpad/apdata";
+const [a] = await sys<{ id: string }>(`insert into agencies (name) values ('Test') returning id`);
+const r = await seedDemoTenant(a.id);
+console.log(r, (Date.now() - t0) / 1000, "s");
+for (const t of ["event_raw", "session_rollup", "event_rollup", "visitor_features", "leads", "deal_outcomes"]) console.log(t, (await sys(`select count(*)::int n from ${t}`))[0]);
+console.log(await sys(`select funnel_stage, count(*)::int from visitor_features group by 1 order by 2 desc`));
+console.log(await sys(`select rfm_segment, count(*)::int from visitor_features group by 1 order by 2 desc`));
+console.log(await sys(`select * from rollup_runs`));

@@ -1,0 +1,7 @@
+{
+  "name": "seoaudit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SEOAudit++ — audit, remedy, work plan and impact",
+  "scripts": { "start": "node server.js", "test": "SP_DATA_DIR=$(mktemp -d -t seoaudit-test) node --test --test-concurrency=1 test/*.test.js" }
+}

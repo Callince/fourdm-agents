@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Payment Profiles - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>Payment Profiles</h1>
+<p class="sub">Just a label and a reminder note — this app never stores card numbers, CVVs,
+UPI PINs, or any actual payment credential. It's a checklist entry ("have this ready"), not a
+saved payment method.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">Add a reminder profile</h2>
+  <form method="post">
+    <div class="row">
+      <div class="field"><label>Label</label><input name="label" placeholder="HDFC UPI (GPay)" required></div>
+      <div class="field"><label>Method type</label>
+        <select name="method_type"><option>UPI</option><option>Debit Card</option><option>Credit Card</option><option>Net Banking</option><option>Wallet</option></select>
+      </div>
+      <div class="field"><label>Note (no card numbers / CVV / PIN)</label><input name="note" placeholder="Keep GPay open and unlocked before the window"></div>
+    </div>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Saved profiles</h2>
+  {% if profiles %}
+  <table>
+    <tr><th>Label</th><th>Type</th><th>Note</th><th></th></tr>
+    {% for p in profiles %}
+    <tr>
+      <td>{{ p.label }}</td><td>{{ p.method_type }}</td><td>{{ p.note }}</td>
+      <td>
+        <form method="post" action="{{ url_for('delete_payment_profile', profile_id=p.id) }}" onsubmit="return confirm('Remove?')">
+          <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="sub">Nothing saved yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

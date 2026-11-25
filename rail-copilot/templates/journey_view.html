@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Journey {{ j.from_station }} to {{ j.to_station }} - Rail Co-Pilot{% endblock %}
+{% block content %}
+<h1>{{ j.from_station }} → {{ j.to_station }}</h1>
+<p class="sub">{{ j.journey_date }} · preferred {{ j.travel_class }} / {{ j.quota }}</p>
+
+<div class="card">
+  <h2 style="margin-top:0">Candidate options considered</h2>
+  <table>
+    <tr><th>Train</th><th>Boarding</th><th>Class</th><th>Quota</th><th>Status</th><th>Fare</th><th>Source</th></tr>
+    {% for o in j.options %}
+    <tr>
+      <td>{{ o.train_no }} {{ o.train_name }}</td>
+      <td>{{ o.boarding_point }}</td>
+      <td>{{ o.travel_class }}</td>
+      <td>{{ o.quota }}</td>
+      <td>{{ o.status_text }}</td>
+      <td>{{ o.fare }}</td>
+      <td>{{ o.source }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Advisor recommendation</h2>
+  {% if j.llm_recommendation %}
+  <div class="llm-output">{{ j.llm_recommendation }}</div>
+  {% else %}
+  <p class="sub">No recommendation generated (check Settings for an OpenRouter key, or Activity Log for the error).</p>
+  {% endif %}
+</div>
+
+<a class="btn btn-secondary" href="{{ url_for('journey_plan') }}">Plan another journey</a>
+{% endblock %}

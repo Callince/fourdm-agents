@@ -1,0 +1,10 @@
+<section class="s s-story" data-tone="{s.tone}" id="{s.id}">
+<div class="wrap">
+  <div class="pin"><Pic of="s.image" class="pic" sizes="(min-width: 900px) 42vw, 100vw"/></div>
+  <div class="flow"><header class="head" data-reveal="">
+    <If test="s.eyebrow"><p class="eyebrow">{s.eyebrow}</p></If>
+    <Title of="s.title" as="h2" class="h2"/>
+    <If test="s.intro"><p class="lede">{s.intro}</p></If>
+  </header><ol class="chapters"><For each="s.items" as="it" i="i"><li data-reveal=""><span class="num">{i|pad2}</span><h3 class="h3">{it.title}</h3><p>{it.text}</p></li></For></ol></div>
+</div>
+</section>

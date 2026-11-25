@@ -1,0 +1,7 @@
+{%- comment -%} id, name, value, min, max, step, title, line (optional) {%- endcomment -%}
+<div class="qty" data-qty>
+  <button type="button" data-step="-1" aria-label="{{ 'products.less' | t: product: title | escape }}">&minus;</button>
+  <label class="vh" for="{{ id }}">{{ 'products.quantity_of' | t: product: title | escape }}</label>
+  <input id="{{ id }}" type="number" name="{{ name }}" value="{{ value }}" min="{{ min | default: 1 }}" {% if max %}max="{{ max }}"{% endif %} step="{{ step | default: 1 }}" inputmode="numeric" {% if line %}data-line="{{ line }}"{% endif %}>
+  <button type="button" data-step="1" aria-label="{{ 'products.more' | t: product: title | escape }}">+</button>
+</div>
