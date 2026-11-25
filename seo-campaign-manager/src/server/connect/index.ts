@@ -6,7 +6,7 @@ import { serviceKey } from "../llm";
 import { CATALOG, PROVIDER_KEYS, REQUIRED_KEYS, catalogItem, type CatalogItem, type ConnState } from "./catalog";
 import { credentialStatus } from "./creds";
 import { redirectUri } from "./oauth";
-import { anonymisedShare, isDemoTenant, listConnections, storedCounts, type Connection } from "./store";
+import { connectStats, isDemoTenant, listConnections, type Connection } from "./store";
 import { isNameless, windsorAccountNames } from "./windsor";
 
 /**
@@ -37,9 +37,16 @@ const gb = globalThis as unknown as { __scmNameFill?: Map<string, Promise<void>>
 const fills = (gb.__scmNameFill ??= new Map<string, Promise<void>>());
 
 /** Connections saved before names were resolved hold an id as its own name. Look the names up (Windsor route) and store them. */
+const tried = (gb as { __scmNameTried?: Map<string, number> }).__scmNameTried ??= new Map<string, number>();
+const RETRY_NAMES_MS = 60 * 60_000;
+
 export function backfillAccountNames(tenantId: string): Promise<void> {
   const running = fills.get(tenantId);
   if (running) return running;
+  // Names Windsor could not give us an hour ago won't appear now: don't make every page visit wait on the lookup
+  // again (it cost ~5 s a visit). New connections get their names when they are saved.
+  if (Date.now() - (tried.get(tenantId) ?? 0) < RETRY_NAMES_MS) return Promise.resolve();
+  tried.set(tenantId, Date.now());
   const job = (async () => {
     const conns = await listConnections(tenantId);
     const todo = conns.filter((c) => c.route === "windsor" && catalogItem(c.key)?.kind === "account" && (c.accounts ?? []).some(isNameless));
@@ -87,9 +94,10 @@ const IMPACT: Record<string, string> = {
 export async function overview(tenantId: string, origin?: string) {
   // Give the name lookup a moment so the page opens with names; it carries on in the background if slower.
   await Promise.race([backfillAccountNames(tenantId), new Promise((r) => setTimeout(r, 6000))]);
-  const [conns, credentials, demo, stored, campaign, anon] = await Promise.all([
-    listConnections(tenantId), credentialStatus(tenantId), isDemoTenant(tenantId), storedCounts(tenantId), latestCampaign(tenantId).catch(() => null), anonymisedShare(tenantId).catch(() => null),
+  const [conns, credentials, demo, stats, campaign] = await Promise.all([
+    listConnections(tenantId), credentialStatus(tenantId), isDemoTenant(tenantId), connectStats(tenantId), latestCampaign(tenantId).catch(() => null),
   ]);
+  const { stored, anonymised: anon } = stats; // remembered per brand; recomputed only after new data is stored
   const by = new Map(conns.map((c) => [c.key, c]));
   const geo = campaign ? geoOf(campaign) : null;
   const engines = new Set<string>((geo?.engines ?? []).map((e) => e.engine));

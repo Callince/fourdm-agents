@@ -1,5 +1,7 @@
 import "server-only";
-import { sys, sysOne, tx, type Q } from "../db";
+import fs from "node:fs";
+import path from "node:path";
+import { DATA_DIR, sys, sysOne, tx, type Q } from "../db";
 import { breathe, mark } from "../lag";
 import type { Route } from "./catalog";
 import type { Ga4EventRow, Ga4PageRow, Ga4PathRow, Ga4Row, GscPageRow, GscRow } from "./normalize";
@@ -190,6 +192,7 @@ async function replaceDays<T extends { date: string }>(o: {
       return true;
     });
     mark("between statements");
+    if (wrote) statsChanged(o.tenantId);
     await settle(wrote ? s.rows.length : 0);
   }
 }
@@ -248,6 +251,7 @@ export async function replaceGa4Paths(tenantId: string, source: "bigquery" | "re
          from jsonb_to_recordset($3::jsonb) as x(from_date date, to_date date, channel text, landing_page text, step int, from_page text, to_page text, sessions float8, conversions float8)`,
       [tenantId, source], rows);
   });
+  statsChanged(tenantId);
 }
 
 const TYPED = `${DATED} and search_type = any($4::text[])`;
@@ -308,6 +312,63 @@ export async function analyzeTables(force = true) {
     await breathe();
   }
   if (did) await sys(`checkpoint`).catch(() => {});
+}
+
+/*
+ * The Connect page's "data on hand" numbers (rows stored per table, the share of clicks Google anonymises) count and
+ * sum every first-party row of the brand — 23 s per visit for a brand with 5 M Search Console rows on the server's
+ * embedded database, 20 s of it the anonymised-share sum — yet they only change when this module writes those rows.
+ * So the last result is kept per brand (also on disk, so a restart or deploy does not make the next visitor wait),
+ * every write here marks it stale, and a stale result is shown at once while a fresh one is computed in the
+ * background. Only a brand's very first visit computes inline.
+ */
+type ConnectStats = { stored: Awaited<ReturnType<typeof storedCounts>>; anonymised: Awaited<ReturnType<typeof anonymisedShare>> | null; at: number; stale: boolean };
+const STATS_FILE = path.join(DATA_DIR, "connect-stats.json");
+const STATS_MAX_AGE = 6 * 3600_000; // safety net: recompute at least this often, even if some write path was missed
+const gs = globalThis as unknown as { __scmStats?: Map<string, ConnectStats>; __scmStatsRun?: Map<string, Promise<ConnectStats>>; __scmStatsGen?: Map<string, number> };
+function statsMap() {
+  if (!gs.__scmStats) {
+    let saved: Record<string, ConnectStats> = {};
+    try { saved = JSON.parse(fs.readFileSync(STATS_FILE, "utf8")); } catch { /* none yet */ }
+    gs.__scmStats = new Map(Object.entries(saved));
+  }
+  return gs.__scmStats;
+}
+const writes = () => (gs.__scmStatsGen ??= new Map<string, number>());
+function saveStats() {
+  try { fs.writeFileSync(STATS_FILE, JSON.stringify(Object.fromEntries(statsMap()))); } catch (e) { console.error("[connect] stats save:", (e as Error).message); }
+}
+/** A write changed this brand's first-party rows: its Connect numbers are out of date. */
+export function statsChanged(tenantId: string) {
+  writes().set(tenantId, (writes().get(tenantId) ?? 0) + 1);
+  const e = statsMap().get(tenantId);
+  if (e && !e.stale) { e.stale = true; saveStats(); }
+}
+function refreshStats(tenantId: string): Promise<ConnectStats> {
+  const runs = (gs.__scmStatsRun ??= new Map<string, Promise<ConnectStats>>());
+  const running = runs.get(tenantId);
+  if (running) return running;
+  const job = (async () => {
+    const gen = writes().get(tenantId) ?? 0;
+    const stored = await storedCounts(tenantId);
+    const anonymised = await anonymisedShare(tenantId).catch(() => null);
+    // Rows written while we counted make this result stale already; the next visit refreshes it again.
+    const e: ConnectStats = { stored, anonymised, at: Date.now(), stale: (writes().get(tenantId) ?? 0) !== gen };
+    statsMap().set(tenantId, e);
+    saveStats();
+    return e;
+  })().finally(() => runs.delete(tenantId));
+  runs.set(tenantId, job);
+  return job;
+}
+/** The Connect page's numbers: the last result at once; a stale or old one is recomputed in the background. */
+export async function connectStats(tenantId: string): Promise<ConnectStats> {
+  const e = statsMap().get(tenantId);
+  if (e && !e.stale && Date.now() - e.at < STATS_MAX_AGE) return e;
+  const job = refreshStats(tenantId);
+  if (!e) return job; // the brand's first visit ever: nothing to show yet
+  job.catch((err) => console.error("[connect] stats refresh:", (err as Error).message));
+  return e;
 }
 
 export type Stored = { rows: number; from: string | null; to: string | null };
