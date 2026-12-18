@@ -45,6 +45,7 @@ function createGateway({ auth, byKey, ensureUp }) {
       if (e.code === 'ECONNREFUSED') { ensureUp(g.app).catch(() => {}); return page(res, 503, `Starting ${g.app.name}…`, 'It was asleep. This page refreshes on its own in a few seconds.', true); }
       page(res, 502, `${g.app.name} didn't answer`, 'Try again in a moment. If it keeps happening, an admin can check its log on the dashboard.');
     });
+    res.on('close', () => up.destroy()); // client gone early (closed tab, dropped connection) → stop reading from the backend
     req.pipe(up);
   }
 
