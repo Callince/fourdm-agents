@@ -47,3 +47,6 @@ backup-before-env-*/
 .DS_Store
 Thumbs.db
 .claude/
+
+# Generated on the server by docker/k8s-gen.sh: each holds a Secret with every key from the .env files
+docker/k8s/

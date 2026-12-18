@@ -1,0 +1,15 @@
+# For the one pure-Next.js app (audience-plus). `next start` binds 127.0.0.1 only — the dashboard is
+# the only intended way in, same as the real deploy (dashboard/server.js winCmd).
+FROM node:22-bookworm-slim AS builder
+WORKDIR /app
+COPY . .
+RUN npm ci --no-audit --no-fund --loglevel=error || npm install --no-audit --no-fund --loglevel=error
+RUN mkdir -p data \
+    && NODE_ENV=production node node_modules/next/dist/bin/next build \
+    && npm prune --omit=dev --no-audit --no-fund --loglevel=error
+
+FROM node:22-bookworm-slim
+WORKDIR /app
+COPY --from=builder /app /app
+ENV NODE_ENV=production
+CMD ["sh", "-c", "exec node node_modules/next/dist/bin/next start -p ${PORT:-4960} -H 127.0.0.1"]

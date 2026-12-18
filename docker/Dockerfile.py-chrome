@@ -1,0 +1,25 @@
+# Shared by zero-npm-dependency apps whose Python side drives Selenium or Playwright's system-Chrome
+# channel (aesthetic, seoplus, seoaudit-plus, influencer-plus). The main process is still `node
+# server.js`, which already defaults to <cwd>/.venv/bin/python on Linux (see dashboard/server.js'
+# winCmd comment) — no env var needed to find it.
+#
+# Multi-stage: build tools (python3-dev, build-essential, pip's wheel cache) never reach the final
+# image — only the finished .venv is copied over. Safe here (unlike the monorepo-wide attempt) because
+# one app's own dependencies are small enough that briefly holding two copies during the COPY doesn't
+# matter.
+FROM node:22-bookworm-slim AS builder
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends \
+      python3 python3-venv python3-pip python3-dev build-essential \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY . .
+RUN python3 -m venv .venv && .venv/bin/pip install -q --no-cache-dir --disable-pip-version-check -r requirements.txt
+
+FROM node:22-bookworm-slim
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends python3 psmisc ca-certificates curl \
+    && curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+    && apt-get install -y -q /tmp/chrome.deb \
+    && rm -f /tmp/chrome.deb && apt-get clean && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/*
+WORKDIR /app
+COPY --from=builder /app /app
+CMD ["node", "server.js"]

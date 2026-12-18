@@ -1,0 +1,222 @@
+# One small container per app (built by docker/build-all.sh) instead of one giant image — each build
+# only ever needs that app's own dependencies, so none of them come close to this droplet's disk limit.
+#
+# network_mode: host on every service: this repo's gateway (dashboard/server.js) already reaches every
+# app at 127.0.0.1:<port> and nothing else — host networking makes that literally true for containers
+# too, with zero code changes. The tradeoff: no container-to-container isolation, same as today's
+# plain-process deployment. Ports therefore aren't listed here; each container binds its own port on
+# the host directly (see dashboard/server.js APPS for the full list).
+#
+# Every service loads the shared root .env, then that app's OWN <app>/.env if it has one (several do —
+# dashboard's holds the real Google OAuth client/secret, ADMIN_EMAILS and DASHBOARD_PUBLIC_URL; others
+# hold their own key overrides). .env files are gitignored, so they're never baked into any image —
+# they only reach a container via this env_file list, which is why `required: false` matters: most
+# apps don't have one, and that must not stop them from starting.
+#
+# docker compose up -d   (after docker/build-all.sh has built the images)
+services:
+  dashboard:
+    image: fourdm-dashboard
+    env_file: [.env, {path: ./dashboard/.env, required: false}]
+    environment: [PORT=4700]
+    volumes: [./dashboard/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  seo-avatar:
+    image: fourdm-seo-avatar
+    env_file: [.env, {path: ./seo-avatar/.env, required: false}]
+    volumes: [./seo-avatar/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  brain:
+    image: fourdm-brain
+    env_file: [.env, {path: ./brain/.env, required: false}]
+    volumes: [./brain/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  social-team:
+    image: fourdm-social-team
+    env_file: [.env, {path: ./social-team/.env, required: false}]
+    volumes: [./social-team/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  social-team-open:
+    image: fourdm-social-team-open
+    env_file: [.env, {path: ./social-team-open/.env, required: false}]
+    volumes: [./social-team-open/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  social-team-final:
+    image: fourdm-social-team-final
+    env_file: [.env, {path: ./social-team-FinalApplication/.env, required: false}]
+    environment: [PORT=4802]  # its own server.js defaults to 4801 (same as social-team-open)
+    volumes: [./social-team-FinalApplication/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  performance-team:
+    image: fourdm-performance-team
+    env_file: [.env, {path: ./performance-team/.env, required: false}]
+    volumes: [./performance-team/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  seo-team:
+    image: fourdm-seo-team
+    env_file: [.env, {path: ./seo-team/.env, required: false}]
+    volumes: [./seo-team/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  content-team:
+    image: fourdm-content-team
+    env_file: [.env, {path: ./content-team/.env, required: false}]
+    volumes: [./content-team/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  strategy-team:
+    image: fourdm-strategy-team
+    env_file: [.env, {path: ./strategy-team/.env, required: false}]
+    volumes: [./strategy-team/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  hireai:
+    image: fourdm-hireai
+    env_file: [.env, {path: ./hireai/.env, required: false}]
+    volumes: [./hireai/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  seo-audit:
+    image: fourdm-seo-audit
+    env_file: [.env, {path: ./seo-audit/.env, required: false}]
+    volumes: [./seo-audit/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  rplus:
+    image: fourdm-rplus
+    env_file: [.env, {path: ./rplus/.env, required: false}]
+    volumes: [./rplus/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  qplus:
+    image: fourdm-qplus
+    env_file: [.env, {path: ./qplus/.env, required: false}]
+    volumes: [./qplus/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  webtester:
+    image: fourdm-webtester
+    env_file: [.env, {path: ./webtester/.env, required: false}]
+    volumes: [./webtester/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  perfaudit:
+    image: fourdm-perfaudit
+    env_file: [.env, {path: ./perfaudit/.env, required: false}]
+    volumes: [./perfaudit/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  audienceplus:
+    image: fourdm-audienceplus
+    env_file: [.env, {path: ./audience-plus/.env, required: false}]
+    environment: [PORT=4960]
+    volumes: [./audience-plus/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  aesthetic:
+    image: fourdm-aesthetic
+    env_file: [.env, {path: ./aesthetic/.env, required: false}]
+    volumes: [./aesthetic/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  tvgrab:
+    image: fourdm-tvgrab
+    env_file: [.env, {path: ./tvgrab/.env, required: false}]
+    volumes: [./tvgrab/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  seoplus:
+    image: fourdm-seoplus
+    env_file: [.env, {path: ./seoplus/.env, required: false}]
+    volumes: [./seoplus/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  seoaudit:
+    image: fourdm-seoaudit
+    env_file: [.env, {path: ./seoaudit-plus/.env, required: false}]
+    volumes: [./seoaudit-plus/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  influencerplus:
+    image: fourdm-influencerplus
+    env_file: [.env, {path: ./influencer-plus/.env, required: false}]
+    volumes: [./influencer-plus/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  narrative:
+    image: fourdm-narrative
+    env_file: [.env, {path: ./narrative/.env, required: false}]
+    volumes: [./narrative/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  narrative-modern:
+    image: fourdm-narrative-modern
+    env_file: [.env, {path: ./narrative_modernDesign/.env, required: false}]
+    volumes: [./narrative_modernDesign/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  campaign-manager:
+    image: fourdm-campaign-manager
+    env_file: [.env, {path: ./campaign-manager/.env, required: false}]
+    # Code Fixer refuses remote requests by default (src/server/fixer/index.ts guard()); this app is
+    # only ever reached through the dashboard's public hostname, never literally "localhost", so this
+    # opt-in is what actually lets it run here. Still gated behind auth.role === 'agency_admin'.
+    environment: [PORT=5050, FIXER_ALLOW_REMOTE=1]
+    volumes: [./campaign-manager/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  seo-campaign-manager:
+    image: fourdm-seo-campaign-manager
+    env_file: [.env, {path: ./seo-campaign-manager/.env, required: false}]
+    environment: [PORT=5070, FIXER_ALLOW_REMOTE=1]
+    volumes: [./seo-campaign-manager/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  strategy-builder:
+    image: fourdm-strategy-builder
+    env_file: [.env, {path: ./strategy-builder/.env, required: false}]
+    environment: [PORT=5080, FIXER_ALLOW_REMOTE=1]
+    volumes: [./strategy-builder/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
+
+  website-factory:
+    image: fourdm-website-factory
+    env_file: [.env, {path: ./website-factory/.env, required: false}]
+    environment: [PORT=5090]
+    volumes: [./website-factory/data:/app/data]
+    network_mode: host
+    restart: unless-stopped
