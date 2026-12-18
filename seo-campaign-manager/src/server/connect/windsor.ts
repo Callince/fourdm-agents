@@ -26,8 +26,8 @@ import { RowStream } from "./rowstream";
  */
 
 // Tests point this at a local server; anything that is not this machine is ignored, so the key can only ever go to Windsor.
-const LOCAL = process.env.SCM_WINDSOR_BASE && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.SCM_WINDSOR_BASE) ? process.env.SCM_WINDSOR_BASE : null;
-const BASE = LOCAL ?? "https://connectors.windsor.ai";
+// Read on each call, not at load, so a test that imports the app before starting its server can still use it.
+const local = () => { const b = process.env.SCM_WINDSOR_BASE; return b && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(b) ? b : null; };
 
 /**
  * Open one GET with a single clock: `timeoutMs` from the first byte sent to the last byte received. The body is
@@ -70,7 +70,7 @@ function open(url: string, timeoutMs: number): Promise<Opened> {
  * and none while it cannot be reached — those wait until it answers again instead of failing. Small calls a person
  * is waiting on (the account picker, the key check) do not queue behind the heavy data requests.
  */
-const windsorLane = () => lane("Windsor.ai", { start: 3, max: 5, probe: () => (LOCAL ? Promise.resolve(true) : reachable("connectors.windsor.ai")) });
+const windsorLane = () => lane("Windsor.ai", { start: 3, max: 5, probe: () => (local() ? Promise.resolve(true) : reachable("connectors.windsor.ai")) });
 const NO_ROUTE = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|ENETDOWN|EADDRNOTAVAIL/;
 /** How Windsor is doing right now, as the lane sees it. */
 export const windsorHealth = () => {
@@ -155,7 +155,7 @@ async function ask(key: string, connector: string, fields: string[], opts: WOpts
   if (opts.filter) q.set("filter", JSON.stringify(opts.filter));
   let res: Opened;
   try {
-    res = await open(`${BASE}/${encodeURIComponent(connector)}?${q}`, opts.timeoutMs ?? 180_000);
+    res = await open(`${local() ?? "https://connectors.windsor.ai"}/${encodeURIComponent(connector)}?${q}`, opts.timeoutMs ?? 180_000);
   } catch (e) {
     const timeout = (e as Error).name === "TimeoutError" || (e as Error).name === "AbortError";
     const errno = String((e as NodeJS.ErrnoException).code ?? "").replace(/[^A-Z_]/g, "");

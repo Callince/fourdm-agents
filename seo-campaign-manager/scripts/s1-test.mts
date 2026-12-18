@@ -1,7 +1,9 @@
 // S1 (Connect + providers) test. Runs against a SCRATCH database and makes NO outward call: global
-// fetch is replaced by a stub that throws on any URL a test did not explicitly stub.
+// fetch is replaced by a stub that throws on any URL a test did not explicitly stub, and Windsor (which
+// does not use fetch) is sent to a local stand-in that answers from the same stubs.
 //   SCM_DATA_DIR=$(mktemp -d) SCM_LLM=off SCM_PROVIDERS=off SCM_AUTO_PULL=off SCM_SCHEDULER=off node --conditions=react-server --import tsx scripts/s1-test.mts
 import assert from "node:assert/strict";
+import http from "node:http";
 import { fixture } from "./_fixture.mts";
 import { sys, tx } from "@/server/db";
 import { createTenant } from "@/server/tenants";
@@ -46,6 +48,20 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 void realFetch;
+// windsor.ts opens its own node:https connection (fetch gives up on Windsor's slow answers), so the fetch stub
+// never sees it: left alone, the "stubbed" Windsor calls below reach the real API with the test key. This local
+// server stands in for connectors.windsor.ai and answers each request from the stub table above.
+const windsorStandIn = http.createServer(async (req, res) => {
+  try {
+    const r = await fetch(`https://connectors.windsor.ai${req.url}`);
+    res.writeHead(r.status, { "content-type": "application/json" }).end(await r.text());
+  } catch (e) {
+    res.writeHead(500, { "content-type": "application/json" }).end(JSON.stringify({ error: `test stub: ${(e as Error).message}` }));
+  }
+});
+await new Promise<void>((r) => windsorStandIn.listen(0, "127.0.0.1", r));
+windsorStandIn.unref();
+process.env.SCM_WINDSOR_BASE = `http://127.0.0.1:${(windsorStandIn.address() as { port: number }).port}`;
 
 const DAY = 864e5;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
