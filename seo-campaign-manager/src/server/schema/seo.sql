@@ -23,6 +23,11 @@ alter table gsc_rows add column if not exists country text not null default '';
 alter table gsc_rows add column if not exists device text not null default '';
 alter table gsc_rows add column if not exists search_type text not null default 'web';         -- web | image | video | news | discover
 create index if not exists gsc_rows_tenant_query on gsc_rows (tenant_id, query);
+-- gsc_rows_tenant_type_date_clicks (covering index for the Connect page's anonymised-share sum, 20 s -> 2.5 s
+-- on a 5 M-row brand) is deliberately NOT created here. On this app's embedded database (pglite), building it
+-- on an existing multi-million-row gsc_rows table took well over 1.5 hours of 100%-CPU work with no sign of
+-- finishing, and — because this file re-runs on every restart — would retry and re-block the app the same way
+-- on every future restart, crash or redeploy. Accepted tradeoff: that one query stays slower without it.
 alter table ga4_rows add column if not exists engagement_seconds float8 not null default 0;
 
 -- GA4 by page (all channels kept; `channel` lets agents filter to Organic Search / AI referrers).

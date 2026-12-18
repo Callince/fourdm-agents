@@ -170,6 +170,8 @@ def crawl(inp):
         notes.append("The crawl used its full %d seconds and was closed with %d pages read — every page read is kept and assessed; pages not reached are not." % (budget, len(own_ok)))
     if stats.get("capped"):
         notes.append("The crawl stopped at the %d-page cap for the '%s' depth setting; the site has more pages than were read." % (max_pages, inp.get("depth") or "standard"))
+    if stats.get("frontier_capped"):
+        gaps.append("%d link(s) found on the site were never queued to be read (crawl frontier limit) — broken-link and orphan-page checks cannot see those pages." % stats["frontier_capped"])
     comp_ok = [r for r in records if not r.get("is_own", True) and r.get("status") == 200]
     comp_fail = [f for f in data.get("failures") or [] if not f.get("own", True)]
     if comp:

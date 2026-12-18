@@ -41,7 +41,7 @@ def run(cfg):
             self._sp.put(self._k, item)
     spool = Spool(cfg.get("spool"))
     records, failures = _Spooled("record", spool), _Spooled("failure", spool)
-    counts = {"own": 0, "skipped_params": 0, "out_of_scope": 0}
+    counts = {"own": 0, "skipped_params": 0, "out_of_scope": 0, "frontier_capped": 0}
     t0 = time.time()
 
     class SiteSpider(scrapy.Spider):
@@ -183,9 +183,13 @@ def run(cfg):
                         continue
                     self.param_paths[pk] = n + 1
                 if len(self.seen) > max_pages * 6 + 200:
-                    break
+                    # The frontier cap, not the page cap: this link was real and in scope but never queued, so
+                    # broken/orphan detection can never see it. Counted (not just dropped) so the audit can say
+                    # the crawl was partial instead of silently looking complete.
+                    counts["frontier_capped"] += 1
+                    continue
                 self.seen.add(u)
-                yield scrapy.Request(u, callback=self.parse, errback=self.fail, priority=-depth - 1, meta={"own": True})
+                yield scrapy.Request(u, callback=self.parse, errback=self.fail, priority=-depth - 1, meta={"own": True, "depth": depth + 1})
 
     proc = CrawlerProcess(install_root_handler=False)
     crawler = proc.create_crawler(SiteSpider)
@@ -203,7 +207,7 @@ def run(cfg):
             "status_429": st.get("downloader/response_status_count/429", 0),
             "timeouts": st.get("downloader/exception_type_count/twisted.internet.error.TimeoutError", 0),
             "dns_errors": st.get("downloader/exception_type_count/twisted.internet.error.DNSLookupError", 0),
-            "own_pages": counts["own"], "skipped_params": counts["skipped_params"], "out_of_scope": counts["out_of_scope"],
+            "own_pages": counts["own"], "skipped_params": counts["skipped_params"], "out_of_scope": counts["out_of_scope"], "frontier_capped": counts["frontier_capped"],
             "capped": counts["own"] >= max_pages,
         },
     }
