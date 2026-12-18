@@ -31,8 +31,14 @@ const tail = (s, n = 40) => s.trim().split("\n").filter((l) => l.trim()).slice(-
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function restart() {
   if (NO_RESTART) return true;
-  const uid = execFileSync("id", ["-u"], { encoding: "utf8" }).trim();
-  return run("launchctl", ["kickstart", "-k", `gui/${uid}/${label}`], 60_000).ok;
+  if (process.platform === "darwin") {
+    const uid = execFileSync("id", ["-u"], { encoding: "utf8" }).trim();
+    return run("launchctl", ["kickstart", "-k", `gui/${uid}/${label}`], 60_000).ok;
+  }
+  // No launchd outside macOS. In a container the app's own process is the container's PID 1 (see the
+  // Dockerfile's `exec` in CMD) — killing it exits the container, and Docker's `restart: unless-stopped`
+  // policy (docker-compose.yml) brings it straight back up running the code/build just written to disk.
+  return run("fuser", ["-k", "-n", "tcp", String(port)], 15_000).ok;
 }
 function healthy(seconds = 90) {
   if (NO_RESTART) return true;
