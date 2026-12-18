@@ -369,8 +369,25 @@ async function pullGa4(tenantId: string, conn: Connection, item: CatalogItem, ac
   // The newest days at hourly grain, up to and including today (a partial day).
   if (!failures.length) {
     const list = windows(mode === "hourly" ? iso(today() - (days - 1) * DAY) : hourlyFrom, iso(today()), 1);
+    // City combined with hourly grain multiplies the row count several times over — on a busy property that
+    // is big enough to make every hourly refresh a long blocking write (this app's embedded database is
+    // single-connection and single-threaded, so that stalls every other request too). Size one day first
+    // against the same cap this loop folds toward, the way the full pull already sizes its own (daily) shape.
+    let hourlyCity = true;
+    try {
+      const probeDay = list[0]?.to ?? iso(today());
+      const p = await rawGa4(access, conn.accounts, probeDay, probeDay, "sessions", { hourly: true, city: true });
+      if (p.rows.length > CAP.ga4Hourly) {
+        hourlyCity = false;
+        notes.add(`City is left out of the hourly rows: with it this property returns ${fmt(p.rows.length)} rows a day`);
+      }
+    } catch (e) {
+      if (!isTimeout(e)) throw e;
+      hourlyCity = false;
+      notes.add("City is left out of the hourly rows: the property is too large to read with it");
+    }
     const h = await eachChunk(null, list, `${item.label} (hourly)`, log, async (c) => {
-      const raw = await rawGa4(access, conn.accounts, c.from, c.to, "sessions", { hourly: true, city: true });
+      const raw = await rawGa4(access, conn.accounts, c.from, c.to, "sessions", { hourly: true, city: hourlyCity });
       raw.notes.forEach((x) => notes.add(x));
       const n = await ga4ByDay(raw.rows, sel, { hourly: true });
       const f = await foldGa4Paced(n.rows, CAP.ga4Hourly, breathe);

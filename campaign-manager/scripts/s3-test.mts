@@ -228,6 +228,12 @@ section("3 · normalisers");
   eq(sum(folded.rows), sum(n4.rows), "GA4 fold keeps total sessions exact");
   ok(folded.rows.some((r) => r.city === "(other)"), 'GA4 fold labels the tail "(other)"');
 
+  const manyAll = Array.from({ length: 5000 }, (_, i) => ({ account_id: "p", date: "2026-11-01", session_default_channel_group: "Direct", session_source_medium: `src${i}/medium${i % 9}`, campaign: `camp${i}`, landing_page: `/p${i}`, devicecategory: "mobile", city: `City ${i}`, sessions: 1 + (i % 5), conversions: i % 3 }));
+  const n5 = normalizeGa4(manyAll, ["p"]);
+  const foldedAll = foldGa4(n5.rows, 800);
+  ok(foldedAll.rows.length <= 800, `GA4 fold bounds rows even when every dimension varies at once (${n5.rows.length} → ${foldedAll.rows.length})`);
+  eq(sum(foldedAll.rows), sum(n5.rows), "GA4 fold (all-dimensions case) keeps total sessions exact");
+
   const gs = normalizeGsc(Array.from({ length: 300 }, (_, i) => ({ account_id: "voltra.example", date: `2026-11-0${1 + (i % 3)}`, query: `q${i}`, page: "/", clicks: i % 4, impressions: 10 + i, position: 5 })), [MINE.sc]);
   eq(gs.rows.length, 300, "GSC: domain-property rows match the sc-domain: selection");
   const fg = foldGsc(gs.rows, 50);

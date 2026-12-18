@@ -117,6 +117,18 @@ async function main() {
   const bigGa = Array.from({ length: 3000 }, (_, i) => ({ ...ga.rows[0], city: `c${i % 200}`, landing_page: `/p${i % 700}`, sessions: 1 + (i % 5) }));
   const fg = foldGa4(bigGa, 800);
   assert.ok(fg.rows.length <= 800 && fg.rows.reduce((t, r) => t + r.sessions, 0) === bigGa.reduce((t, r) => t + r.sessions, 0));
+  // A brand whose traffic is spread across many UTM tags / referrers (not city or landing page) must be
+  // capped too — this is the hourly-refresh bug: source_medium was the one high-cardinality GA4 dimension
+  // the fold never touched, so a busy property's hourly pull went uncapped every single hour.
+  const bigSrc = Array.from({ length: 3000 }, (_, i) => ({ ...ga.rows[0], source_medium: `src${i}/medium${i % 9}`, sessions: 1 + (i % 5) }));
+  const fs = foldGa4(bigSrc, 800);
+  assert.ok(fs.rows.length <= 800 && fs.rows.reduce((t, r) => t + r.sessions, 0) === bigSrc.reduce((t, r) => t + r.sessions, 0), "source_medium is folded like city and landing_page");
+  // The real failure: a brand whose rows differ by city AND source AND campaign AND page all at once.
+  // Folding each field on its own barely shrinks this (every row stays distinct by at least one other
+  // field) — the cap only holds if there is a final guaranteed fold, not just per-field heuristics.
+  const bigAll = Array.from({ length: 5000 }, (_, i) => ({ ...ga.rows[0], city: `c${i}`, source_medium: `s${i}`, campaign: `camp${i}`, landing_page: `/p${i}`, sessions: 1 + (i % 5) }));
+  const fa = foldGa4(bigAll, 800);
+  assert.ok(fa.rows.length <= 800 && fa.rows.reduce((t, r) => t + r.sessions, 0) === bigAll.reduce((t, r) => t + r.sessions, 0), "the cap holds even when every dimension varies at once");
   ok("GA4 rows, pages (entrances), events (key events) and the GA4 fold keep every session");
 
   // ══════════ 3. verification beyond login ══════════

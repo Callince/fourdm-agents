@@ -373,25 +373,49 @@ export function normalizeGa4(rows: Raw[], accounts: string[], opts: { hourly?: b
 export const DEFAULT_LEAD_EVENTS = ["generate_lead"];
 
 /**
+ * Last resort after the field-by-field folds below: those only help when ONE field is driving the
+ * row count on its own. A brand whose traffic is spread across city AND source AND page AND campaign
+ * all at once keeps just as many rows even after every single field is folded, because the rows still
+ * differ by some OTHER field. This guarantees the cap regardless of which field(s) it is: keep the
+ * highest-volume rows, and collapse every other field on the rest — leaving only property, date, hour,
+ * channel and device, which are few enough on any property that the result can never be over cap.
+ */
+function foldGa4Rest(cur: Ga4Row[], cap: number): Ga4Row[] {
+  if (cur.length <= cap) return cur;
+  const top = new Set([...cur].sort((a, b) => b.sessions + b.leads - (a.sessions + a.leads)).slice(0, Math.max(0, cap - 1)));
+  return sumGa4(cur.map((r) => (top.has(r) ? r : { ...r, city: "(other)", campaign: "(other)", landing_page: "(other)", source_medium: "(other)" })));
+}
+
+/**
  * Bound a GA4 chunk without losing a single session: when there are more rows than `cap`, the long
- * tail of cities (then landing pages) is relabelled "(other)" and re-summed. Totals are unchanged.
+ * tail of sources, cities, campaigns and landing pages is relabelled "(other)" and re-summed, then
+ * (if that still isn't enough — traffic spread across several fields at once) the remaining long tail
+ * is collapsed on every field together. Totals are unchanged.
  */
 export function foldGa4(rows: Ga4Row[], cap: number): { rows: Ga4Row[]; folded: string[] } {
   const folded: string[] = [];
   let cur = rows;
-  const fold = (field: "city" | "landing_page", keep: number) => {
+  const fold = (field: "city" | "landing_page" | "campaign" | "source_medium", keep: number) => {
     const vol = new Map<string, number>();
     for (const r of cur) vol.set(r[field], (vol.get(r[field]) ?? 0) + r.sessions + r.leads);
     if (vol.size <= keep) return;
     const top = new Set([...vol].sort((a, b) => b[1] - a[1]).slice(0, keep).map((x) => x[0]));
     cur = sumGa4(cur.map((r) => (top.has(r[field]) ? r : { ...r, [field]: "(other)" })));
-    folded.push(`${field === "city" ? "cities" : "landing pages"} beyond the top ${keep}`);
+    const label = field === "city" ? "cities" : field === "landing_page" ? "landing pages" : field === "campaign" ? "campaigns" : "sources";
+    folded.push(`${label} beyond the top ${keep}`);
   };
+  if (cur.length > cap) fold("source_medium", 80);
   if (cur.length > cap) fold("city", 60);
+  if (cur.length > cap) fold("campaign", 40);
   if (cur.length > cap) fold("landing_page", 300);
+  if (cur.length > cap) fold("source_medium", 20);
   if (cur.length > cap) fold("city", 15);
   if (cur.length > cap) fold("landing_page", 80);
-  return { rows: cur, folded };
+  if (cur.length > cap) {
+    cur = foldGa4Rest(cur, cap);
+    folded.push("the long tail (several fields at once)");
+  }
+  return { rows: cur, folded: [...new Set(folded)] };
 }
 
 // ───────────── Search Console ─────────────
