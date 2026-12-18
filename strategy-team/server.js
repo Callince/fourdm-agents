@@ -120,13 +120,17 @@ function startJob(kind, fn, meta = {}) {
   const ac = new AbortController();
   jobs[id].abort = ac;
 
+  // A finished job is kept long enough for the UI to poll its final state at least once, then
+  // dropped — otherwise every run's full result/log stays in memory for the life of the process.
+  const expire = () => setTimeout(() => { delete jobs[id]; }, 10 * 60 * 1000);
   cancel.runWith({ signal: ac.signal, jobId: id }, () => fn(progress))
-    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; close(); })
+    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; close(); expire(); })
     .catch(err => {
       jobs[id].done = true;
       jobs[id].cancelled = !!(err && err.cancelled);
       jobs[id].error = err.message;
       close();
+      expire();
     });
   return id;
 }

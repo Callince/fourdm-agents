@@ -254,6 +254,11 @@ async function api(req, res, u) {
     if (b.project_id && !tenancy.canEdit(P, b.project_id)) return send(res, 404, { error: 'Not found' });
     const project = db.saveProject({ ...brief, id: b.project_id || undefined });
     if (!b.project_id) { const org = (P.orgs.find(o => o.role !== 'client') || {}).org_id; db.db.prepare('UPDATE projects SET org_id = ? WHERE id = ?').run(org || null, project.id); }
+    // A second tab, a reload-then-click, or another user deploying the same project would
+    // otherwise start a fully independent pipeline run alongside one already going, racing on
+    // the same DB rows and doubling real paid API spend.
+    const activeRun = db.listRuns(project.id).find(r => pipeline.isRunning(r.id));
+    if (activeRun) return send(res, 409, { error: 'A run is already in progress for this project.', run_id: activeRun.id, project_id: project.id });
     const run = db.createRun(project.id, per.mode, per.period, b.options || {}, { ...brief, id: project.id });
     pipeline.run(run.id).catch(e => console.error('run', run.id, e));
     return send(res, 200, { run_id: run.id, project_id: project.id });

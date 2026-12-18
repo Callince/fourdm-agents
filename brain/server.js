@@ -39,9 +39,12 @@ function startJob(kind, fn) {
     if (typeof p === 'number' && Number.isFinite(p)) jobs[id].progress = p;
     if (m) jobs[id].message = m;
   };
+  // A finished job is kept long enough for the UI to poll its final state at least once, then
+  // dropped — otherwise every run's full result stays in memory for the life of the process.
+  const expire = () => setTimeout(() => { delete jobs[id]; }, 10 * 60 * 1000);
   fn(progress)
-    .then(result => { Object.assign(jobs[id], { progress: 100, done: true, result }); })
-    .catch(err => { Object.assign(jobs[id], { done: true, error: err.message }); });
+    .then(result => { Object.assign(jobs[id], { progress: 100, done: true, result }); expire(); })
+    .catch(err => { Object.assign(jobs[id], { done: true, error: err.message }); expire(); });
   return id;
 }
 

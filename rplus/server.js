@@ -86,10 +86,25 @@ function startJob(kind, fn, meta = {}) {
     jobs[id].elapsedMs = Date.now() - jobs[id].startedAt;
   };
 
+  // A finished job is kept long enough for the UI to poll its final state at least once, then
+  // dropped — otherwise every run's full result/log stays in memory for the life of the process.
+  const expire = () => setTimeout(() => { delete jobs[id]; }, 10 * 60 * 1000);
   cancel.withCancel(token, () => fn(progress))
-    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; close(); })
-    .catch(err => { jobs[id].done = true; jobs[id].error = err.message; close(); });
+    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; close(); expire(); })
+    .catch(err => { jobs[id].done = true; jobs[id].error = err.message; close(); expire(); });
   return id;
+}
+
+// An identical job already running for the same project — a second tab, a reload-then-click,
+// or another admin on the same project — would otherwise start a fully independent run alongside
+// it, racing on the same DB rows and doubling real API/LLM spend. Route handlers check this
+// before calling startJob and hand back the existing job instead of starting a duplicate.
+function activeJob(kind, projectId) {
+  for (const id in jobs) {
+    const j = jobs[id];
+    if (!j.done && j.kind === kind && j.project_id === projectId) return id;
+  }
+  return null;
 }
 
 // What the client is allowed to see of a job (the cancel token is not serialisable).
@@ -865,7 +880,9 @@ const server = http.createServer(async (req, res) => {
       const pid = Number(mm[1]), agentKey = mm[2];
       if (!agentModules[agentKey]) return json(res, 404, { error: `Unknown agent: ${agentKey}` });
       const fresh = url.searchParams.get('fresh') === '1';
-      const jobId = startJob(`run_${agentKey}`, (progress) => executeAgent(pid, agentKey, progress, { fresh }), { agent: agentKey });
+      const already = activeJob(`run_${agentKey}`, pid);
+      if (already) return json(res, 200, { job: already });
+      const jobId = startJob(`run_${agentKey}`, (progress) => executeAgent(pid, agentKey, progress, { fresh }), { agent: agentKey, project_id: pid });
       return json(res, 200, { job: jobId });
     }
 
@@ -875,6 +892,8 @@ const server = http.createServer(async (req, res) => {
       const pid = Number(mm[1]);
       if (!getProject(pid)) return json(res, 404, { error: 'Brief not found' });
       const fresh = url.searchParams.get('fresh') === '1';
+      const already = activeJob('run_all', pid);
+      if (already) return json(res, 200, { job: already });
       const jobId = startJob('run_all', async (progress) => {
         const results = [];
         // Strictly sequential, top to bottom. Each agent starts only after the
@@ -903,7 +922,7 @@ const server = http.createServer(async (req, res) => {
         }
         const spent = results.reduce((s, r) => s + ((r && r.cost_usd) || 0), 0);
         return { ran: results.length, agents: results, halted: false, waiting: [], spent_usd: spent, spent_formatted: models.fmtUSD(spent) };
-      });
+      }, { project_id: pid });
       return json(res, 200, { job: jobId });
     }
 
@@ -913,12 +932,14 @@ const server = http.createServer(async (req, res) => {
       const pid = Number(mm[1]);
       if (!getProject(pid)) return json(res, 404, { error: 'Brief not found' });
       const body = await readBody(req).catch(() => ({}));
+      const already = activeJob('export', pid);
+      if (already) return json(res, 200, { job: already });
       const jobId = startJob('export', async (progress) => {
         progress(20, 'Assembling the deliverable…');
         const out = exportProject(pid, (body.format || '').toLowerCase());
         progress(100, 'Done');
         return out;
-      });
+      }, { project_id: pid });
       return json(res, 200, { job: jobId });
     }
 
@@ -928,13 +949,17 @@ const server = http.createServer(async (req, res) => {
     if (mm && req.method === 'POST') {
       const pid = Number(mm[1]);
       if (!getProject(pid)) return json(res, 404, { error: 'Brief not found' });
-      return json(res, 200, { job: startJob('verify_apply', (progress) => verifyAndApply(pid, progress)) });
+      const already = activeJob('verify_apply', pid);
+      if (already) return json(res, 200, { job: already });
+      return json(res, 200, { job: startJob('verify_apply', (progress) => verifyAndApply(pid, progress), { project_id: pid }) });
     }
     mm = p.match(/^\/api\/projects\/(\d+)\/sharpen$/);
     if (mm && req.method === 'POST') {
       const pid = Number(mm[1]);
       if (!getProject(pid)) return json(res, 404, { error: 'Brief not found' });
-      return json(res, 200, { job: startJob('sharpen', (progress) => sharpenAll(pid, progress)) });
+      const already = activeJob('sharpen', pid);
+      if (already) return json(res, 200, { job: already });
+      return json(res, 200, { job: startJob('sharpen', (progress) => sharpenAll(pid, progress), { project_id: pid }) });
     }
 
     // Retrieve the latest output for one agent (full data).

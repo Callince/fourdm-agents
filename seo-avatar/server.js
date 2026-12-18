@@ -24,10 +24,25 @@ function startJob(kind, fn) {
   const id = `job_${++jobSeq}_${kind}`;
   jobs[id] = { id, kind, progress: 0, message: 'Starting…', done: false, error: null, result: null };
   const progress = (p, m) => { jobs[id].progress = p; if (m) jobs[id].message = m; };
+  // A finished job is kept long enough for the UI to poll its final state at least once, then
+  // dropped — otherwise every run's full result stays in memory for the life of the process.
+  const expire = () => setTimeout(() => { delete jobs[id]; }, 10 * 60 * 1000);
   fn(progress)
-    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; })
-    .catch(err => { jobs[id].done = true; jobs[id].error = err.message; });
+    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; expire(); })
+    .catch(err => { jobs[id].done = true; jobs[id].error = err.message; expire(); });
   return id;
+}
+
+// An identical job already running for the same project — a second tab, a reload-then-click,
+// or another admin on the same project — would otherwise start a fully independent run alongside
+// it, racing on the same DB rows (discover's job deletes then re-inserts keywords) and doubling
+// real API/LLM spend. Route handlers check this before calling startJob.
+function activeJob(kind, projectId) {
+  for (const id in jobs) {
+    const j = jobs[id];
+    if (!j.done && j.kind === kind && j.project_id === projectId) return id;
+  }
+  return null;
 }
 
 // ---- helpers ----------------------------------------------------------------
@@ -112,6 +127,8 @@ const routes = {
   'POST /api/projects/:id/discover': async (req, id) => {
     const project = getProject(id);
     if (!project) throw new Error('Project not found');
+    const already = activeJob('discover', id);
+    if (already) return { job: already };
     const jobId = startJob('discover', async (progress) => {
       // Discover first: a failed live run (bad key, no credit) throws and leaves the old keywords in place.
       const { rows, mode } = await discovery.run(project, progress);
@@ -122,7 +139,7 @@ const routes = {
                                     r.competitor_rank ?? null, r.battleground ?? null, r.optimization, r.source || 'demo');
       db.prepare("UPDATE projects SET stage = 'discovery' WHERE id = ?").run(id);
       return { count: rows.length, mode };
-    });
+    }, { project_id: id });
     return { job: jobId };
   },
 
@@ -145,6 +162,8 @@ const routes = {
     const project = getProject(id);
     if (!project) throw new Error('Project not found');
     const keywords = getKeywords(id);
+    const already = activeJob('select', id);
+    if (already) return { job: already };
     const jobId = startJob('select', async (progress) => {
       const { selectedIds, profiles } = await selection.run(project, keywords, progress);
       const chosen = new Set(selectedIds);
@@ -155,7 +174,7 @@ const routes = {
       }
       db.prepare("UPDATE projects SET stage = 'selection' WHERE id = ?").run(id);
       return { selected: selectedIds.length, total: keywords.length, profiles };
-    });
+    }, { project_id: id });
     return { job: jobId };
   },
 
@@ -164,6 +183,8 @@ const routes = {
     if (!project) throw new Error('Project not found');
     const keywords = getKeywords(id, 'AND selected = 1');
     if (!keywords.length) throw new Error('No selected keywords to cluster');
+    const already = activeJob('cluster', id);
+    if (already) return { job: already };
     const jobId = startJob('cluster', async (progress) => {
       db.prepare('DELETE FROM clusters WHERE project_id = ?').run(id);
       db.prepare('UPDATE keywords SET cluster_id = NULL WHERE project_id = ?').run(id);
@@ -177,7 +198,7 @@ const routes = {
       }
       db.prepare("UPDATE projects SET stage = 'clusters' WHERE id = ?").run(id);
       return { clusters: clusters.length };
-    });
+    }, { project_id: id });
     return { job: jobId };
   },
   'GET /api/projects/:id/clusters': async (req, id) => {
@@ -194,6 +215,8 @@ const routes = {
     if (!clusters.length) throw new Error('No clusters — run clustering first');
     for (const c of clusters)
       c.members = db.prepare('SELECT * FROM keywords WHERE cluster_id = ? AND deleted = 0 ORDER BY search_volume DESC').all(c.id);
+    const already = activeJob('narratives', id);
+    if (already) return { job: already };
     const jobId = startJob('narratives', async (progress) => {
       db.prepare('DELETE FROM narratives WHERE project_id = ?').run(id);
       const rows = await narrativesAgent.run(project, clusters.filter(c => c.members.length), progress);
@@ -201,7 +224,7 @@ const routes = {
       for (const n of rows) ins.run(id, n.cluster_id, JSON.stringify(n.data));
       db.prepare("UPDATE projects SET stage = 'narratives' WHERE id = ?").run(id);
       return { narratives: rows.length };
-    });
+    }, { project_id: id });
     return { job: jobId };
   },
   'GET /api/projects/:id/narratives': async (req, id) => {
@@ -239,6 +262,8 @@ const routes = {
       narratives: db.prepare('SELECT * FROM narratives WHERE project_id = ?').all(id).map(r => ({ ...r, data: JSON.parse(r.data) })),
       live: false
     };
+    const already = activeJob('write', id);
+    if (already) return { job: already };
     const jobId = startJob('write', async (progress) => {
       const outputs = await contentAgent.run(project, items, data, progress);
       const ins = db.prepare(`INSERT INTO content_outputs(project_id,cluster_id,agent,content_type,title,format,filename,words,summary)
@@ -247,7 +272,7 @@ const routes = {
         ins.run(id, o.cluster_id, o.agent, o.content_type, o.title, o.format, o.filename, o.words, o.summary);
       db.prepare("UPDATE projects SET stage = 'content' WHERE id = ?").run(id);
       return { files: outputs.length };
-    });
+    }, { project_id: id });
     return { job: jobId };
   },
 

@@ -63,9 +63,12 @@ function startJob(kind, fn) {
   const token = new cancel.CancelToken();
   jobs[id] = { id, kind, progress: 0, message: 'Starting…', done: false, error: null, result: null, cancel: token, stopped: false };
   const progress = (p, m) => { jobs[id].progress = p; if (m) jobs[id].message = m; };
+  // A finished job is kept long enough for the UI to poll its final state at least once, then
+  // dropped — otherwise every run's full result stays in memory for the life of the process.
+  const expire = () => setTimeout(() => { delete jobs[id]; }, 10 * 60 * 1000);
   cancel.withCancel(token, () => fn(progress))
-    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; })
-    .catch(err => { jobs[id].done = true; jobs[id].error = err.message; });
+    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; expire(); })
+    .catch(err => { jobs[id].done = true; jobs[id].error = err.message; expire(); });
   return id;
 }
 

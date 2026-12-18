@@ -50,9 +50,12 @@ function startJob(kind, fn) {
   jobs[id].stop = () => { jobs[id].stopped = true; jobs[id].message = 'Stopping…'; try { ac.abort(); } catch { /* noop */ } };
   const progress = (p, m) => { jobs[id].progress = p; if (m) jobs[id].message = m; };
   progress.signal = ac.signal;   // ride the abort signal on the progress callback
+  // A finished job is kept long enough for the UI to poll its final state at least once, then
+  // dropped — otherwise every run's full result stays in memory for the life of the process.
+  const expire = () => setTimeout(() => { delete jobs[id]; }, 10 * 60 * 1000);
   fn(progress)
-    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; })
-    .catch(err => { jobs[id].done = true; jobs[id].error = jobs[id].stopped ? 'Stopped by user' : err.message; });
+    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; expire(); })
+    .catch(err => { jobs[id].done = true; jobs[id].error = jobs[id].stopped ? 'Stopped by user' : err.message; expire(); });
   return id;
 }
 

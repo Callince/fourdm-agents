@@ -137,23 +137,40 @@ function openGate(job, findings, opts = {}) {
   });
 }
 
-function startJob(kind, fn) {
+function startJob(kind, fn, mandateId = null) {
   const id = `job_${++jobSeq}_${kind}`;
   // Every job carries a cancel token so the user can stop it from the UI. The
   // token is ambient for the whole async call tree (see agents/cancel.js), so
   // any in-flight HTTP request is destroyed the moment Stop is pressed.
   const token = new cancel.CancelToken();
-  jobs[id] = { id, kind, progress: 0, message: 'Starting…', done: false, error: null, result: null, cancel: token, stopped: false, awaiting: null, _gate: null };
+  jobs[id] = { id, kind, mandateId, progress: 0, message: 'Starting…', done: false, error: null, result: null, cancel: token, stopped: false, awaiting: null, _gate: null };
   const progress = (p, msg) => { jobs[id].progress = p; if (msg) jobs[id].message = msg; };
+  // A finished job is kept long enough for the UI to poll its final state at least once, then
+  // dropped — otherwise every run's full result/log stays in memory for the life of the process.
+  const expire = () => setTimeout(() => { delete jobs[id]; }, 10 * 60 * 1000);
   cancel.withCancel(token, () => fn(progress))
-    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; })
+    .then(result => { jobs[id].progress = 100; jobs[id].done = true; jobs[id].result = result; expire(); })
     .catch(err => {
       jobs[id].done = true;
       jobs[id].error = err && err.offline ? net.OFFLINE_MESSAGE : err.message;
       jobs[id].offline = !!(err && (err.offline || net.isOfflineError(err)));
       if (jobs[id].offline) jobs[id].error = net.OFFLINE_MESSAGE;
+      expire();
     });
   return id;
+}
+
+// An identical job already running for the same mandate — a second tab, a
+// reload-then-click, or another admin working the same mandate — would
+// otherwise start a fully independent agent chain alongside it, racing on the
+// same candidate-ledger rows and doubling real LLM/crawl spend. Route handlers
+// check this before calling startJob and hand back the existing job instead.
+function activeJob(kind, mandateId) {
+  for (const id in jobs) {
+    const j = jobs[id];
+    if (!j.done && j.kind === kind && j.mandateId === mandateId) return id;
+  }
+  return null;
 }
 
 // ---- helpers -----------------------------------------------------------------
@@ -1370,7 +1387,9 @@ const server = http.createServer(async (req, res) => {
       // is certain to fail — consistent with run-all, and it saves a poll cycle.
       if (!getMandate(mid)) return json(res, 404, { error: 'Mandate not found' });
       const fresh = url.searchParams.get('fresh') === '1';
-      const jobId = startJob(`run_${agentKey}`, (progress) => executeAgent(mid, agentKey, progress, { fresh }));
+      const already = activeJob(`run_${agentKey}`, mid) || activeJob('run_all', mid);
+      if (already) return json(res, 200, { job: already });
+      const jobId = startJob(`run_${agentKey}`, (progress) => executeAgent(mid, agentKey, progress, { fresh }), mid);
       return json(res, 200, { job: jobId });
     }
 
@@ -1380,6 +1399,8 @@ const server = http.createServer(async (req, res) => {
       const mid = Number(mm[1]);
       if (!getMandate(mid)) return json(res, 404, { error: 'Mandate not found' });
       const fresh = url.searchParams.get('fresh') === '1';
+      const already = activeJob('run_all', mid);
+      if (already) return json(res, 200, { job: already });
       let jobId;
       jobId = startJob('run_all', async (progress) => {
         const results = [];
@@ -1433,7 +1454,7 @@ const server = http.createServer(async (req, res) => {
           }
         }
         return { ran: results.length, agents: results, halted: false, waiting: [], candidates: ledger.count(mid) };
-      });
+      }, mid);
       return json(res, 200, { job: jobId });
     }
 
