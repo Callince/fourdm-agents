@@ -40,7 +40,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 // Interfaces owned by other slices. They are loaded lazily and every call is guarded: a missing or failing module
 // never stops tracking — the snapshot is then built from the stored rows and says so.
 type W = { from?: string; to?: string; prev_from?: string; prev_to?: string; counts?: Record<string, number>; clicks_at_stake?: Record<string, number>; keywords?: Record<string, unknown>[] };
-type KeywordsMod = { statusBoard?: (t: string, c: string, w: 30 | 60) => Promise<W>; refreshRanks?: (t: string, c: string) => Promise<unknown> };
+type KeywordsMod = { statusBoard?: (t: string, c: string, w: 30 | 60, o?: { fresh?: boolean }) => Promise<W>; refreshRanks?: (t: string, c: string) => Promise<unknown> };
 type CrawlMod = { quickHealth?: (t: string, c: string) => Promise<{ score?: number | null; changed?: unknown[] }> };
 type ConnectMod = { pullFirstParty?: (t: string) => Promise<unknown> };
 const lazy = async <T,>(load: () => Promise<unknown>): Promise<T | null> => {
@@ -134,7 +134,7 @@ async function boardSnap(tenantId: string, campaignId: string) {
     let b: (W & { fallback?: boolean }) | null = null;
     if (mod?.statusBoard) {
       try {
-        b = await mod.statusBoard(tenantId, campaignId, w);
+        b = await mod.statusBoard(tenantId, campaignId, w, { fresh: true }); // a snapshot records the newest data, so it waits for a rebuild
       } catch (e) {
         console.error("[tracking] statusBoard:", (e as Error).message);
       }

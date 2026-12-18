@@ -14,10 +14,52 @@ export type StatusBoard = W & {
   tracked: number; cap: number; sources: string[]; gaps: string[]; worded: number;
 };
 
-const g = globalThis as unknown as { __scmBoard?: Map<string, { at: number; data: Classified; sources: string[]; gaps: string[] }> };
-const cache = (g.__scmBoard ??= new Map());
-const TTL_MS = 60_000;
-export const clearBoardCache = (campaignId?: string) => (campaignId ? cache.delete(campaignId) : cache.clear());
+/*
+ * The classification behind the board reads months of Search Console rows and runs the classifier: on a
+ * multi-million-row brand that is 1–2 minutes, and this app's embedded database is single-connection, so every
+ * other request waits behind it. It is therefore kept until what it is computed from changes (dataVersion), and at
+ * most one rebuild per campaign runs at a time, however many people (or scheduler ticks) open the board meanwhile.
+ * ponytail: memory only — after a restart the first look waits for one rebuild; store the board in a table if that matters.
+ */
+type Built = { epoch: number; version: string; data: Classified; sources: string[]; gaps: string[] };
+type BoardState = { done: Map<string, Built>; running: Map<string, { epoch: number; p: Promise<Built> }>; epoch: Map<string, number>; builds: number };
+const g = globalThis as unknown as { __scmBoardState?: BoardState };
+const st = (g.__scmBoardState ??= { done: new Map(), running: new Map(), epoch: new Map(), builds: 0 });
+const epochOf = (id: string) => st.epoch.get(id) ?? 0;
+/** After an explicit change (new positions, a re-run keyword agent) the next look waits for a fresh board. */
+export function clearBoardCache(campaignId?: string) {
+  for (const id of campaignId ? [campaignId] : [...new Set([...st.done.keys(), ...st.running.keys()])]) {
+    st.epoch.set(id, epochOf(id) + 1);
+    st.done.delete(id);
+  }
+}
+/** How many boards have been built since the process started (the S3 test checks that reads reuse one). */
+export const boardBuilds = () => st.builds;
+
+/** What the board is computed from, read cheaply: the newest stored day of each source, the last agent run, the
+ *  tracked list, and the brief fields the classifier uses. It moves about once a day. */
+async function dataVersion(tenantId: string, campaign: Campaign): Promise<string> {
+  const r = await tx([tenantId], (q) => q.one<{ v: string }>(
+    `select concat_ws('|', (select max(date) from gsc_rows where tenant_id = $1 and search_type = 'web'), (select max(date) from rank_history where campaign_id = $2),
+       (select max(finished_at) from agent_runs where campaign_id = $2), (select count(*) from tracked_keywords where campaign_id = $2)) v`, [tenantId, campaign.id]));
+  return `${r?.v ?? ""}|${JSON.stringify([campaign.brand_terms, campaign.tracked_keywords, brandDomain(campaign)])}`;
+}
+
+function build(tenantId: string, campaign: Campaign, version: string): Promise<Built> {
+  const epoch = epochOf(campaign.id);
+  const cur = st.running.get(campaign.id);
+  if (cur && cur.epoch === epoch) return cur.p;
+  const p: Promise<Built> = (async () => {
+    st.builds++;
+    const prior = await priorOf(tenantId, campaign.id, ["past", "brand", "technical"]);
+    const { result, sources, gaps } = await classifyKeywords(tenantId, campaign, prior, { limit: Math.max(campaign.tracked_keywords, 1000) });
+    const b = { epoch, version, data: result, sources, gaps };
+    if (epochOf(campaign.id) === epoch) st.done.set(campaign.id, b); // cleared while building → that result is already out of date
+    return b;
+  })().finally(() => { if (st.running.get(campaign.id)?.p === p) st.running.delete(campaign.id); });
+  st.running.set(campaign.id, { epoch, p });
+  return p;
+}
 
 async function priorOf(tenantId: string, campaignId: string, agents: AgentKey[]): Promise<Prior> {
   const rows = await tx([tenantId], (q) => q.q<{ agent: AgentKey; output: Record<string, unknown>; markdown: string; mode: string | null }>(
@@ -28,18 +70,21 @@ async function priorOf(tenantId: string, campaignId: string, agents: AgentKey[])
 }
 
 /**
- * The keyword status board for one comparison window, recomputed from rank_history + gsc_rows (cached for a minute).
+ * The keyword status board for one comparison window, from rank_history + gsc_rows, rebuilt when they change.
  * Reasons / actions / strategy the analyser's model worded are reused for a keyword only while its status and the
  * check that fired are unchanged; otherwise the code-written text stands.
+ * When newer data has arrived, a person gets the board already built at once and the next look gets the new one;
+ * `fresh` (the scheduler's snapshots) waits for the new one instead.
  */
-export async function statusBoard(tenantId: string, campaignId: string, window: 30 | 60): Promise<StatusBoard> {
+export async function statusBoard(tenantId: string, campaignId: string, window: 30 | 60, opts: { fresh?: boolean } = {}): Promise<StatusBoard> {
   const campaign = await getCampaign(tenantId, campaignId);
-  let hit = cache.get(campaignId);
-  if (!hit || Date.now() - hit.at > TTL_MS) {
-    const prior = await priorOf(tenantId, campaignId, ["past", "brand", "technical"]);
-    const { result, sources, gaps } = await classifyKeywords(tenantId, campaign, prior, { limit: Math.max(campaign.tracked_keywords, 1000) });
-    hit = { at: Date.now(), data: result, sources, gaps };
-    cache.set(campaignId, hit);
+  const version = await dataVersion(tenantId, campaign);
+  let hit = st.done.get(campaignId);
+  if (!hit) hit = await build(tenantId, campaign, version);
+  else if (hit.version !== version) {
+    const next = build(tenantId, campaign, version);
+    if (opts.fresh) hit = await next;
+    else next.catch((e) => console.error("[keywords] board rebuild:", (e as Error).message));
   }
   const w = hit.data.windows[String(window)] ?? hit.data.windows["30"];
   const [analyser, tracked] = await Promise.all([

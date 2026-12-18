@@ -151,6 +151,26 @@ async function demoBrand() {
   const rr = await refreshRanks(tenantId, campaignId);
   assert.ok(rr.demo > 0 && rr.dataforseo === 0, "refreshRanks on the demo brand uses the demo world and no paid call");
   lap(`refreshRanks: ${JSON.stringify({ gsc: rr.gsc, demo: rr.demo, dataforseo: rr.dataforseo })}`);
+
+  // The board is built once and kept until its data changes; reads meanwhile never start a second build.
+  const { boardBuilds, clearBoardCache } = await import("@/server/keywords");
+  await statusBoard(tenantId, campaignId, 30); // refreshRanks just cleared it, so this builds
+  const n0 = boardBuilds();
+  await statusBoard(tenantId, campaignId, 60);
+  assert.equal(boardBuilds(), n0, "an unchanged board is reused, not rebuilt");
+  clearBoardCache(campaignId);
+  await Promise.all(([30, 60, 30] as const).map((w) => statusBoard(tenantId, campaignId, w)));
+  assert.equal(boardBuilds(), n0 + 1, "reads at the same time after a change share one build");
+  const probe = (sql: string) => tx([tenantId], (q) => q.q(sql, [tenantId, campaignId]));
+  await probe(`insert into tracked_keywords (tenant_id, campaign_id, keyword) values ($1, $2, 'board cache probe')`);
+  await statusBoard(tenantId, campaignId, 30);
+  assert.equal(boardBuilds(), n0 + 2, "newer data: the built board is served and one rebuild starts behind it");
+  await statusBoard(tenantId, campaignId, 30, { fresh: true });
+  await statusBoard(tenantId, campaignId, 60);
+  assert.equal(boardBuilds(), n0 + 2, "a snapshot waits for that rebuild, and later reads reuse it");
+  await probe(`delete from tracked_keywords where tenant_id = $1 and campaign_id = $2 and keyword = 'board cache probe'`);
+  await statusBoard(tenantId, campaignId, 30, { fresh: true });
+  lap("board cache: reused while unchanged, one shared build per change");
   return { tenantId, campaignId };
 }
 

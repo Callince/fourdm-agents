@@ -51,7 +51,7 @@ export default function KeywordBoardPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Keyword board" icon={KeyRound} accent="var(--m-keywords)"
-        description="Every keyword the brand owns, classed Winning, Lost, Retention or AI from its position history — recomputed from Search Console and the rank history each time you open it."
+        description="Every keyword the brand owns, classed Winning, Lost, Retention or AI from its position history — rebuilt from Search Console and the rank history whenever new data arrives."
         actions={<><CampaignPicker campaigns={campaigns} campaign={campaign} /><Button variant="outline" onClick={refresh} loading={busy}><RefreshCw /> Refresh positions</Button></>} />
 
       <Tabs value={String(win)} onValueChange={(v) => setWin(Number(v) === 60 ? 60 : 30)}>
