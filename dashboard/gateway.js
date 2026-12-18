@@ -31,7 +31,8 @@ function createGateway({ auth, byKey, ensureUp }) {
     return { app, user };
   }
   const headersFor = (req, user) => ({ ...req.headers, cookie: auth.stripOwnCookies(req.headers.cookie),
-    'x-forwarded-host': req.headers.host, 'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https', 'x-forwarded-user': user.email });
+    'x-forwarded-host': req.headers.host, 'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https', 'x-forwarded-user': user.email,
+    'x-forwarded-admin': user.isAdmin ? '1' : '0' }); // always set, so a value the browser sent never gets through
 
   function handle(req, res, key) {
     const g = gate(req, res, key); if (!g) return;

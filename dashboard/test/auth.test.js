@@ -100,14 +100,14 @@ test('gateway: login first, department second, then the app — with our cookie 
   const app = http.createServer((req, res) => { seen.push(req.headers); res.setHeader('Set-Cookie', ['a=1', 'b=2']); res.end('hello from seoplus'); });
   app.on('upgrade', (req, sock) => { sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'); sock.on('data', d => sock.write(d)); });
   const appPort = await listen(app);
-  const auth = createAuth({ file: tmp(), env: { DASHBOARD_PUBLIC_URL: 'https://apps.test' }, appKeys: () => KEYS });
+  const auth = createAuth({ file: tmp(), env: { DASHBOARD_PUBLIC_URL: 'https://apps.test', ADMIN_EMAILS: 'boss@fourdm.com' }, appKeys: () => KEYS });
   const apps = { seoplus: { key: 'seoplus', name: 'SEO++', port: appPort }, perfaudit: { key: 'perfaudit', name: 'Performance Audit+', port: 1 } };
   let woke = null;
   const gw = createGateway({ auth, byKey: k => apps[k], ensureUp: async a => { woke = a.key; } });
   const front = http.createServer((req, res) => gw.handle(req, res, gw.keyOf(req.headers.host)));
   front.on('upgrade', gw.upgrade);
   const port = await listen(front);
-  const get = (host, cookie) => new Promise((ok, bad) => http.get({ port, agent: false, path: '/x?y=1', headers: { host, ...(cookie ? { cookie } : {}) } }, r => {
+  const get = (host, cookie, extra = {}) => new Promise((ok, bad) => http.get({ port, agent: false, path: '/x?y=1', headers: { host, ...(cookie ? { cookie } : {}), ...extra } }, r => {
     let b = ''; r.on('data', d => b += d); r.on('end', () => ok({ status: r.statusCode, headers: r.headers, body: b })); }).on('error', bad));
 
   assert.equal(gw.keyOf('seoplus.apps.test'), 'seoplus');
@@ -130,7 +130,12 @@ test('gateway: login first, department second, then the app — with our cookie 
   const h = seen.at(-1);
   assert.equal(h.cookie, 'theirs=keep');                     // the dashboard session never reaches the app
   assert.equal(h['x-forwarded-user'], 'seo@fourdm.com');
+  assert.equal(h['x-forwarded-admin'], '0');
   assert.equal(h.host, 'seoplus.apps.test');
+  await get('seoplus.apps.test', seoCookie, { 'x-forwarded-admin': '1' }); // a browser can't make itself admin
+  assert.equal(seen.at(-1)['x-forwarded-admin'], '0');
+  await get('seoplus.apps.test', login(auth, 'boss@fourdm.com'));
+  assert.equal(seen.at(-1)['x-forwarded-admin'], '1');
 
   const ppcCookie = login(auth, 'ppc@fourdm.com', { department: 'ppc' });
   const asleep = await get('perfaudit.apps.test', ppcCookie);  // port 1: nothing listening

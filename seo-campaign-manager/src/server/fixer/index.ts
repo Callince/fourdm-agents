@@ -19,7 +19,9 @@ import {
  *
  * It can rewrite this application, so it is open only to the workspace's agency admins, and only when
  * the app is being used on the computer it runs on (localhost). A copy deployed to a server refuses,
- * unless FIXER_ALLOW_REMOTE=1 is set there on purpose.
+ * unless FIXER_ALLOW_REMOTE=1 is set there on purpose. There the app has no login of its own (everyone the
+ * Apps Dashboard lets through is signed in as the agency admin), so the dashboard decides: only its admins,
+ * marked by the x-forwarded-admin header its gateway sets on every request (overwriting any the browser sent).
  */
 export function guard(auth: Auth, req: NextRequest) {
   if (process.env.FIXER === "off") throw forbidden("The Code Fixer is switched off on this installation");
@@ -27,6 +29,7 @@ export function guard(auth: Auth, req: NextRequest) {
   const host = (req.headers.get("host") ?? "").replace(/:\d+$/, "").toLowerCase();
   const local = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost");
   if (!local && process.env.FIXER_ALLOW_REMOTE !== "1") throw forbidden("The Code Fixer only works on the computer the application runs on (open it at localhost)");
+  if (!local && req.headers.get("x-forwarded-admin") !== "1") throw forbidden("Only an Apps Dashboard admin can use the Code Fixer");
   reapInterrupted();
 }
 
