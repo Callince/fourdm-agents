@@ -1,11 +1,11 @@
 /* Q+ AI — agentic Quora reach & engagement strategy.
    Same design system as the sibling apps in this folder, re-keyed to the
-   platform: a near-black chrome with Quora's orange as the accent, so the app
+   platform: a near-black chrome with Quora's red as the accent, so the app
    reads as belonging to the network while being unmistakably this one. */
 :root{
   --navy:#14151A; --navy2:#1d1f27; --ink:#0e1016; --panel:#ffffff; --bg:#eef1f7;
   --line:#e2e6f0; --muted:#6b7488; --text:#1c2333;
-  --accent:#FF4500; --accent2:#FF8717; --accent-ink:#C93A00;
+  --accent:#B92B27; --accent2:#D6453F; --accent-ink:#8F211D;
   --warn:#e8a13a; --ok:#22a06b; --bad:#e0596b;
   --sonnet:#FF4500; --opus:#8b63f0; --fable:#e0787a; --open:#0f9b8e;
   --radius:16px; --shadow:0 10px 30px rgba(16,24,48,.10); --shadow-sm:0 2px 8px rgba(16,24,48,.06);
@@ -29,7 +29,7 @@ a{color:var(--accent-ink);text-decoration:none}
 .satellite{transform-origin:60px 60px;animation:spin 4s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .splash-word{font-size:34px;font-weight:800;letter-spacing:.05em;margin:18px 0 6px}
-.splash-word span{color:#FF8717}
+.splash-word span{color:#D6453F}
 .splash-tag{color:#c9c2bd;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0}
 .splash-bar{width:200px;height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin:26px auto 0;overflow:hidden}
 .splash-bar span{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:load 1.4s ease-in-out infinite}
