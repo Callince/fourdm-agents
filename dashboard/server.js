@@ -73,15 +73,15 @@ if (!MAC) for (const a of APPS) a.log = path.join(a.dir, 'data', 'service.log');
 function winCmd(a) {
   const port = String(a.port), env = { ...process.env, ...readEnv(path.join(ROOT, '.env')), ...readEnv(path.join(a.dir, '.env')), PORT: port,
     ...(gateway ? { APP_PUBLIC_URL: appUrl(a) } : {}) }; // deployed: the app's own https address (apps that check their Host header need it)
+  // Windows venvs sit beside the Mac .venv as .venv-win; on Linux the server's own .venv is used as is.
+  const py = WIN ? path.join(a.dir, '.venv-win', 'Scripts', 'python.exe') : path.join(a.dir, '.venv', 'bin', 'python');
+  // Python harnesses default to .venv/bin/python, which is right on Linux; on Windows point them (Next.js apps' python/ side too) at .venv-win.
+  if (WIN && fs.existsSync(py)) Object.assign(env, { SP_PYTHON: py, WT_PYTHON: py, IP_PYTHON: py, AP_PYTHON: py, AP_ENGINE_PYTHON: py, SCM_PYTHON: py, PCM_PYTHON: py, SB_PYTHON: py });
   if (fs.existsSync(path.join(a.dir, '.next'))) // Next.js: next start, localhost only (no login any more); cookie flags as in the Mac plists so the auto sign-in session works over http
     return [process.execPath, [path.join(a.dir, 'node_modules/next/dist/bin/next'), 'start', '-p', port, '-H', '127.0.0.1'],
       { ...env, NODE_ENV: 'production', AUDIENCE_INSECURE_COOKIES: '1', PCM_INSECURE_COOKIES: '1', SCM_INSECURE_COOKIES: '1', SB_INSECURE_COOKIES: '1' }];
-  // Windows venvs sit beside the Mac .venv as .venv-win; on Linux the server's own .venv is used as is.
-  const py = WIN ? path.join(a.dir, '.venv-win', 'Scripts', 'python.exe') : path.join(a.dir, '.venv', 'bin', 'python');
   if (fs.existsSync(path.join(a.dir, 'app', 'main.py'))) // FastAPI (website-factory)
     return [py, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', port], env];
-  // Python harnesses (probes/engine) default to .venv/bin/python, which is right on Linux; on Windows point them at .venv-win.
-  if (WIN && fs.existsSync(py)) Object.assign(env, { SP_PYTHON: py, WT_PYTHON: py, IP_PYTHON: py, AP_PYTHON: py, AP_ENGINE_PYTHON: py });
   return [process.execPath, ['--max-http-header-size=262144', 'server.js'], env];
 }
 function winStart(a) {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown, LogOut, Menu, Moon, Plus, Sun, Monitor, Building2, FlaskConical } from "lucide-react";
+import { Check, ChevronsUpDown, Menu, Moon, Plus, Sun, Monitor, Building2, FlaskConical } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { NAV } from "./nav";
 import { ErrorWatch } from "@/components/fixer/error-watch";
@@ -104,12 +104,6 @@ function ThemeToggle() {
 
 function SidebarBody({ auth, onNavigate }: { auth: ShellAuth; onNavigate?: () => void }) {
   const path = usePathname();
-  const router = useRouter();
-  async function logout() {
-    await api.post("/api/auth/logout").catch(() => {});
-    router.push("/login");
-    router.refresh();
-  }
   return (
     <div className="flex h-full flex-col gap-4 p-4">
       <Link href="/overview" onClick={onNavigate} className="px-1 pt-1"><Logo /></Link>
@@ -138,9 +132,6 @@ function SidebarBody({ auth, onNavigate }: { auth: ShellAuth; onNavigate?: () =>
           <p className="truncate text-sm font-semibold">{auth.user.name}</p>
           <p className="truncate text-xs text-muted-foreground">{auth.user.role.replace("_", " ")}</p>
         </div>
-        <button onClick={logout} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Sign out" title="Sign out">
-          <LogOut className="size-4" />
-        </button>
       </div>
       <div className="flex items-center justify-between px-1">
         <span className="text-[11px] text-muted-foreground">Appearance</span>

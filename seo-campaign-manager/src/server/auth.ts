@@ -28,14 +28,6 @@ export function hashPassword(pw: string) {
   return `scrypt$${salt.toString("base64")}$${key.toString("base64")}`;
 }
 
-export function verifyPassword(pw: string, stored: string) {
-  const [alg, s, k] = stored.split("$");
-  if (alg !== "scrypt" || !s || !k) return false;
-  const key = crypto.scryptSync(pw, Buffer.from(s, "base64"), 64, { N: 16384, r: 8, p: 1 });
-  const want = Buffer.from(k, "base64");
-  return want.length === key.length && crypto.timingSafeEqual(want, key);
-}
-
 export const sha256 = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 
 export async function createSession(userId: string, activeTenantId: string | null) {
@@ -55,13 +47,6 @@ export async function createSession(userId: string, activeTenantId: string | nul
     path: "/",
     expires,
   });
-}
-
-export async function destroySession() {
-  const jar = await cookies();
-  const t = jar.get(SESSION_COOKIE)?.value;
-  if (t) await sys(`delete from sessions where token_hash = $1`, [sha256(t)]);
-  jar.delete(SESSION_COOKIE);
 }
 
 /** Tenants a user is authorized for. Agency admins see every brand in their agency. */
@@ -122,18 +107,3 @@ export async function setActiveTenant(tenantId: string) {
   await sys(`update sessions set active_tenant_id = $1 where token_hash = $2`, [tenantId, sha256(token)]);
 }
 
-// Login throttling: 8 failures per email+ip per 15 minutes.
-const fails = new Map<string, { n: number; until: number }>();
-export function loginThrottle(key: string) {
-  const f = fails.get(key);
-  if (f && f.until > Date.now() && f.n >= 8) return Math.ceil((f.until - Date.now()) / 60000);
-  return 0;
-}
-export function loginFailed(key: string) {
-  const f = fails.get(key);
-  if (!f || f.until < Date.now()) fails.set(key, { n: 1, until: Date.now() + 15 * 60000 });
-  else f.n++;
-}
-export function loginOk(key: string) {
-  fails.delete(key);
-}

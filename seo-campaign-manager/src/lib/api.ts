@@ -40,7 +40,7 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
   if (!res.ok) {
     const err = (data as { error?: { code?: string; message?: string; hint?: string; fields?: Record<string, string>; requestId?: string } })?.error;
     if (res.status === 401 && typeof window !== "undefined" && !url.includes("/api/auth/")) {
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      window.location.href = `/api/auth/auto?next=${encodeURIComponent(window.location.pathname)}`;
     }
     throw new ApiClientError(
       res.status,
