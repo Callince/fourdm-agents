@@ -88,6 +88,9 @@ CREATE INDEX IF NOT EXISTS item_geo_story ON item_geo(story_id, axis);
 CREATE TABLE IF NOT EXISTS fetch_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, host TEXT, url TEXT, decision TEXT, status INTEGER, ms INTEGER
 );
+-- Every outbound fetch logs a row here, forever, with no other pruning — the Sources page's two
+-- gateStats() queries scan this table on every load, so it needs an index to stay fast as it grows.
+CREATE INDEX IF NOT EXISTS fetch_log_ts ON fetch_log(ts);
 
 CREATE TABLE IF NOT EXISTS tracked (
   id INTEGER PRIMARY KEY AUTOINCREMENT, query TEXT, story_id TEXT, created INTEGER, label TEXT

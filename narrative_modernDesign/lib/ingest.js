@@ -101,6 +101,9 @@ export async function ingestCycle() {
   }));
   // Retention: raw social text is kept short-lived (DPDP minimisation, spec 4.3).
   q('UPDATE social_items SET text=substr(text,1,140) WHERE collected < ? AND length(text) > 140').run(now() - 30 * 86400e3);
+  // fetch_log has no other pruning — every poll logs a row, forever — so it is capped to the
+  // same 30-day window the Sources page actually looks at (see lib/gate.js's gateStats()).
+  q('DELETE FROM fetch_log WHERE ts < ?').run(now() - 30 * 86400e3);
   Object.assign(ingestState, { running: false, lastCycle: now(), cycleMs: now() - t0, feedsOk: ok, feedsFailed: failed, newDocs: fresh, total: q('SELECT COUNT(*) n FROM documents').get().n });
 }
 
