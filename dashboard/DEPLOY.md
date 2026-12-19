@@ -56,16 +56,17 @@ Deploy keys). To ship a change:
 cd /home/fourdm/AIAgents
 sudo -u fourdm -H git pull --ff-only
 git diff --stat ORIG_HEAD HEAD                       # which apps changed
-docker tag fourdm-<key>:latest fourdm-<key>:previous # keep the running image for a rollback
-docker/build-all.sh <app-folder>                     # the running pod keeps serving meanwhile
-kubectl rollout restart deployment/<key> -n fourdm   # swap the pod: a few seconds down
-kubectl rollout status deployment/<key> -n fourdm
+docker/build-all.sh --restart <app-folder> …         # per app: keep :previous, build, swap the pod (a few seconds down)
 ```
+
+`--restart` goes live with each app as soon as its own image is built, and stops at the first app that fails to
+build or come back. Don't build several apps first and restart them afterwards: past 85% disk the kubelet deletes
+images no container is using, which includes a new image waiting for its restart (and any `:previous`).
 
 A Next.js + Python image takes a while to build (SEO Campaign Manager: about 7 minutes); its log is in
 `/tmp/build-<key>.log`. Run long builds as a job of their own, so a dropped SSH connection can't kill them
 (`HOME` is needed: without it git can't see root's `safe.directory` and refuses fourdm's checkout):
-`systemd-run --unit=build-<key> --setenv=HOME=/root --working-directory=/home/fourdm/AIAgents /bin/bash docker/build-all.sh <app-folder>`,
+`systemd-run --unit=build-<key> --setenv=HOME=/root --working-directory=/home/fourdm/AIAgents /bin/bash docker/build-all.sh --restart <app-folder>`,
 then `journalctl -u build-<key> -f` to follow. The dashboard is updated the same way (`dashboard` / `dashboard`); the apps keep running while it restarts.
 
 - **Roll back:** `docker tag fourdm-<key>:previous fourdm-<key>:latest && kubectl rollout restart deployment/<key> -n fourdm`
