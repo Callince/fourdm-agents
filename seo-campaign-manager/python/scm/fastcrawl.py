@@ -76,16 +76,25 @@ class VisitorPace(object):
     The earlier design ran flat out and slowed down only after the site refused requests — by then the site had
     already seen a burst. This one works the other way round:
 
-      - it STARTS gently (about two pages a second) and speeds up a little with every healthy answer, up to a
-        ceiling (about five a second; about two and a half on hosted shop platforms, which meter visitors strictly);
+      - it STARTS at one page a second and speeds up a little with every healthy answer, up to a ceiling of two a
+        second (about one and a quarter on hosted shop platforms such as Shopify, which refuse visitors above about
+        two a second). The earlier ceiling of five a second (two and a half on shops) was above the limit many hosts,
+        CDNs and shop platforms enforce, so busy crawls were refused with HTTP 429;
       - it WATCHES the site: when answers get slower than the site's own normal, it eases off before any refusal;
       - a `Crawl-delay` in robots.txt is a hard minimum (setting SCM_MIN_DELAY, filled in by the caller);
-      - if a 429 / 503 ever does arrive, the pace is cut hard, Retry-After is obeyed, and the slower pace is kept
-        for the rest of the crawl; repeated 403s are treated the same way.
+      - if a 429 / 503 ever does arrive (or three 403s in a row), the crawl pauses (Retry-After when the site gives one,
+        else ten seconds), then goes on one request at a time at well under the rate the site refused. The refusals
+        that come back together from requests already on their way count as ONE refusal — counted one by one, a
+        single burst once doubled the gap five times over, to 15 s a page for the rest of the crawl. After a run of
+        healthy answers the pace steps back up, but never to more than two thirds of the rate that was refused, so a
+        large site still finishes inside its time budget and the refusal is not repeated.
     The gap between requests is randomised by Scrapy (0.5–1.5×), and one site never has more than a browser's six
-    connections. A crawl of 300 pages takes one to two and a half minutes at these speeds.
+    connections. A crawl of 300 pages takes about three minutes at these speeds; 5,000 pages under an hour.
     """
-    START, FLOOR, SHOP_FLOOR, CEILING = 0.5, 0.2, 0.4, 15.0
+    START, FLOOR, SHOP_FLOOR, CEILING = 1.0, 0.5, 0.8, 15.0
+    SPEED_UP = 0.95     # each healthy answer shortens the gap by 5%: the ceiling is reached after about fifteen pages
+    PAUSE = 10.0        # seconds of quiet after a refusal that gave no Retry-After: lets a per-minute counter drain
+    RECOVER_AFTER = 25  # healthy answers in a row before a slowed pace steps back up (by 15%, down to the safe pace)
     SHOP_HEADERS = (b"x-shopid", b"x-shopify-stage", b"x-wix-request-id", b"x-squarespace-version", b"x-bc-storefront")
 
     def __init__(self, crawler):
@@ -116,44 +125,82 @@ class VisitorPace(object):
             slot = None
         if slot is None:
             return
+        now = time.time()
         st = self.state.get(key)
         if st is None:
-            st = self.state[key] = {"floor": max(self.FLOOR, self.min_delay), "delay": max(self.START, self.min_delay), "ok": 0, "base": None, "denied": 0}
+            st = self.state[key] = {"floor": max(self.FLOOR, self.min_delay), "delay": max(self.START, self.min_delay), "ok": 0, "base": None, "denied": 0,
+                                    "safe": 0.0, "cut_at": 0.0, "pause_until": 0.0, "seen": [], "refusals": 0}
         if any(h in response.headers for h in self.SHOP_HEADERS) and st["floor"] < self.SHOP_FLOOR:
             st["floor"] = self.SHOP_FLOOR
+            st["delay"] = max(st["delay"], st["floor"])
+        st["seen"] = [t for t in st["seen"] if now - t < 60] + [now]   # answers in the last minute: the rate the site saw
         status = response.status
         if status == 403:
             st["denied"] += 1
         elif status < 400:
             st["denied"] = 0
         if status in (429, 503) or st["denied"] >= 3:
-            st["floor"] = min(self.CEILING, max(1.5, st["floor"] * 2))
-            st["delay"] = min(self.CEILING, st["floor"] * 2)
             st["ok"] = 0
             st["denied"] = 0
+            slot.concurrency = 1
             try:
                 ra = float((response.headers.get("Retry-After") or b"0").decode("latin1"))
-                if 0 < ra <= 60:
-                    st["delay"] = max(st["delay"], ra)
             except Exception:
-                pass
-            slot.concurrency = 1
-            if key not in self.told or st["floor"] >= 6:
-                self.told.add(key)
-                self._say("%s asked the crawler to slow down (HTTP %d) — now one request every %.1fs; pages crawled so far are kept" % (key, status, st["floor"]))
+                ra = 0.0
+            sent = now - float(request.meta.get("download_latency") or 0)
+            if sent <= st["cut_at"]:
+                # already on its way when the pace was cut: part of the same refusal, not a new one
+                if 0 < ra <= 120:
+                    st["pause_until"] = max(st["pause_until"], now + ra)
+            else:
+                # the rate the site refused: the average gap between its answers over the last minute (or the pace in use)
+                n = len(st["seen"])
+                refused = max(0.05, (now - st["seen"][0]) / (n - 1) if n >= 6 else st["delay"])
+                st["safe"] = min(self.CEILING, max(st["safe"], refused * 1.5, self.FLOOR, self.min_delay))
+                st["floor"] = min(self.CEILING, max(st["floor"] * 1.5, refused * 2, 1.0))
+                st["delay"] = st["floor"]
+                st["cut_at"] = now
+                st["refusals"] += 1
+                pause = ra if 0 < ra <= 120 else self.PAUSE
+                st["pause_until"] = max(st["pause_until"], now + pause)
+                self._stat(key, st)
+                self._say("%s asked the crawler to slow down (HTTP %d) — pausing %.0fs, then one request every %.1fs; pages crawled so far are kept and the crawl continues" % (key, status, pause, st["floor"]))
         else:
             st["ok"] += 1
+            if st["refusals"] and st["ok"] % self.RECOVER_AFTER == 0 and st["floor"] > st["safe"]:
+                st["floor"] = max(st["safe"], st["floor"] * 0.85)
+                self._stat(key, st)
+                if st["floor"] <= st["safe"]:
+                    self._say("%s is answering normally again — reading on at one request every %.1fs, well under the rate it refused" % (key, st["floor"]))
             latency = float(request.meta.get("download_latency") or 0)
+            if request.url.split("?")[0].endswith("/robots.txt"):
+                latency = 0   # a tiny file served instantly says nothing about how quickly the site serves its pages
             if latency > 0:
-                st["base"] = latency if st["base"] is None else min(st["base"] * 1.02, 0.9 * st["base"] + 0.1 * latency)
+                # the site's normal: a moving average of its page answers. It must be free to rise — held down (it
+                # once rose by at most 2% a page, and robots.txt set it near zero) every ordinary page of a site that
+                # answers in over a second read as "strained" and the crawl slowed by 60% a page, to 20 s gaps.
+                st["base"] = latency if st["base"] is None else 0.9 * st["base"] + 0.1 * latency
             strained = st["base"] is not None and latency > max(1.2, 2.5 * st["base"])
             if strained:
                 st["delay"] = min(self.CEILING, max(st["delay"] * 1.6, latency / 3.0))   # the site is working hard: ease off first
             else:
-                st["delay"] = max(st["floor"], st["delay"] * 0.96)                     # healthy: speed up a little
+                st["delay"] = max(st["floor"], st["delay"] * self.SPEED_UP)            # healthy: speed up a little
             if st["ok"] > 15 and slot.concurrency < 2:
                 slot.concurrency = 2
-        slot.delay = st["delay"]
+        if now < st["pause_until"]:
+            # Scrapy sends the next request `delay` after the last one left: wait out the pause in full, unrandomised
+            slot.delay, slot.randomize_delay = max(st["delay"], st["pause_until"] - slot.lastseen), False
+        else:
+            slot.delay, slot.randomize_delay = st["delay"], True
+
+    def _stat(self, key, st):
+        """How hard the site pushed back, for the crawl's own report (and the browser pass that follows it)."""
+        try:
+            stats = self.crawler.stats
+            stats.set_value("scm_pace/refusals/%s" % key, st["refusals"])
+            stats.set_value("scm_pace/gap_s/%s" % key, round(st["floor"], 2))
+        except Exception:
+            pass
 
 
 AdaptivePace = VisitorPace   # the earlier name, kept so nothing that refers to it breaks
@@ -199,7 +246,7 @@ def read_spool(path):
     return out
 
 
-def run_spider(module, cfg, budget_s, recover, log_if=lambda s: "crawled" in s or "slow down" in s):
+def run_spider(module, cfg, budget_s, recover, log_if=lambda s: "crawled" in s or "slow down" in s or "answering normally" in s):
     """Run a Scrapy spider module in its own process and ALWAYS come back with what it read.
 
     How the two processes talk is deliberately simple, because the previous arrangement could deadlock (the spider
@@ -240,8 +287,8 @@ def run_spider(module, cfg, budget_s, recover, log_if=lambda s: "crawled" in s o
             p.stdin.close()
         except Exception:
             pass
-        # Graceful close can take as long as the slowest request in flight plus its retries; leave room for it.
-        hard = int(budget_s) + 120
+        # Graceful close waits for the requests in flight (each has a short timeout); a minute is ample room for it.
+        hard = int(budget_s) + 60
         try:
             p.wait(timeout=hard)
         except subprocess.TimeoutExpired:

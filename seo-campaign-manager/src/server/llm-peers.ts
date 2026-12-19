@@ -23,7 +23,10 @@ import { steadyFetch } from "./steady";
  * so a model that has just been delisted can still be matched by what it used to cost.
  *
  * health: a model that keeps failing is rested for a while, so the calls after the first go straight to its
- * stand-in instead of each waiting out the same timeout.
+ * stand-in instead of each waiting out the same timeout. An empty or unreadable reply counts as a failure (a model
+ * that answers HTTP 200 with nothing is as unusable as one that times out), and rests are kept on disk
+ * (DATA_DIR/model-health.json) so a restart does not send every agent back to a banned model.
+ * (SCM copy: the health part differs from the other applications' copies.)
  */
 
 export type Peer = { id: string; name: string; context: number | null; inPerM: number | null; outPerM: number | null; created: number | null; json: boolean; text: boolean; gone?: boolean };
@@ -97,7 +100,7 @@ export function pickPeers(model: string, models: Peer[], o: { n?: number; json?:
   if (!me || !me.outPerM || !me.inPerM) return [];
   const now = o.now ?? Date.now();
   const scored = models
-    .filter((m) => m.id !== me.id && !m.gone && m.text && LABS.includes(lab(m.id)) && !NOT_GENERAL.test(m.id) && !m.id.startsWith("openrouter/"))
+    .filter((m) => m.id !== me.id && !m.gone && m.text && LABS.includes(lab(m.id)) && !m.id.includes(":") && !NOT_GENERAL.test(m.id) && !m.id.startsWith("openrouter/"))
     .filter((m) => m.outPerM && m.inPerM && m.outPerM / me.outPerM! >= 0.4 && m.outPerM / me.outPerM! <= 2.5 && m.inPerM / me.inPerM! >= 0.3 && m.inPerM / me.inPerM! <= 3)
     .filter((m) => !me.context || !m.context || m.context >= Math.min(me.context, 200_000) * 0.5)
     .filter((m) => !o.json || m.json)
@@ -129,19 +132,54 @@ export async function peersOf(model: string, o: { n?: number; json?: boolean } =
 // ───────────── health ─────────────
 
 const key = (provider: string, model: string) => `${provider}|${model}`;
-/** A failure of the model itself. `gone` (not found, not available to this account) rests it for 6 hours at once;
- *  anything else (timed out, overloaded, cut the connection) rests it for 10 minutes after two in a row. */
+const DAY = 24 * 3600e3;
+const HEALTH_FILE = () => path.join(DATA_DIR, "model-health.json");
+/** Rests survive a restart: a model the account cannot use is not tried again by every agent after each restart. */
+let healthLoaded = false;
+function loadHealth() {
+  if (healthLoaded) return;
+  healthLoaded = true;
+  try {
+    const j = JSON.parse(fs.readFileSync(HEALTH_FILE(), "utf8")) as Record<string, { fails: number; until: number }>;
+    for (const [k, v] of Object.entries(j)) if (v && v.until > Date.now() && !st.sick.has(k)) st.sick.set(k, { fails: v.fails, until: v.until });
+  } catch {}
+}
+function saveHealth() {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const keep = Object.fromEntries([...st.sick.entries()].filter(([, v]) => v.until > Date.now()));
+    fs.writeFileSync(`${HEALTH_FILE()}.tmp`, JSON.stringify(keep));
+    fs.renameSync(`${HEALTH_FILE()}.tmp`, HEALTH_FILE());
+  } catch {}
+}
+/**
+ * A failure of the model itself. `gone` (banned, not found, not available to this account) rests it for 24 hours at
+ * once. Anything else — timed out, overloaded, an empty or unreadable reply — rests it after two in a row, for
+ * 10 minutes, doubling up to 2 hours. Only a usable reply (modelWorked) clears the count.
+ */
 export function modelFailed(provider: string, model: string, gone = false) {
+  loadHealth();
   const k = key(provider, model);
   const cur = st.sick.get(k) ?? { fails: 0, until: 0 };
   cur.fails++;
-  if (gone) cur.until = Date.now() + SIX_H;
+  if (gone) cur.until = Date.now() + DAY;
   else if (cur.fails >= 2) cur.until = Date.now() + Math.min(10 * 2 ** (cur.fails - 2), 120) * 60e3;
   st.sick.set(k, cur);
-  if (cur.until > Date.now() && (gone || cur.fails === 2)) console.log(`[llm] ${model} is rested until ${new Date(cur.until).toISOString().slice(11, 16)} UTC — calls go to its stand-in meanwhile`);
+  if (cur.until > Date.now()) saveHealth();
+  if (cur.until > Date.now() && (gone || cur.fails === 2)) console.log(`[llm] ${model} is rested until ${new Date(cur.until).toISOString().slice(0, 16).replace("T", " ")} UTC — calls go to its stand-in meanwhile`);
 }
-export const modelWorked = (provider: string, model: string) => void st.sick.delete(key(provider, model));
-export const isResting = (provider: string, model: string) => (st.sick.get(key(provider, model))?.until ?? 0) > Date.now();
+export const modelWorked = (provider: string, model: string) => {
+  loadHealth();
+  const had = st.sick.get(key(provider, model));
+  st.sick.delete(key(provider, model));
+  if (had && had.until > 0) saveHealth();
+};
+/** True when OpenRouter's catalogue (as last read) no longer lists the model. Never fetches; unknown → false. */
+export function delisted(model: string): boolean {
+  const b = (st.book ??= fromDisk());
+  return !!b.models[model]?.gone;
+}
+export const isResting = (provider: string, model: string) => (loadHealth(), (st.sick.get(key(provider, model))?.until ?? 0) > Date.now());
 export const restingModels = () => [...st.sick.entries()].filter(([, v]) => v.until > Date.now()).map(([k, v]) => ({ model: k.split("|")[1], provider: k.split("|")[0], until: new Date(v.until).toISOString() }));
 
 /** Drop the steps whose model is resting — unless that would leave nothing to try. Keeps the order. */

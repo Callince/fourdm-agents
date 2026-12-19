@@ -16,7 +16,42 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 LOG="$DIR/data/service.log"
 mkdir -p "$DIR/data"
 
-build() { (cd "$DIR" && npm run build >/tmp/seo-campaign-manager-build.log 2>&1) || { echo "Build failed — see /tmp/seo-campaign-manager-build.log"; exit 1; }; }
+# The build runs Next.js with node directly, so it does not depend on npm or node being on this shell's PATH.
+# Node is looked for, in order: this shell, the running service's own process, the installed service definition,
+# then the usual install locations (Homebrew, nvm, Volta, fnm, asdf, the nodejs.org installer).
+BUILD_LOG=/tmp/seo-campaign-manager-build.log
+say() { echo "[service] $*" >&2; }
+find_node() {
+  local c pid
+  say "looking for Node.js: this shell"
+  c="$(command -v node 2>/dev/null)"; [ -n "$c" ] && [ -x "$c" ] && { echo "$c"; return; }
+  say "looking for Node.js: the running app"
+  pid="$(pgrep -f "next/dist/bin/next" 2>/dev/null | head -1)"
+  if [ -n "$pid" ]; then c="$(ps -o comm= -p "$pid" 2>/dev/null)"; case "$c" in /*) [ -x "$c" ] && { echo "$c"; return; };; esac; fi
+  say "looking for Node.js: the service definition"
+  # the installed definition may start the app through a shell (sh -c "… /path/to/node …"): take the node path out of it
+  for c in $(grep -oE '/[^[:space:]<>"'"'"';]+/node' "$PLIST" 2>/dev/null) $(grep -oE '/[^[:space:]<>"'"'"';:]+/bin' "$PLIST" 2>/dev/null | sed 's|$|/node|'); do
+    case "$c" in */node_modules/*) continue;; esac
+    [ -x "$c" ] && { echo "$c"; return; }
+  done
+  say "looking for Node.js: the usual install locations"
+  for c in /opt/homebrew/bin/node /usr/local/bin/node /opt/homebrew/opt/node*/bin/node /usr/local/opt/node*/bin/node \
+           "$HOME"/.nvm/versions/node/*/bin/node "$HOME"/.volta/bin/node "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node \
+           "$HOME"/.asdf/shims/node "$HOME"/.local/bin/node /usr/local/n/versions/node/*/bin/node; do
+    [ -x "$c" ] && { echo "$c"; return; }
+  done
+}
+build() {
+  NODE_BIN="$(find_node)"
+  if [ -z "$NODE_BIN" ]; then
+    { echo "No node binary was found."; echo "PATH=$PATH"; echo "plist: $(ls -la "$PLIST" 2>&1)"; echo "service definition:"; /usr/libexec/PlistBuddy -c 'Print :ProgramArguments' "$PLIST" 2>&1; /usr/libexec/PlistBuddy -c 'Print :EnvironmentVariables' "$PLIST" 2>&1;
+      echo "node link: $(ls -la /usr/local/bin/node /opt/homebrew/bin/node 2>&1)"; echo "next processes: $(pgrep -fl next 2>&1 | head -5)"; } > "$BUILD_LOG"
+    say "Build not started: Node.js was not found on this Mac — details in $BUILD_LOG"; exit 1
+  fi
+  say "building with $NODE_BIN — this takes 2 to 5 minutes and prints nothing until it ends"
+  (cd "$DIR" && PATH="$(dirname "$NODE_BIN"):$PATH" "$NODE_BIN" node_modules/next/dist/bin/next build >"$BUILD_LOG" 2>&1 </dev/null) || { say "Build failed — see $BUILD_LOG"; exit 1; }
+  say "build finished"
+}
 
 case "$1" in
   install)

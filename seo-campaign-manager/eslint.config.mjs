@@ -21,6 +21,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local backups and the Python environment are not source.
+    ".next.bak*/**",
+    ".venv*/**",
+    "python/**/*.js",
   ]),
 ]);
 

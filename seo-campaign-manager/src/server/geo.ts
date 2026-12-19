@@ -28,6 +28,8 @@ export type Geo = {
   /** First country — the one single-market API calls use. */
   primary: { name: string; code: string; dfs_location_code: number; language_code: string; gsc_country: string };
   cities: string[];
+  /** "derived": the brief names no place, so the list comes from the brand's own "… in <place>" searches and location pages. */
+  cities_basis?: "brief" | "derived";
   multi_market: boolean;
   engines: { engine: "google" | "bing" | "yahoo" | "yandex" | "baidu"; weight: number; basis: "assumed" }[];
 };

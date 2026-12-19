@@ -11,7 +11,7 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparat
 
 export type CampaignLite = {
   id: string; name: string; brand: string; category: string; brand_url: string; site_scope: "domain" | "subdomain" | "folder"; priority_pages: string[];
-  start_date: string | null; end_date: string | null; geography: string; languages: string; competitors: { name: string; url?: string; url_basis?: "found" | "not_found"; url_confidence?: string | null; url_why?: string }[];
+  start_date: string | null; end_date: string | null; audit_start?: string | null; audit_end?: string | null; geography: string; languages: string; competitors: { name: string; url?: string; url_basis?: "found" | "not_found"; url_confidence?: string | null; url_why?: string }[];
   objective: string; targets: { organic_sessions?: number | null; non_brand_clicks?: number | null; leads?: number | null; sales?: number | null; revenue?: number | null; sov_pct?: number | null; named_keywords?: string[] };
   business_value: { currency?: string; aov?: number | null; lead_value?: number | null; lead_to_sale_pct?: number | null };
   platform: { cms?: string; who_can_change?: string; content_per_month?: number | null; dev_hours_per_month?: number | null };

@@ -53,12 +53,27 @@ export function runPy<T = unknown>(command: string, input: unknown, opts: { time
     const out: Buffer[] = [];
     let errTail = "";
     let buf = "";
-    const timer = setTimeout(() => {
+    // The time limit counts only time the computer was awake. The service runs on a laptop that sleeps and wakes in
+    // short "dark wakes": a plain timer counted the sleep too, so a command started just before the lid closed was killed
+    // the moment the computer woke (the status board's "timed out after 240s" was always logged right after a sleep).
+    const limit = opts.timeoutMs ?? 300_000;
+    const TICK = 1000;
+    let awake = 0, lastTick = Date.now();
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const gap = now - lastTick;
+      lastTick = now;
+      awake += gap > 30_000 ? TICK : gap;     // a gap this long is the computer asleep, not the command working
+      if (awake < limit) return;
+      clearInterval(timer);
+      opts.signal?.removeEventListener("abort", onAbort);
       killAll();
-      reject(new PyError(`python ${command} timed out after ${Math.round((opts.timeoutMs ?? 300_000) / 1000)}s`));
-    }, opts.timeoutMs ?? 300_000);
+      reject(new PyError(`python ${command} timed out after ${Math.round(limit / 1000)}s`));
+    }, TICK);
     child.stdout.on("data", (d: Buffer) => out.push(d));
+    let logStopped = false;
     child.stderr.on("data", (d: Buffer) => {
+      if (logStopped) return;
       buf += d.toString("utf8");
       const lines = buf.split("\n");
       buf = lines.pop() ?? "";
@@ -66,15 +81,26 @@ export function runPy<T = unknown>(command: string, input: unknown, opts: { time
         const s = l.trim();
         if (!s) continue;
         errTail = (errTail + "\n" + s).slice(-2000);
-        opts.onLog?.(s);
+        // This runs inside a stream event, where a throw would be an uncaught exception. An agent's log throws Stopped
+        // once its run is stopped: end the command as a stop would. Any other error from a log callback is ignored.
+        try {
+          opts.onLog?.(s);
+        } catch (e) {
+          if (!(e instanceof Stopped)) continue;
+          logStopped = true;
+          clearInterval(timer);
+          opts.signal?.removeEventListener("abort", onAbort);
+          killAll();
+          return reject(new Stopped());
+        }
       }
     });
     child.on("error", (e) => {
-      clearTimeout(timer);
+      clearInterval(timer);
       reject(new PyError(`couldn't start python (${pythonBin()}): ${e.message}`));
     });
     child.on("close", (code) => {
-      clearTimeout(timer);
+      clearInterval(timer);
       opts.signal?.removeEventListener("abort", onAbort);
       if (opts.signal?.aborted) return reject(new Stopped());
       const text = Buffer.concat(out).toString("utf8").trim();

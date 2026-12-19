@@ -71,7 +71,12 @@ def cluster_keywords(keywords, seeds=None, threshold=0.34, min_seed_sim=0.30, br
             for i in left:
                 out[rest[i]] = rest[i]
             return out
-        labels = AgglomerativeClustering(n_clusters=None, distance_threshold=1 - threshold, metric="cosine", linkage="average").fit_predict(D)
+        # cosine distances from one sparse product, handed over precomputed: the "cosine" metric works them out pair by
+        # pair on dense rows, which took minutes on a few thousand keywords
+        Kl = K[left]
+        dist = np.clip(1 - (Kl @ Kl.T).toarray() / (norm[keep] * norm[keep].T), 0, 2)
+        np.fill_diagonal(dist, 0)
+        labels = AgglomerativeClustering(n_clusters=None, distance_threshold=1 - threshold, metric="precomputed", linkage="average").fit_predict(dist)
         for lab in sorted(set(labels)):
             idx = [n for n, l in enumerate(labels) if l == lab]
             centre = D[idx].mean(axis=0)
