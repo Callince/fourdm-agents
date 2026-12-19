@@ -169,8 +169,21 @@ async function demoBrand() {
   await statusBoard(tenantId, campaignId, 60);
   assert.equal(boardBuilds(), n0 + 2, "a snapshot waits for that rebuild, and later reads reuse it");
   await probe(`delete from tracked_keywords where tenant_id = $1 and campaign_id = $2 and keyword = 'board cache probe'`);
-  await statusBoard(tenantId, campaignId, 30, { fresh: true });
-  lap("board cache: reused while unchanged, one shared build per change");
+  const settled = await statusBoard(tenantId, campaignId, 30, { fresh: true });
+  // A restart (memory empty): the stored board is read back, not rebuilt — and it is the same board.
+  const mem = (globalThis as any).__scmBoardState;
+  mem.done.clear(); mem.epoch.clear();
+  const n1 = boardBuilds();
+  const afterRestart = await statusBoard(tenantId, campaignId, 30);
+  assert.equal(boardBuilds(), n1, "after a restart the stored board is served, not rebuilt");
+  assert.deepEqual(afterRestart.counts, settled.counts, "the stored board is the one that was built");
+  // An explicit change marks the stored board out of date too, so a restart before the rebuild still rebuilds.
+  await clearBoardCache(campaignId);
+  const row = await tx([tenantId], (q) => q.one<{ version: string }>(`select version from keyword_boards where campaign_id = $1`, [campaignId]));
+  assert.equal(row?.version, "", "a cleared board is marked out of date in the table");
+  await statusBoard(tenantId, campaignId, 30);
+  assert.equal(boardBuilds(), n1 + 1, "and the next look rebuilds it");
+  lap("board cache: reused while unchanged, one shared build per change, stored across a restart");
   return { tenantId, campaignId };
 }
 

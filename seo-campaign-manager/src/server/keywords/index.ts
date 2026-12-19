@@ -1,5 +1,5 @@
 import "server-only";
-import { tx } from "../db";
+import { sys, tx } from "../db";
 import { brandDomain, getCampaign, type Campaign } from "../campaigns";
 import { geoOf } from "../geo";
 import { runPy } from "../py";
@@ -19,19 +19,22 @@ export type StatusBoard = W & {
  * multi-million-row brand that is 1–2 minutes, and this app's embedded database is single-connection, so every
  * other request waits behind it. It is therefore kept until what it is computed from changes (dataVersion), and at
  * most one rebuild per campaign runs at a time, however many people (or scheduler ticks) open the board meanwhile.
- * ponytail: memory only — after a restart the first look waits for one rebuild; store the board in a table if that matters.
+ * Each build is also stored (keyword_boards), so after a restart the board is read back instead of rebuilt.
  */
 type Built = { epoch: number; version: string; data: Classified; sources: string[]; gaps: string[] };
 type BoardState = { done: Map<string, Built>; running: Map<string, { epoch: number; p: Promise<Built> }>; epoch: Map<string, number>; builds: number };
 const g = globalThis as unknown as { __scmBoardState?: BoardState };
 const st = (g.__scmBoardState ??= { done: new Map(), running: new Map(), epoch: new Map(), builds: 0 });
 const epochOf = (id: string) => st.epoch.get(id) ?? 0;
-/** After an explicit change (new positions, a re-run keyword agent) the next look waits for a fresh board. */
-export function clearBoardCache(campaignId?: string) {
+/** After an explicit change (new positions, a re-run keyword agent) the next look waits for a fresh board. The
+ *  stored one is marked out of date too, so a restart before the rebuild still rebuilds it. */
+export function clearBoardCache(campaignId?: string): Promise<void> {
   for (const id of campaignId ? [campaignId] : [...new Set([...st.done.keys(), ...st.running.keys()])]) {
     st.epoch.set(id, epochOf(id) + 1);
     st.done.delete(id);
   }
+  return (campaignId ? sys(`update keyword_boards set version = '' where campaign_id = $1`, [campaignId]) : sys(`update keyword_boards set version = ''`))
+    .then(() => {}, (e) => console.error("[keywords] marking the stored board out of date:", (e as Error).message));
 }
 /** How many boards have been built since the process started (the S3 test checks that reads reuse one). */
 export const boardBuilds = () => st.builds;
@@ -54,11 +57,27 @@ function build(tenantId: string, campaign: Campaign, version: string): Promise<B
     const prior = await priorOf(tenantId, campaign.id, ["past", "brand", "technical"]);
     const { result, sources, gaps } = await classifyKeywords(tenantId, campaign, prior, { limit: Math.max(campaign.tracked_keywords, 1000) });
     const b = { epoch, version, data: result, sources, gaps };
-    if (epochOf(campaign.id) === epoch) st.done.set(campaign.id, b); // cleared while building → that result is already out of date
+    if (epochOf(campaign.id) !== epoch) return b; // cleared while building → this result is already out of date
+    st.done.set(campaign.id, b);
+    await tx([tenantId], (q) => q.q(
+      `insert into keyword_boards (campaign_id, tenant_id, version, board) values ($1, $2, $3, $4::jsonb)
+       on conflict (campaign_id) do update set version = excluded.version, board = excluded.board, built_at = now()`,
+      [campaign.id, tenantId, version, JSON.stringify({ data: result, sources, gaps })])).catch((e) => console.error("[keywords] storing the board:", (e as Error).message));
     return b;
   })().finally(() => { if (st.running.get(campaign.id)?.p === p) st.running.delete(campaign.id); });
   st.running.set(campaign.id, { epoch, p });
   return p;
+}
+
+/** The board as last stored, when this process has none in memory (after a restart). Not after an explicit change here. */
+async function stored(tenantId: string, campaignId: string): Promise<Built | undefined> {
+  if (epochOf(campaignId) !== 0) return undefined;
+  const r = await tx([tenantId], (q) => q.one<{ version: string; board: { data: Classified; sources: string[]; gaps: string[] } }>(
+    `select version, board from keyword_boards where campaign_id = $1`, [campaignId])).catch(() => null);
+  if (!r) return undefined;
+  const b = { epoch: 0, version: r.version, ...r.board };
+  st.done.set(campaignId, b);
+  return b;
 }
 
 async function priorOf(tenantId: string, campaignId: string, agents: AgentKey[]): Promise<Prior> {
@@ -79,7 +98,7 @@ async function priorOf(tenantId: string, campaignId: string, agents: AgentKey[])
 export async function statusBoard(tenantId: string, campaignId: string, window: 30 | 60, opts: { fresh?: boolean } = {}): Promise<StatusBoard> {
   const campaign = await getCampaign(tenantId, campaignId);
   const version = await dataVersion(tenantId, campaign);
-  let hit = st.done.get(campaignId);
+  let hit = st.done.get(campaignId) ?? (await stored(tenantId, campaignId));
   if (!hit) hit = await build(tenantId, campaign, version);
   else if (hit.version !== version) {
     const next = build(tenantId, campaign, version);

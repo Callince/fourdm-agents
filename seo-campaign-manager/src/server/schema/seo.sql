@@ -368,12 +368,22 @@ alter table alerts add column if not exists campaign_id uuid;
 alter table alerts add column if not exists reason text;
 alter table alerts add column if not exists action text;
 
+-- The keyword board as last built (src/server/keywords): on a large brand a build takes 1–3 minutes, so a restart
+-- serves this one at once and rebuilds only when `version` (what it was computed from) no longer matches.
+create table if not exists keyword_boards (
+  campaign_id uuid primary key references campaigns(id) on delete cascade,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  version text not null,
+  board jsonb not null,
+  built_at timestamptz not null default now()
+);
+
 do $$
 declare t text;
 begin
   foreach t in array array[
     'ga4_pages','ga4_paths','ga4_events','api_cache','kw_metrics','domain_keywords','serp_rows','tracked_keywords','rank_history','rank_history_geo',
-    'crawl_pages','backlinks','ai_probes','local_rows','work_items','tracking_snapshots','ml_models'
+    'crawl_pages','backlinks','ai_probes','local_rows','work_items','tracking_snapshots','ml_models','keyword_boards'
   ] loop
     execute format('alter table %I enable row level security', t);
     execute format('alter table %I force row level security', t);
