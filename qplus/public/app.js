@@ -89,7 +89,7 @@ function renderHealth(h) {
   const onA = h.anthropic === 'connected';
   $('#pill-anthropic').classList.toggle('on', onA);
   $('#pill-anthropic-txt').textContent = onA ? 'Anthropic ready' : 'Anthropic (optional)';
-  const onR = h.quora === 'connected';
+  const onR = !!(h.data && h.data.quora); // /api/health words Quora as 'readable', not 'connected' like the model keys
   const pr = $('#pill-quora');
   if (pr) {
     pr.classList.toggle('on', onR);
