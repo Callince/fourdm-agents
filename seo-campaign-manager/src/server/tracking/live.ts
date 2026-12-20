@@ -3,7 +3,7 @@ import { campaignMonths } from "@/lib/seo";
 import { tx } from "../db";
 import type { Campaign } from "../campaigns";
 import { asArr, asNum, asStr, obj } from "../agents/shared";
-import { GSC_LAG_NOTE, latestSnaps, openAlerts, SCHEDULE, trackingLog } from "./index";
+import { GSC_LAG_NOTE, latestSnaps, openAlertCount, openAlerts, SCHEDULE, trackingLog } from "./index";
 
 /**
  * Everything the separate live dashboard shows, assembled from stored readings (tracking_snapshots), the stored rows and
@@ -32,9 +32,10 @@ const lastPull = (table: "gsc_rows" | "ga4_rows") =>
 export async function liveDashboard(tenantId: string, c: Campaign) {
   const months = campaignMonths(c);
   const brandRe = c.brand_terms.filter((t) => t.trim()).length ? `\\m(${c.brand_terms.filter((t) => t.trim()).map((t) => reEsc(t.trim())).join("|")})\\M` : "$^";
-  const [snaps, alerts, d] = await Promise.all([
+  const [snaps, alerts, openCount, d] = await Promise.all([
     latestSnaps(tenantId, c.id, 30),
     openAlerts(tenantId, c.id, 80),
+    openAlertCount(tenantId, c.id),
     tx([tenantId], async (q) => {
       const fresh = await q.one<Record<string, string | null>>(
         `select (select to_char(max(date),'YYYY-MM-DD') from gsc_rows where tenant_id = $1) gsc_date, ${lastPull("gsc_rows")} gsc_pulled,
@@ -138,7 +139,7 @@ export async function liveDashboard(tenantId: string, c: Campaign) {
       history: hist("backlinks", (x) => asNum(obj(x.brand).ref_domains)) },
     sales: { available: has("sales"), has_conversions: sales.has_conversions ?? null, value_basis: asStr(sales.value_basis) || null, table: asArr(sales.table).slice(0, 60), limits: asArr(sales.limits).slice(0, 8) },
     algorithm: { updates: d.algo, last_checked: f.algo_at ?? null },
-    alerts,
+    alerts, open_alert_count: openCount ?? { total: 0, critical: 0 },
     work_plan: {
       total: sum(() => true), done: sum((w) => w.status === "done"), doing: sum((w) => w.status === "doing"), todo: sum((w) => w.status === "todo"), hours_total: Math.round(sum(() => true, "hours") * 10) / 10, hours_done: Math.round(sum((w) => w.status === "done", "hours") * 10) / 10,
       by_workstream: ws.map((w) => ({ workstream: w, total: d.work.filter((x) => x.workstream === w).reduce((s, x) => s + x.n, 0), done: d.work.filter((x) => x.workstream === w && x.status === "done").reduce((s, x) => s + x.n, 0), doing: d.work.filter((x) => x.workstream === w && x.status === "doing").reduce((s, x) => s + x.n, 0) })),

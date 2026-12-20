@@ -61,6 +61,18 @@ async function priorOutput(tenantId: string, campaignId: string, agent: string):
 
 // ───────────────────────── snapshots ─────────────────────────
 
+// ponytail: each brand's 90-day daily sums, kept per process until the source's newest week is pulled again or a new
+// day arrives. The hourly tick builds the funnel once per campaign and the report tick once more; each read ~2 M rows
+// for the biggest brand. Ceiling: a pull that rewrote only older days shows from the next new day.
+const funnelDays = new Map<string, { stamp: string; rows: unknown[] }>();
+async function kept<T>(key: string, stamp: string, read: () => Promise<T[]>): Promise<T[]> {
+  const hit = funnelDays.get(key);
+  if (hit?.stamp === stamp) return hit.rows as T[];
+  const rows = await read();
+  funnelDays.set(key, { stamp, rows });
+  return rows;
+}
+
 async function funnelSnap(tenantId: string) {
   const d = await tx([tenantId], async (q) => {
     const mx = await q.one<{ gsc: string | null; ga4: string | null; gsc_pulled: string | null; ga4_pulled: string | null }>(
@@ -70,23 +82,24 @@ async function funnelSnap(tenantId: string) {
     // millions of them and held the database for up to 48 s after each brand's hourly refresh.
     // The funnel covers one window for every stage. Search Console is the slower source, so its newest day sets the window.
     const to = mx?.gsc ?? mx?.ga4 ?? null;
-    if (!to) return { mx, to: null as string | null, g: [], a: [], gd: [], ad: [] };
-    const from = addDays(to, -27), pFrom = addDays(to, -55), pTo = addDays(to, -28);
-    const g = await q.q<{ cur: boolean; clicks: number; impressions: number }>(
-      `select (date >= $2::date) cur, sum(clicks)::float8 clicks, sum(impressions)::float8 impressions from gsc_rows where tenant_id = $1 and search_type = 'web' and date between $3::date and $4::date group by 1`, [tenantId, from, pFrom, to]);
-    const a = await q.q<{ cur: boolean; sessions: number; engaged: number; key_events: number; leads: number; purchases: number; revenue: number }>(
-      `select (date >= $2::date) cur, sum(sessions)::float8 sessions, sum(engaged_sessions)::float8 engaged, sum(key_events)::float8 key_events, sum(leads)::float8 leads, sum(purchases)::float8 purchases, sum(revenue)::float8 revenue
-       from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date between $3::date and $4::date group by 1`, [tenantId, from, pFrom, to]);
-    const gd = await q.q<{ date: string; clicks: number; impressions: number }>(
-      `select to_char(date,'YYYY-MM-DD') date, sum(clicks)::float8 clicks, sum(impressions)::float8 impressions from gsc_rows where tenant_id = $1 and search_type = 'web' and date > $2::date - 90 group by 1 order by 1`, [tenantId, to]);
-    const ad = await q.q<{ date: string; sessions: number; key_events: number }>(
-      `select to_char(date,'YYYY-MM-DD') date, sum(sessions)::float8 sessions, sum(key_events)::float8 key_events from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date > $2::date - 90 group by 1 order by 1`, [tenantId, to]);
-    return { mx, to, from, pFrom, pTo, g, a, gd, ad };
+    if (!to) return { mx, to: null as string | null, gd: [], ad: [] };
+    const gd = await kept(`gsc|${tenantId}`, JSON.stringify([to, mx?.gsc_pulled]), () => q.q<{ date: string; clicks: number; impressions: number }>(
+      `select to_char(date,'YYYY-MM-DD') date, sum(clicks)::float8 clicks, sum(impressions)::float8 impressions from gsc_rows where tenant_id = $1 and search_type = 'web' and date > $2::date - 90 group by 1 order by 1`, [tenantId, to]));
+    const ad = await kept(`ga4|${tenantId}`, JSON.stringify([to, mx?.ga4_pulled]), () => q.q<{ date: string; sessions: number; engaged: number; key_events: number; leads: number; purchases: number; revenue: number }>(
+      `select to_char(date,'YYYY-MM-DD') date, sum(sessions)::float8 sessions, sum(engaged_sessions)::float8 engaged, sum(key_events)::float8 key_events, sum(leads)::float8 leads, sum(purchases)::float8 purchases, sum(revenue)::float8 revenue
+       from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date > $2::date - 90 group by 1 order by 1`, [tenantId, to]));
+    return { mx, to, gd, ad };
   });
   const now = iso(new Date());
   if (!d.to) return { as_of: new Date().toISOString(), has_data: false, stages: [], daily: [], note: "Neither Search Console nor GA4 has stored organic rows — connect them on Connect accounts.", gsc_to: null, ga4_to: null, lag_days: null, lag_note: GSC_LAG_NOTE };
-  const pick = <T extends { cur: boolean }>(rows: T[], cur: boolean) => rows.find((r) => r.cur === cur);
-  const gc = pick(d.g, true), gp = pick(d.g, false), ac = pick(d.a, true), ap = pick(d.a, false);
+  const from = addDays(d.to, -27), pFrom = addDays(d.to, -55), pTo = addDays(d.to, -28);
+  // The 28 days and the 28 before them, summed from the daily rows; a window with no stored day stays empty.
+  const win = <K extends string>(rows: Record<K | "date", number | string>[], keys: K[], lo: string, hi: string) => {
+    const r = rows.filter((x) => (x.date as string) >= lo && (x.date as string) <= hi);
+    return r.length ? (Object.fromEntries(keys.map((k) => [k, r.reduce((s, x) => s + Number(x[k]), 0)])) as Record<K, number>) : undefined;
+  };
+  const G = ["clicks", "impressions"] as ("clicks" | "impressions")[], A = ["sessions", "engaged", "key_events", "leads", "purchases", "revenue"] as ("sessions" | "engaged" | "key_events" | "leads" | "purchases" | "revenue")[];
+  const gc = win(d.gd, G, from, d.to), gp = win(d.gd, G, pFrom, pTo), ac = win(d.ad, A, from, d.to), ap = win(d.ad, A, pFrom, pTo);
   const st = (stage: string, label: string, source: string, v: number | undefined, p: number | undefined) => ({ stage, label, source, basis: "observed", value: v ?? null, prev: p ?? null, vs_baseline: v != null && p ? (v - p) / p : null });
   const stages = [
     st("impressions", "Impressions", "gsc", gc?.impressions, gp?.impressions), st("clicks", "Clicks", "gsc", gc?.clicks, gp?.clicks), st("sessions", "Organic sessions", "ga4", ac?.sessions, ap?.sessions),
@@ -97,7 +110,7 @@ async function funnelSnap(tenantId: string) {
   for (const r of d.gd) days.set(r.date, { date: r.date, clicks: r.clicks, impressions: r.impressions, sessions: null, key_events: null });
   for (const r of d.ad) days.set(r.date, { ...(days.get(r.date) ?? { date: r.date, clicks: null, impressions: null }), sessions: r.sessions, key_events: r.key_events });
   return {
-    as_of: new Date().toISOString(), has_data: true, window: { from: d.from, to: d.to, days: 28 }, prev: { from: d.pFrom, to: d.pTo }, stages,
+    as_of: new Date().toISOString(), has_data: true, window: { from, to: d.to, days: 28 }, prev: { from: pFrom, to: pTo }, stages,
     rates: { ctr: ratio(gc?.clicks, gc?.impressions), sessions_per_click: ratio(ac?.sessions, gc?.clicks), engagement_rate: ratio(ac?.engaged, ac?.sessions), key_event_rate: ratio(ac?.key_events, ac?.sessions) },
     revenue: ac?.revenue || null, daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
     gsc_to: d.mx?.gsc ?? null, ga4_to: d.mx?.ga4 ?? null, gsc_pulled_at: d.mx?.gsc_pulled ?? null, ga4_pulled_at: d.mx?.ga4_pulled ?? null,
@@ -440,6 +453,10 @@ export async function evaluateAlerts(tenantId: string, c: Campaign): Promise<num
 
 export const openAlerts = (tenantId: string, campaignId: string, limit = 60) =>
   tx([tenantId], (q) => q.q<AlertRow>(`select id, kind, severity, title, detail, reason, action, link, created_at, resolved_at from alerts where campaign_id = $1 order by (resolved_at is null) desc, created_at desc limit $2`, [campaignId, limit]));
+// The true count of open alerts: openAlerts() above is capped for display, so a campaign with more open
+// alerts than that cap must not show the capped list's length as if it were the total (honesty rule 3).
+export const openAlertCount = (tenantId: string, campaignId: string) =>
+  tx([tenantId], (q) => q.one<{ total: number; critical: number }>(`select count(*)::int total, count(*) filter (where severity = 'critical')::int critical from alerts where campaign_id = $1 and resolved_at is null`, [campaignId]));
 export const resolveAlert = (tenantId: string, campaignId: string, id: string) =>
   tx([tenantId], (q) => q.one<{ id: string }>(`update alerts set resolved_at = now() where id = $1 and campaign_id = $2 and resolved_at is null returning id`, [id, campaignId]));
 

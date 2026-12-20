@@ -163,6 +163,7 @@ export async function deploy(id: string) {
   const s = reconcile(s0);
   if (running()) throw conflict("Wait for the developer agent to finish first");
   if (s.status !== "review" || !s.snapshot) throw conflict("There are no changes waiting to go live");
+  if (!(await hasCommit(s.snapshot))) throw conflict("These changes are no longer on this computer", "The application was rebuilt since they were made.");
   const changed = await changedSince(s.snapshot);
   if (!changed.length) throw conflict("There are no changes to put live");
   patchSession(id, { status: "deploying", changed, note: null });
@@ -177,6 +178,7 @@ export async function undo(id: string) {
   if (!s) throw notFound("That piece of work");
   if (s.status !== "live" || !s.commit || !s.snapshot) throw conflict("Only a change that is live can be undone");
   if (running() || busy()) throw conflict("Finish or discard the changes in progress first");
+  if (!(await hasCommit(s.commit)) || !(await hasCommit(s.snapshot))) throw conflict("These changes are no longer on this computer", "The application was rebuilt since they were made.");
   const before = await snapshot(`Before undoing: ${s.title}`);
   await revertCommit(s.commit, s.snapshot);
   if (!(await changedSince(before)).length) throw conflict("Those files have not changed since — there is nothing to undo");

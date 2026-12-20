@@ -18,7 +18,7 @@ import { pythonBin, PY_DIR } from "@/server/py";
 import { changeDocument, planView, setItemStatus, workItems } from "@/server/plan";
 import { hoursIn } from "@/server/plan/sequence";
 import { exportReport, REPORTS, reportCatalog, type ReportKey } from "@/server/reports";
-import { latestSnaps, openAlerts, setLive, tick } from "@/server/tracking";
+import { latestSnaps, openAlerts, setLive, snapshot, tick } from "@/server/tracking";
 import { liveDashboard } from "@/server/tracking/live";
 
 const t0 = Date.now();
@@ -170,7 +170,7 @@ const after = (await openAlerts(tenantId, campaignId, 300)).filter((x) => !x.res
 ok("alerts: the same condition is not raised twice", after.filter((x) => x.kind === "rank_drop" && x.title.includes(victim.keyword)).length === 1 && after.filter((x) => x.kind === "algo_update").length === alerts.filter((x) => x.kind === "algo_update").length, `${after.length} open after another pass`);
 
 // traffic anomaly vs the forecast band: halve the newest week of Search Console clicks
-await tx([tenantId], (q) => q.q(`update gsc_rows set clicks = clicks * 0.35 where tenant_id = $1 and date > (select max(date) from gsc_rows where tenant_id = $1) - 7`, [tenantId]));
+await tx([tenantId], (q) => q.q(`update gsc_rows set clicks = clicks * 0.35, pulled_at = now() where tenant_id = $1 and date > (select max(date) from gsc_rows where tenant_id = $1) - 7`, [tenantId])); // as a pull writes them
 await tx([tenantId], (q) => q.q(`update tracking_snapshots set at = at - interval '3 hours' where campaign_id = $1`, [campaignId]));
 await tick(tenantId, "report");
 const anomaly = (await openAlerts(tenantId, campaignId, 300)).find((x) => x.kind === "traffic_anomaly");
@@ -195,6 +195,24 @@ ok("live dashboard: states the Search Console lag", /two to three days late/.tes
   const after = new Map(clicks(await liveDashboard(tenantId, await getCampaign(tenantId, campaignId))));
   ok("live dashboard: a new pull is in the sums at once", after.get(month) === was + 1000, `${month}: ${was} -> ${after.get(month)}`);
   await tx([tenantId], (q) => q.q(`delete from gsc_rows where tenant_id = $1 and query = 'zz sum check'`, [tenantId]));
+}
+{ // the funnel's 28-day totals come from its kept daily sums: equal to the rows, repeated without a read, and a new pull is in at once
+  const camp = await getCampaign(tenantId, campaignId);
+  const fun = async () => (await snapshot(tenantId, camp, ["funnel"])).funnel as any;
+  const val = (f: any, s: string) => f.stages.find((x: any) => x.stage === s);
+  const f1 = await fun();
+  const [w] = await tx([tenantId], (q) => q.q<{ cur: number; prev: number; ses: number }>(`select
+    (select sum(clicks)::float8 from gsc_rows where tenant_id = $1 and search_type = 'web' and date between $2::date and $3::date) cur,
+    (select sum(clicks)::float8 from gsc_rows where tenant_id = $1 and search_type = 'web' and date between $4::date and $5::date) prev,
+    (select sum(sessions)::float8 from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date between $2::date and $3::date) ses`,
+    [tenantId, f1.window.from, f1.window.to, f1.prev.from, f1.prev.to]));
+  const same = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)); // summed per day first: the last digits may differ
+  ok("funnel: the 28-day totals equal the stored rows", same(val(f1, "clicks").value, w.cur) && same(val(f1, "clicks").prev, w.prev) && same(val(f1, "sessions").value, w.ses),`clicks ${val(f1, "clicks").value} vs ${w.cur}, prev ${val(f1, "clicks").prev} vs ${w.prev}, sessions ${val(f1, "sessions").value} vs ${w.ses}`);
+  ok("funnel: a second reading gives the same totals", JSON.stringify((await fun()).stages) === JSON.stringify(f1.stages));
+  await tx([tenantId], (q) => q.q(`insert into gsc_rows (tenant_id, source, date, query, page, clicks, impressions, pulled_at) values ($1, 'demo', $2::date, 'zz funnel check', '/', 1000, 1000, now() + interval '1 minute')`, [tenantId, f1.window.to]));
+  const f2 = await fun();
+  ok("funnel: a new pull is in the totals at once", same(val(f2, "clicks").value, val(f1, "clicks").value + 1000),`${val(f1, "clicks").value} -> ${val(f2, "clicks").value}`);
+  await tx([tenantId], (q) => q.q(`delete from gsc_rows where tenant_id = $1 and query = 'zz funnel check'`, [tenantId]));
 }
 ok("pause: sets it back to 'built'", (await setLive(tenantId, campaignId, false))?.status === "built");
 

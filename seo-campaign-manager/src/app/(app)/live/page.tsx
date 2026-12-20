@@ -40,7 +40,7 @@ type Live = {
   backlinks: { has_data: boolean; brand: { domain: string; ref_domains: number; dofollow_share: Num; new_30d: number; lost: number; avg_dr: Num } | null; competitors: { domain: string; ref_domains: number; gap: Num }[]; monthly: { month: string; new: number; lost: number }[]; as_of: string | null };
   sales: { available: boolean; has_conversions: boolean | null; value_basis: string | null; table: { cluster: string; landing_page: string; clicks: Num; sessions: Num; key_events: Num; cvr: Num; leads: Num; revenue: Num }[]; limits: string[] };
   algorithm: { updates: { engine: string; date: string | null; title: string; url: string; kind: string; official: boolean }[]; last_checked: string | null };
-  alerts: Alert[];
+  alerts: Alert[]; open_alert_count: { total: number; critical: number };
   work_plan: { total: number; done: number; doing: number; todo: number; hours_total: number; hours_done: number; by_workstream: { workstream: string; total: number; done: number; doing: number }[]; recent_done: { id: string; title: string; done_at: string; page: string; clicks_before_14d: Num; clicks_after_14d: Num; after_note: string }[] };
   ml: { models: { kind: string; status: string; algo: string | null; metrics: Record<string, unknown> | null; error: string | null; created_at: string }[]; win_probability: { status?: string; metrics?: Record<string, unknown> | null } | null; forecast_vs_actual: KpiMonth[]; primary_series: string | null; assumptions: { assumption: string; basis: string; check: string }[] };
   audit: { reports: number; passed: number; corrected: number; flagged: number } | null;
@@ -226,7 +226,7 @@ export default function LivePage() {
               <Tile icon={PieChart} color="var(--c3)" label="Share of voice" value={pct(brand?.sov ?? null)} sub="estimate" />
               <Tile icon={Trophy} color="var(--c5)" label="Tracked in top 3" value={n0(d.ranks.buckets?.top3)} sub={`of ${n0(d.ranks.tracked)} tracked`} />
               <Tile icon={Wrench} color="var(--c6)" label="Technical health" value={d.technical.score == null ? "—" : fmt(d.technical.score)} sub={`${d.technical.open_issues.critical + d.technical.open_issues.high} critical / high open`} />
-              <Tile icon={Bell} color={open.some((a) => a.severity === "critical") ? "var(--c7)" : "var(--c4)"} label="Open alerts" value={open.length} sub={`${open.filter((a) => a.severity === "critical").length} critical`} />
+              <Tile icon={Bell} color={d.open_alert_count.critical > 0 ? "var(--c7)" : "var(--c4)"} label="Open alerts" value={d.open_alert_count.total} sub={`${d.open_alert_count.critical} critical`} />
             </div>
 
             {/* 1. Objective tracker */}
@@ -318,7 +318,7 @@ export default function LivePage() {
 
             {/* 5. Alerts + algorithm log */}
             <div className="grid gap-6 xl:grid-cols-5">
-              <Section id="alerts" className="xl:col-span-3" icon={Bell} title="Alerts" color="var(--c7)" desc="Each alert states the likely reason and the recommended action. The same condition is raised once until you resolve it."
+              <Section id="alerts" className="xl:col-span-3" icon={Bell} title="Alerts" color="var(--c7)" desc={`Each alert states the likely reason and the recommended action. The same condition is raised once until you resolve it.${!showResolved && d.open_alert_count.total > open.length ? ` Showing the ${open.length} most recent of ${d.open_alert_count.total} open.` : ""}`}
                 right={<Button variant="ghost" size="sm" onClick={() => setShowResolved(!showResolved)}>{showResolved ? "Hide resolved" : "Show resolved"}</Button>}>
                 {!(showResolved ? d.alerts : open).length ? <Empty>No alert is open. Ranking drops on priority keywords, traffic outside the forecast range, pages leaving the index, robots.txt or noindex changes, lost AI citations, a competitor overtaking on a priority cluster and new algorithm updates are raised here.</Empty> : (
                   <ul className="max-h-[640px] space-y-3 overflow-auto pr-1 scrollbar-thin">
