@@ -65,7 +65,9 @@ async function funnelSnap(tenantId: string) {
   const d = await tx([tenantId], async (q) => {
     const mx = await q.one<{ gsc: string | null; ga4: string | null; gsc_pulled: string | null; ga4_pulled: string | null }>(
       `select (select to_char(max(date),'YYYY-MM-DD') from gsc_rows where tenant_id = $1 and search_type = 'web') gsc, (select to_char(max(date),'YYYY-MM-DD') from ga4_rows where tenant_id = $1 and channel = 'Organic Search') ga4,
-              (select max(pulled_at) from gsc_rows where tenant_id = $1) gsc_pulled, (select max(pulled_at) from ga4_rows where tenant_id = $1) ga4_pulled`, [tenantId]);
+              ${["gsc", "ga4"].map((s) => `(select max(pulled_at) from ${s}_rows where tenant_id = $1 and date >= (select max(date) from ${s}_rows where tenant_id = $1) - 7) ${s}_pulled`).join(", ")}`, [tenantId]);
+    // ponytail: every pull rewrites the newest days, so the last week holds the latest pull; over all rows this read
+    // millions of them and held the database for up to 48 s after each brand's hourly refresh.
     // The funnel covers one window for every stage. Search Console is the slower source, so its newest day sets the window.
     const to = mx?.gsc ?? mx?.ga4 ?? null;
     if (!to) return { mx, to: null as string | null, g: [], a: [], gd: [], ad: [] };
