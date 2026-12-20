@@ -290,17 +290,20 @@ export const FIRST_PARTY_TABLES = ["gsc_rows", "gsc_page_totals", "ga4_rows", "g
  * measured). So the first-party tables are vacuumed and their statistics refreshed before and after a bulk load.
  */
 /**
- * `force` (before a full-history pull, after seeding): every table is vacuumed, whatever is known about it — an
- * interrupted pull leaves rows this process never counted. Otherwise a table is vacuumed only once enough rows have
- * been removed from it to matter, its statistics are refreshed if anything was removed, and it is left alone if not.
+ * `force` (before a full-history pull, after seeding, and every night at 01:05 UTC): every table is vacuumed, whatever
+ * is known about it — an interrupted pull or a restart leaves rows this process never counted, and pages nothing
+ * changed on are skipped, so a quiet table costs little. Otherwise (after a pull) a table's statistics are refreshed if
+ * anything was removed from it, and it is vacuumed only past SAFETY: a vacuum reads the whole table, every brand's
+ * rows, and answers nothing else meanwhile — after an hourly refresh it once held every page for over three minutes.
  */
+const SAFETY = 2_000_000; // ponytail: dead rows a day's pulls may leave before a daytime vacuum is worth its stall
 export async function analyzeTables(force = true) {
   let did = false;
   for (const t of FIRST_PARTY_TABLES) {
     const gone = churn.get(t) ?? 0;
     if (!force && !gone) continue;
     did = true;
-    if (force || gone >= 100_000) {
+    if (force || gone >= SAFETY) {
       mark(`clean up ${t}`);
       await sys(`vacuum (analyze) ${t}`).catch(() => sys(`analyze ${t}`).catch(() => {}));
       churn.set(t, 0);

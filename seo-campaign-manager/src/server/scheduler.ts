@@ -72,6 +72,9 @@ export function startScheduler() {
         if (now.getUTCHours() === 1 || Date.now() - (state.last.daily ?? 0) > 25 * 3600_000) {
           state.last.daily = Date.now();
           await runDaily();
+          // The first-party tables' clean-up, at the quiet hour: it reads every row and nothing else is answered meanwhile.
+          const { analyzeTables } = await import("./connect/store");
+          await analyzeTables(true).then(() => record("clean-up", true), (e) => record("clean-up", false, (e as Error).message));
         }
       })
       .catch((e) => record("tick", false, (e as Error).message))

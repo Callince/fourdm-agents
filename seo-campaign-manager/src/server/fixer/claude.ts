@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DATA_DIR } from "../db";
 import { APP, anthropicKey } from "./app";
-import { changedSince, snapshot } from "./git";
+import { changedSince, hasCommit, snapshot } from "./git";
 import { addEvent, getSession, getSettings, listSessions, patchError, patchSession, ROOT, scrub, type Session } from "./store";
 
 /**
@@ -101,10 +101,24 @@ export function reapInterrupted() {
   if (g.__fixerBoot) return;
   g.__fixerBoot = true;
   for (const s of listSessions(200)) {
-    if ((s.status === "diagnosing" || s.status === "working") && running()?.id !== s.id) {
+    if (running()?.id === s.id) continue;
+    const cut = s.status === "diagnosing" || s.status === "working";
+    if (cut) {
       patchSession(s.id, { status: s.status === "working" && s.snapshot ? "review" : "stopped", note: "The application restarted while the developer agent was working. Send a message to carry on from where it stopped." });
       addEvent(s.id, { kind: "note", text: "The application restarted while this was running." });
     }
+    // "review" holds every other change back, so it must mean files really changed: a restart before the first edit
+    // (or a redeploy, which rebuilds the folder) once left a session waiting for a review of nothing, and the Code
+    // Fixer refused all new work behind it.
+    if ((cut || s.status === "review") && s.snapshot)
+      void changedSince(s.snapshot).then((changed) => {
+        if (getSession(s.id)?.status !== "review") return;
+        patchSession(s.id, changed.length ? { changed } : { changed, status: "stopped", note: "The application restarted before anything was changed. Send a message to carry on." });
+      }, async () => {
+        // the restore point is gone (a redeploy rebuilt the folder), and with it any change made on top of it
+        if (getSession(s.id)?.status === "review" && !(await hasCommit(s.snapshot!)))
+          patchSession(s.id, { changed: [], snapshot: null, status: "stopped", note: "The application was rebuilt since, so nothing of this work is left to review. Send a message to start it again." });
+      }).catch((e) => console.error("[fixer] checking work cut off by a restart:", (e as Error).message));
   }
 }
 

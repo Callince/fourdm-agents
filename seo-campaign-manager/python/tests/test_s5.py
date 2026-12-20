@@ -11,7 +11,7 @@ COMPS = [{"name": n, "domain": d} for n, d, _a, _s in W.COMPETITORS[:4]]
 
 def to_csv(rows, json_cols=()):
     fd, path = tempfile.mkstemp(suffix=".csv")
-    with os.fdopen(fd, "w", newline="") as f:
+    with os.fdopen(fd, "w", newline="", encoding="utf-8") as f:  # the analysers read UTF-8; Windows would write cp1252
         if rows:
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             w.writeheader()

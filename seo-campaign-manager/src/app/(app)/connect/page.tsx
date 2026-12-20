@@ -29,7 +29,7 @@ function StatusDot({ item }: { item: OverviewItem }) {
 
 const LEGEND: ConnState[] = ["ready", "limited", "failed"];
 
-/** Readiness header: how many of the five required connections are usable, in which of the three states, and the way on. */
+/** Readiness header: how many of the required connections are usable, in which of the three states, and the way on. */
 function Readiness({ o, builderHref, brand }: { o: Overview; builderHref: string; brand: string }) {
   const r = o.readiness;
   const required = o.items.filter((i) => i.group === "required");
@@ -39,7 +39,7 @@ function Readiness({ o, builderHref, brand }: { o: Overview; builderHref: string
   const headline = o.demo
     ? "Demo brand — running on bundled demo data"
     : all
-      ? r.limited ? "All five required connections work — some with limits" : "All five required connections are connected and ready"
+      ? r.limited ? `All ${r.required} required connections work — some with limits` : `All ${r.required} required connections are connected and ready`
       : r.requiredReady
         ? `${r.requiredReady} of ${r.required} required connections are usable`
         : "Connect this brand's Search Console, GA4 and the SEO data tools";
@@ -211,8 +211,8 @@ export default function ConnectPage() {
                     {o.demo ? "The demo brand is ready to go."
                       : !canGo ? "Connect Search Console or GA4 above and let its check pass — the build needs the brand's own data to work from."
                       : o.readiness.missing.length ? `${o.readiness.requiredReady} of ${o.readiness.required} required connections are usable. Still missing: ${o.readiness.missing.map((m) => m.label).join(", ")} — the agents run on what they have and list each gap.`
-                      : o.readiness.limited ? "All five required connections work; the limits shown above are carried into the build and stated where they matter."
-                      : "All five required connections are connected and ready."}
+                      : o.readiness.limited ? `All ${o.readiness.required} required connections work; the limits shown above are carried into the build and stated where they matter.`
+                      : `All ${o.readiness.required} required connections are connected and ready.`}
                   </p>
                 </div>
                 {canGo ? (

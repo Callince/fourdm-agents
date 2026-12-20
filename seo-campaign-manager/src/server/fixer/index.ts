@@ -7,7 +7,7 @@ import type { Auth } from "../auth";
 import { ApiError, bad, conflict, forbidden, notFound } from "../http";
 import { APP } from "./app";
 import { claudeBin, claudeVersion, firstPrompt, reapInterrupted, running, runTurn, stopTurn, type Mode } from "./claude";
-import { changedSince, diffSince, head, resetTo, revertCommit, snapshot } from "./git";
+import { changedSince, diffSince, hasCommit, head, resetTo, revertCommit, snapshot } from "./git";
 import {
   addEvent, createSession, deployFile, deployLog, deployLogTail, DIR, getDeploy, getSession, getSettings, listErrors, listSessions, patchError, patchSession, readEvents, ROOT,
   type Session,
@@ -140,8 +140,10 @@ export async function discard(id: string) {
   if (running()?.id === id) throw conflict("Stop the developer agent first");
   if (reconcile(s).status === "deploying") throw conflict("It is going live right now");
   if (!s.snapshot) throw conflict("There is nothing to discard");
-  await resetTo(s.snapshot);
-  addEvent(id, { kind: "note", text: "The changes were discarded. The code is back to the restore point." });
+  // A redeploy rebuilds the folder: the restore point and the changes made on top of it are both gone already.
+  const kept = await hasCommit(s.snapshot);
+  if (kept) await resetTo(s.snapshot);
+  addEvent(id, { kind: "note", text: kept ? "The changes were discarded. The code is back to the restore point." : "Discarded. The application was rebuilt since, so these changes were already gone." });
   if (s.errorId) patchError(s.errorId, { status: "seen" });
   return patchSession(id, { status: "discarded", changed: [], note: null })!;
 }
@@ -188,5 +190,6 @@ export async function diff(id: string, file?: string) {
   const s = getSession(id);
   if (!s?.snapshot) throw notFound("Changes");
   const live = s.status === "live" && s.commit;
+  if (!(await hasCommit(live ? s.commit! : s.snapshot))) throw conflict("These changes are no longer on this computer", "The application was rebuilt since they were made.");
   return { diff: await diffSince(s.snapshot, file, live ? s.commit! : undefined), file: file ?? null, against: live ? "as it went live" : "current files", head: await head().catch(() => null) };
 }

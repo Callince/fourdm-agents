@@ -519,8 +519,9 @@ async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResu
   const order = [...CATALOG.map((c) => c.label), "Audience flow"];
   const rank = (m: string) => { const i = order.findIndex((l) => m.startsWith(l)); return i < 0 ? 99 : i; };
   out.messages.sort((a, b) => rank(a) - rank(b));
-  // Only the tables rows were actually removed from are cleaned; an hourly refresh that changed nothing costs nothing here.
-  await analyzeTables(false);
+  // Hourly: nothing here — the night's clean-up has it (even a statistics refresh of a multi-million-row table holds
+  // every page for seconds). Other pulls: statistics of the tables rows were removed from.
+  if (plan.mode !== "hourly") await analyzeTables(false);
   return out;
 }
 

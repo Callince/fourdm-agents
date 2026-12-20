@@ -46,6 +46,10 @@ export function ensureRepo(): Promise<void> {
   }));
 }
 
+/** Whether a restore point is still in the repository: a rebuilt container starts with a new one. False only when the
+ *  repository answers and the commit is missing; when git itself fails this rejects, so nothing is taken as gone. */
+export const hasCommit = (id: string) => git(["cat-file", "-e", `${id}^{commit}`]).then(() => true, () => git(["rev-parse", "--git-dir"]).then(() => false));
+
 /** Commit whatever is in the folder now (including edits made outside the fixer) and return its id. */
 export async function snapshot(message: string): Promise<string> {
   await ensureRepo();

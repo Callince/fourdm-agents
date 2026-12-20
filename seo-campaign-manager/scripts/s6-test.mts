@@ -184,6 +184,18 @@ ok("live dashboard: every panel is assembled", live.live === true && live.object
   `${live.objective.kpis.length} KPIs, ${live.alerts.length} alerts, ${live.freshness.length} sources`);
 ok("live dashboard: objective tracker has actual, forecast band and target per month", live.objective.kpis[0].months.length === months.length && live.objective.kpis[0].months.every((m: any) => typeof m.low === "number" && typeof m.high === "number" && typeof m.target === "number"));
 ok("live dashboard: states the Search Console lag", /two to three days late/.test(live.gsc_lag_note));
+{ // the monthly sums are kept until a pull writes new rows (they read every row of the campaign's months), then read again
+  const kpi = live.objective.kpis.find((k: any) => k.source === "gsc" && ["clicks", "non_brand_clicks"].includes(k.series))!; // the check row is not a brand search
+  const clicks = (l: any) => l.objective.kpis.find((k: any) => k.kpi === kpi.kpi).months.filter((m: any) => m.actual != null).map((m: any) => [m.month, m.actual]);
+  const before = clicks(live);
+  ok("live dashboard: a second look gives the same sums", JSON.stringify(clicks(await liveDashboard(tenantId, await getCampaign(tenantId, campaignId)))) === JSON.stringify(before), `${kpi.kpi}, ${before.length} months`);
+  const [month, was] = before.at(-1);
+  await tx([tenantId], (q) => q.q(`insert into gsc_rows (tenant_id, source, date, query, page, clicks, impressions, pulled_at)
+    select $1, 'demo', max(date), 'zz sum check', '/', 1000, 1000, now() + interval '1 minute' from gsc_rows where tenant_id = $1 and to_char(date,'YYYY-MM') = $2`, [tenantId, month]));
+  const after = new Map(clicks(await liveDashboard(tenantId, await getCampaign(tenantId, campaignId))));
+  ok("live dashboard: a new pull is in the sums at once", after.get(month) === was + 1000, `${month}: ${was} -> ${after.get(month)}`);
+  await tx([tenantId], (q) => q.q(`delete from gsc_rows where tenant_id = $1 and query = 'zz sum check'`, [tenantId]));
+}
 ok("pause: sets it back to 'built'", (await setLive(tenantId, campaignId, false))?.status === "built");
 
 // ── Agent 22 — auditor ──

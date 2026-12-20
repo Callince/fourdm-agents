@@ -12,21 +12,47 @@ import { GSC_LAG_NOTE, latestSnaps, openAlerts, SCHEDULE, trackingLog } from "./
 const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const daysIn = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
 
+// The monthly Search Console / GA4 sums read every row of the campaign's months (seconds on a multi-million-row brand,
+// and the embedded database answers nothing else meanwhile). Rows only change when a pull writes them, so the sums are
+// kept until that source's last pull time moves. ponytail: per process; a restart reads them again once.
+const sums = new Map<string, { stamp: string; rows: unknown }>();
+async function keep<T>(key: string, pulled: unknown, read: () => Promise<T>): Promise<T> {
+  const stamp = pulled ? JSON.stringify(pulled) : ""; // a Date or a string, either way to the millisecond
+  const hit = sums.get(key);
+  if (stamp && hit?.stamp === stamp) return hit.rows as T;
+  const rows = await read();
+  if (stamp) sums.set(key, { stamp, rows });
+  return rows;
+}
+// The newest pull time, from the last week of dates only: every pull rewrites the latest days, and the dates index
+// makes that a few thousand rows instead of all of them (4.5 s -> 18 ms on 3.4 M Search Console rows).
+const lastPull = (table: "gsc_rows" | "ga4_rows") =>
+  `(select max(pulled_at) from ${table} where tenant_id = $1 and date >= (select max(date) from ${table} where tenant_id = $1) - 7)`;
+
 export async function liveDashboard(tenantId: string, c: Campaign) {
   const months = campaignMonths(c);
   const brandRe = c.brand_terms.filter((t) => t.trim()).length ? `\\m(${c.brand_terms.filter((t) => t.trim()).map((t) => reEsc(t.trim())).join("|")})\\M` : "$^";
   const [snaps, alerts, d] = await Promise.all([
     latestSnaps(tenantId, c.id, 30),
     openAlerts(tenantId, c.id, 80),
-    tx([tenantId], async (q) => ({
+    tx([tenantId], async (q) => {
+      const fresh = await q.one<Record<string, string | null>>(
+        `select (select to_char(max(date),'YYYY-MM-DD') from gsc_rows where tenant_id = $1) gsc_date, ${lastPull("gsc_rows")} gsc_pulled,
+                (select to_char(max(date),'YYYY-MM-DD') from ga4_rows where tenant_id = $1) ga4_date, ${lastPull("ga4_rows")} ga4_pulled,
+                (select to_char(max(date),'YYYY-MM-DD') from rank_history where campaign_id = $2) rank_date, (select max(fetched_at) from domain_keywords where campaign_id = $2) sov_fetched,
+                (select max(fetched_at) from backlinks where campaign_id = $2) links_fetched, (select max(at) from ai_probes where campaign_id = $2) ai_at, (select max(crawled_at) from crawl_pages where campaign_id = $2 and is_own) crawl_at,
+                (select max(fetched_at) from algo_updates) algo_at`, [tenantId, c.id]);
+      const span = months.length ? [`${months[0]}-01`, `${months[months.length - 1]}-${daysIn(months[months.length - 1])}`] : [];
+      return {
+      fresh,
       runs: await q.q<{ agent: string; status: string; output: Record<string, unknown> | null; finished_at: string | null }>(
         `select agent, status, output, finished_at from agent_runs where campaign_id = $1 and agent in ('objective','forecast','competitors','ai','local','technical','backlinks','sales','analyser','tracking','architect','auditor','keywords')`, [c.id]),
-      gscM: months.length ? await q.q<{ month: string; days: number; clicks: number; impressions: number; non_brand_clicks: number }>(
+      gscM: months.length ? await keep(`gsc|${tenantId}|${span}|${brandRe}`, fresh?.gsc_pulled, () => q.q<{ month: string; days: number; clicks: number; impressions: number; non_brand_clicks: number }>(
         `select to_char(date,'YYYY-MM') as month, count(distinct date)::int as days, sum(clicks)::float8 clicks, sum(impressions)::float8 impressions, sum(case when query ~* $4 then 0 else clicks end)::float8 non_brand_clicks
-         from gsc_rows where tenant_id = $1 and search_type = 'web' and date between $2::date and $3::date group by 1`, [tenantId, `${months[0]}-01`, `${months[months.length - 1]}-${daysIn(months[months.length - 1])}`, brandRe]) : [],
-      ga4M: months.length ? await q.q<{ month: string; days: number; sessions: number; engaged_sessions: number; key_events: number }>(
+         from gsc_rows where tenant_id = $1 and search_type = 'web' and date between $2::date and $3::date group by 1`, [tenantId, ...span, brandRe])) : [],
+      ga4M: months.length ? await keep(`ga4|${tenantId}|${span}`, fresh?.ga4_pulled, () => q.q<{ month: string; days: number; sessions: number; engaged_sessions: number; key_events: number }>(
         `select to_char(date,'YYYY-MM') as month, count(distinct date)::int as days, sum(sessions)::float8 sessions, sum(engaged_sessions)::float8 engaged_sessions, sum(key_events)::float8 key_events
-         from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date between $2::date and $3::date group by 1`, [tenantId, `${months[0]}-01`, `${months[months.length - 1]}-${daysIn(months[months.length - 1])}`]) : [],
+         from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date between $2::date and $3::date group by 1`, [tenantId, ...span])) : [],
       models: await q.q<{ kind: string; status: string; algo: string | null; metrics: Record<string, unknown> | null; error: string | null; created_at: string }>(
         `select distinct on (kind) kind, status, algo, metrics, error, created_at from ml_models where campaign_id = $1 order by kind, created_at desc`, [c.id]),
       work: await q.q<{ workstream: string; status: string; n: number; hours: number }>(`select workstream, status, count(*)::int n, coalesce(sum(effort_hours),0)::float8 hours from work_items where campaign_id = $1 and fits_capacity and status <> 'dropped' group by 1, 2`, [c.id]),
@@ -34,13 +60,8 @@ export async function liveDashboard(tenantId: string, c: Campaign) {
         `select id, title, page, workstream, done_at, agent, action_id from work_items where campaign_id = $1 and status = 'done' and done_at is not null order by done_at desc limit 12`, [c.id]),
       algo: await q.q<{ engine: string; date: string | null; title: string; url: string; kind: string; official: boolean; summary: string | null; fetched_at: string }>(
         `select engine, to_char(date,'YYYY-MM-DD') date, title, url, kind, official, summary, fetched_at from algo_updates order by coalesce(date, fetched_at::date) desc limit 25`).catch(() => []),
-      fresh: await q.one<Record<string, string | null>>(
-        `select (select to_char(max(date),'YYYY-MM-DD') from gsc_rows where tenant_id = $1) gsc_date, (select max(pulled_at) from gsc_rows where tenant_id = $1) gsc_pulled,
-                (select to_char(max(date),'YYYY-MM-DD') from ga4_rows where tenant_id = $1) ga4_date, (select max(pulled_at) from ga4_rows where tenant_id = $1) ga4_pulled,
-                (select to_char(max(date),'YYYY-MM-DD') from rank_history where campaign_id = $2) rank_date, (select max(fetched_at) from domain_keywords where campaign_id = $2) sov_fetched,
-                (select max(fetched_at) from backlinks where campaign_id = $2) links_fetched, (select max(at) from ai_probes where campaign_id = $2) ai_at, (select max(crawled_at) from crawl_pages where campaign_id = $2 and is_own) crawl_at,
-                (select max(fetched_at) from algo_updates) algo_at`, [tenantId, c.id]),
-    })),
+      };
+    }),
   ]);
   const out = (a: string) => obj(d.runs.find((r) => r.agent === a && r.status === "done")?.output);
   const has = (a: string) => d.runs.some((r) => r.agent === a && r.status === "done");
