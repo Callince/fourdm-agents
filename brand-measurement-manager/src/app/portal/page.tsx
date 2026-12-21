@@ -19,7 +19,7 @@ type Period = { from: string; to: string };
 type BrandView = {
   brand: { id: string; name: string };
   brief: { name: string; start_date: string | null; end_date: string | null; currency: string } | null;
-  period: Period | null; compare: Period | null; groups: Group[];
+  period: Period | null; compare: Period | null; groups: (Omit<Group, "error"> & { error: boolean })[];
   reports: { id: string; kind: string; filename: string; size: number; created_at: string }[];
 };
 const ICON: Record<string, React.ComponentType<{ className?: string }>> = { docx: FileText, pptx: Presentation, xlsx: FileSpreadsheet };

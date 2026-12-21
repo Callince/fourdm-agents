@@ -5,16 +5,17 @@ import { z } from "zod";
 import { sys, sysOne, sysTx } from "./db";
 import { hashPassword, sha256, verifyPassword } from "./auth";
 import { ApiError, bad, conflict, notFound } from "./http";
+import { currencyOf, type Campaign } from "./campaigns";
 
 /**
  * The client portal (/portal). A client is a users row with role client_user and a "viewer" user_tenants row per brand
- * an admin ticked. Clients sign in here only, with their own cookie; their session rows are keyed sha256('portal|'+token)
- * so no other cookie of this app matches them, and getAuth (./auth) refuses a client_user whatever cookie or header it
- * comes with. Only /api/portal/* reads this session.
+ * an admin ticked. Clients sign in here only, with their own cookie; their session rows are keyed 'portal:'+sha256(token),
+ * which no sha256 the main app's cookie lookup computes can equal, and getAuth (./auth) refuses a client_user whatever
+ * cookie or header it comes with. Only /api/portal/* reads this session.
  */
 export const PORTAL_COOKIE = "bmm_portal";
 const DAYS = 14;
-const key = (token: string) => sha256(`portal|${token}`);
+const key = (token: string) => `portal:${sha256(token)}`;
 const isId = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 export const ClientInput = z.object({
@@ -65,11 +66,15 @@ export async function deleteClient(agencyId: string, id: string) {
   return (await sys(`delete from users where id = $1 and agency_id = $2 and role = 'client_user' returning id`, [id, agencyId])).length > 0;
 }
 
+let dummy: string | null = null;
+const dummyHash = () => (dummy ??= hashPassword(crypto.randomBytes(16).toString("hex")));
+
 /** A new portal session token for a client's email and password; null when they don't match a client. */
 export async function portalSignIn(email: string, password: string): Promise<string | null> {
   const u = await sysOne<{ id: string; password_hash: string }>(
     `select id, password_hash from users where lower(email) = $1 and role = 'client_user'`, [email.trim().toLowerCase()]);
-  if (!u || !verifyPassword(password, u.password_hash)) return null;
+  if (!u) { verifyPassword(password, dummyHash()); return null; } // the same work either way: timing does not tell which emails are clients
+  if (!verifyPassword(password, u.password_hash)) return null;
   const token = crypto.randomBytes(32).toString("base64url");
   await sys(`insert into sessions (token_hash, user_id, active_tenant_id, expires_at) values ($1, $2, null, $3)`,
     [key(token), u.id, new Date(Date.now() + DAYS * 864e5).toISOString()]);
@@ -105,6 +110,12 @@ export function brandOf(c: PortalClient, id: string | null) {
   if (!b) throw notFound("Brand");
   return b;
 }
+
+/** What a client may see of a module's headline: that it could not be measured, not the server's error text. */
+export const hideErrors = <T extends { error?: string }>(gs: T[]) => gs.map(({ error, ...g }) => ({ ...g, error: !!error }));
+
+/** The brief as a client sees it, with money in the brief's own currency. */
+export const briefFor = (c: Campaign) => ({ name: c.name, start_date: c.start_date, end_date: c.end_date, currency: currencyOf(c) });
 
 export const portalSignOut = (token: string) => sys(`delete from sessions where token_hash = $1`, [key(token)]);
 

@@ -45,5 +45,17 @@ test('an open path reaches the app unsigned, and a forged sign-in header is blan
   const sneaky = await get('/portal/../api/me');
   assert.equal(sneaky.status, 302, 'a path that leaves the portal is not let through');
   assert.equal(seen.length, 1, 'only the open request reached the app');
+
+  let upgraded = 0;
+  app.on('upgrade', (req, sock) => { upgraded++; sock.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'); });
+  front.on('upgrade', gw.upgrade);
+  const ws = await new Promise((ok, bad) => {
+    const r = http.request({ port, agent: false, path: '/api/portal/zzz', headers: { host: `${BMM}.apps.test`, connection: 'Upgrade', upgrade: 'websocket' } });
+    r.on('upgrade', (res, sock) => { sock.destroy(); ok('101'); });
+    r.on('response', res => { res.resume(); ok(String(res.statusCode)); });
+    r.on('error', () => ok('closed')); r.end();
+  });
+  assert.notEqual(ws, '101', 'no unsigned WebSocket tunnel through an open path');
+  assert.equal(upgraded, 0);
   front.close(); app.close();
 });

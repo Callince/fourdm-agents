@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { createAuth, sha256, type AgencyRole, type Auth } from "@fourdm/core/auth";
+import { SERVICE_HEADERS } from "@fourdm/core/service";
 import { sys, sysOne } from "./db";
 
 // Sign-in and sessions are shared code (@fourdm/core, ../fourdm-core), set up here with this app's cookie name.
@@ -75,6 +76,10 @@ export async function gatewayAuth(p: GatewayPerson): Promise<Auth | null> {
 
 export async function getAuth(): Promise<Auth | null> {
   const p = await gatewayPerson();
+  // Behind the dashboard the gateway names the person on every request; one without a person is the factory's service
+  // call or nobody (the client portal's open paths). Cookie sessions are never read there, so no crafted cookie that
+  // happens to match a sessions row (the rows keyed sha256('gateway|'+id), say) signs anyone in.
+  if (!p && gatewayMode() && (await headers()).get(SERVICE_HEADERS.token) == null) return null;
   const a = p ? await gatewayAuth(p) : await core.getAuth();
   return a?.role === "client_user" ? null : a; // clients sign in at /portal only, whatever cookie they bring here
 }
@@ -91,11 +96,15 @@ export async function setActiveTenant(tenantId: string) {
   );
 }
 
-/** Gives a person one brand, or takes it away. Giving one makes their account here (no password) when they have none. */
+/**
+ * Gives a person one brand, or takes it away. Giving one makes their account here (no password) when they have none.
+ * False, and nothing changed, when the email is a client login (those are managed on the Clients page, ./portal).
+ */
 export async function allotBrand(agencyId: string, b: { email: string; name?: string; brandId: string; allowed: boolean }) {
+  if ((await sysOne<{ role: AgencyRole }>(`select role from users where lower(email) = $1`, [b.email]))?.role === "client_user") return false;
   if (!b.allowed) {
     await sys(`delete from user_tenants where tenant_id = $2 and user_id = (select id from users where lower(email) = $1)`, [b.email, b.brandId]);
-    return;
+    return true;
   }
   const u = (await sysOne<{ id: string }>(
     `insert into users (agency_id, email, name, password_hash, role) values ($1, $2, $3, $4, 'agency_member')
@@ -103,12 +112,14 @@ export async function allotBrand(agencyId: string, b: { email: string; name?: st
     [agencyId, b.email, b.name || b.email.split("@")[0], NO_PASSWORD],
   ))!;
   await sys(`insert into user_tenants (user_id, tenant_id) values ($1, $2) on conflict do nothing`, [u.id, b.brandId]);
+  return true;
 }
 
 /** Every person's allotted brands, for the dashboard's Admin page. */
 export const allotments = (agencyId: string) =>
   sys<{ email: string; role: AgencyRole; brand_ids: string[] }>(
     `select u.email, u.role, coalesce(array_agg(ut.tenant_id::text) filter (where ut.tenant_id is not null), '{}') as brand_ids
-       from users u left join user_tenants ut on ut.user_id = u.id where u.agency_id = $1 group by u.email, u.role order by u.email`,
+       from users u left join user_tenants ut on ut.user_id = u.id where u.agency_id = $1 and u.role <> 'client_user'
+      group by u.email, u.role order by u.email`,
     [agencyId],
   );

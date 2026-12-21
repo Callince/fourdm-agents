@@ -1,5 +1,5 @@
 import { publicRoute } from "@/server/http";
-import { brandOf, requireClient } from "@/server/portal";
+import { brandOf, briefFor, hideErrors, requireClient } from "@/server/portal";
 import { latestCampaign } from "@/server/campaigns";
 import { listExports } from "@/server/exports";
 import { scopeOf, type Scope } from "@/server/measure/period";
@@ -18,9 +18,9 @@ export const GET = publicRoute(async ({ req }) => {
   const files = await listExports(brand.id, c.id);
   return {
     brand,
-    brief: { name: c.name, start_date: c.start_date, end_date: c.end_date, currency: (c as { currency?: string }).currency ?? "INR" },
+    brief: briefFor(c),
     period: s?.period ?? null, compare: s?.compare ?? null,
-    groups: s ? await groups(s) : [],
+    groups: s ? hideErrors(await groups(s)) : [],
     reports: files.filter((f) => (f.qa as { report?: boolean } | null)?.report === true)
       .map((f) => ({ id: f.id, kind: f.kind, filename: f.filename, size: Number(f.size), created_at: f.created_at })),
   };

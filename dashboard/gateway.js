@@ -65,6 +65,7 @@ function createGateway({ auth, byKey, ensureUp }) {
     const key = keyOf(req.headers.host);
     const fakeRes = { headersSent: false, writeHead(code, h) { this.code = code; this.h = h; }, end() { socket.end(`HTTP/1.1 ${this.code || 403} Denied\r\nConnection: close\r\n\r\n`); }, setHeader() {} };
     const g = key && gate(req, fakeRes, key); if (!g) { if (!key) socket.destroy(); return; }
+    if (!g.user) return socket.destroy(); // the client portal needs no WebSocket: no unsigned tunnels through an open path
     const up = net.connect(g.app.port, '127.0.0.1', () => {
       const h = headersFor(req, g.user);
       up.write(`${req.method} ${req.url} HTTP/1.1\r\n` + Object.entries(h).map(([k, v]) => `${k}: ${v}`).join('\r\n') + '\r\n\r\n');

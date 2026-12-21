@@ -35,6 +35,7 @@ assert.equal((await call("POST", "/api/admin/clients", { headers: member, json: 
 console.log("  ✓ a member of staff who is not an admin cannot see or add clients");
 
 assert.equal((await call("POST", "/api/portal/login", { json: { email: "meera@client.test", password: "wrong-password" } })).status, 401);
+assert.equal((await call("POST", "/api/portal/login", { json: { email: "meera@client.test", password: "x".repeat(201) } })).status, 422, "an over-long password is refused before it is hashed");
 const login = await call("POST", "/api/portal/login", { json: { email: "meera@client.test", password: "client-pass-123" } });
 ok(login, "portal login");
 const cookie = login.setCookie.map((c) => c.split(";")[0]).find((c) => c.startsWith("bmm_portal="));
@@ -61,6 +62,8 @@ console.log("  ✓ unticking a brand hides it at once; only ticked brands and th
 assert.equal((await call("GET", "/api/me", { cookie })).status, 401, "the portal cookie does not open the main app");
 assert.equal((await call("GET", "/api/me", { cookie: `bmm_session=portal|${token}` })).status, 401, "nor does its token as a main-app cookie");
 assert.equal((await call("GET", "/api/me", { headers: { "x-forwarded-user": "meera@client.test", "x-forwarded-admin": "1" } })).status, 401, "nor a dashboard header with the client's email");
+const bossId = ok(await call("GET", "/api/me", { headers: admin }), "admin me").user.id;
+assert.equal((await call("GET", "/api/me", { cookie: `bmm_session=gateway|${bossId}` })).status, 401, "behind the dashboard, no cookie signs anyone in to the main app");
 console.log("  ✓ a client is nobody in the main app, whatever cookie or header they bring");
 
 ok(await call("POST", "/api/portal/logout", { cookie }), "portal logout");

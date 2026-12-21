@@ -3,7 +3,7 @@ import { ApiError, body, clientIp, publicRoute } from "@/server/http";
 import { loginFailed, loginOk, loginThrottle } from "@/server/auth";
 import { portalSignIn, setPortalCookie } from "@/server/portal";
 
-const Input = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email"), password: z.string().min(1, "Enter your password") });
+const Input = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email"), password: z.string().min(1, "Enter your password").max(200, "That password is too long") });
 
 /** Client portal sign-in: client accounts only, with the same attempt limit as the app's own sign-in. */
 export const POST = publicRoute(async ({ req }) => {

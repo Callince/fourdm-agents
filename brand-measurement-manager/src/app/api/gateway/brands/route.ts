@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { authed, body, forbidden, notFound } from "@/server/http";
+import { authed, body, conflict, forbidden, notFound } from "@/server/http";
 import { allotBrand, allotments, gatewayMode, type Auth } from "@/server/auth";
 
 // The Apps Dashboard's Admin page reads and sets here which brands each person may open. The dashboard calls as the
@@ -29,6 +29,7 @@ export const POST = authed(async ({ req, auth }) => {
   adminsOnly(auth);
   const b = await body(req, Input);
   if (!auth.tenantIds.includes(b.brandId)) throw notFound("Brand");
-  await allotBrand(auth.agencyId, b);
+  if (!(await allotBrand(auth.agencyId, b)))
+    throw conflict("That email is a client login", "Client logins and their brands are managed on Brand Measurement Manager's Clients page.");
   return { ok: true };
 });

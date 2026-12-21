@@ -3,8 +3,8 @@
 //   BMM_DATA_DIR=$(mktemp -d) BMM_LLM=off BMM_PROVIDERS=off BMM_AUTO_PULL=off BMM_SCHEDULER=off node --conditions=react-server --import tsx scripts/portal-test.mts
 import assert from "node:assert/strict";
 import { sys, sysOne } from "@/server/db";
-import { gatewayAuth, hashPassword } from "@/server/auth";
-import { deleteClient, listClients, portalClient, portalSignIn, saveClient } from "@/server/portal";
+import { allotBrand, allotments, gatewayAuth, hashPassword } from "@/server/auth";
+import { briefFor, deleteClient, hideErrors, listClients, portalClient, portalSignIn, saveClient } from "@/server/portal";
 
 const a = (await sysOne<{ id: string }>(`insert into agencies (name) values ('Test agency') returning id`))!;
 const other = (await sysOne<{ id: string }>(`insert into agencies (name) values ('Other agency') returning id`))!;
@@ -57,6 +57,17 @@ assert.equal(await gatewayAuth({ email: "meera@client.test", isAdmin: false }), 
 assert.equal(await gatewayAuth({ email: "meera@client.test", isAdmin: true }), null, "even if the dashboard calls them an admin");
 assert.equal((await sysOne<{ role: string }>(`select role from users where id = $1`, [id]))!.role, "client_user", "and their account stays a client");
 console.log("  ✓ the main app refuses a client, whatever the dashboard says");
+
+assert.equal(await allotBrand(a.id, { email: "meera@client.test", brandId: voltra, allowed: true }), false, "the dashboard's brand ticks cannot reach a client login");
+assert.equal(await allotBrand(a.id, { email: "meera@client.test", brandId: aroma, allowed: false }), false);
+assert.deepEqual(names(await portalClient(t2)), ["Aroma"], "nor take a brand away from one");
+assert.equal((await allotments(a.id)).some((p) => p.email === "meera@client.test"), false, "clients are not listed on the dashboard's Admin page");
+console.log("  ✓ a client login and a staff member with the same email never mix");
+
+assert.deepEqual(hideErrors([{ key: "perf", error: "relation ad_rows does not exist at /srv/x" }, { key: "seo" }]), [{ key: "perf", error: true }, { key: "seo", error: false }]);
+const brief = { name: "B", start_date: "2026-01-01", end_date: "2026-01-31", budget: { currency: "usd" }, business_value: null } as unknown as Parameters<typeof briefFor>[0];
+assert.deepEqual(briefFor(brief), { name: "B", start_date: "2026-01-01", end_date: "2026-01-31", currency: "USD" });
+console.log("  ✓ clients see that a figure is missing, not the server's error, and money in the brief's own currency");
 
 assert.equal(await deleteClient(a.id, id), true);
 assert.equal(await portalClient(t2), null, "deleting a client signs them out");
