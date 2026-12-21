@@ -158,11 +158,12 @@ $('#form').onsubmit = async e => {
 };
 
 async function access(){
-  const [{ access }, apps] = await Promise.all([(await fetch('/api/admin/access')).json(), (await fetch('/api/apps')).json()]);
+  // Not named `access`: the change handlers below call access() to redraw, and that name would hide this function.
+  const [{ access: allowed }, apps] = await Promise.all([(await fetch('/api/admin/access')).json(), (await fetch('/api/apps')).json()]);
   $('#ahead').innerHTML = `<tr><th>App</th>${DEPTS.map(d => `<th class="c">${esc(d.name)}</th>`).join('')}</tr>`;
   $('#access').innerHTML = apps.map(a => `<tr data-k="${a.key}"><td><div class="app"><span>${a.emoji}</span>${esc(a.name)}
-      ${DEPTS.some(d => access[d.id].includes(a.key)) ? '' : '<span class="tag off">admin only</span>'}</div></td>
-    ${DEPTS.map(d => `<td class="c"><input type="checkbox" data-d="${d.id}" ${access[d.id].includes(a.key) ? 'checked' : ''} aria-label="${esc(d.name)} can use ${esc(a.name)}"></td>`).join('')}</tr>`).join('');
+      ${DEPTS.some(d => allowed[d.id].includes(a.key)) ? '' : '<span class="tag off">admin only</span>'}</div></td>
+    ${DEPTS.map(d => `<td class="c"><input type="checkbox" data-d="${d.id}" ${allowed[d.id].includes(a.key) ? 'checked' : ''} aria-label="${esc(d.name)} can use ${esc(a.name)}"></td>`).join('')}</tr>`).join('');
   document.querySelectorAll('#access input').forEach(el => el.onchange = async () => {
     const key = el.closest('tr').dataset.k;
     try { await post('/api/admin/access', { department: el.dataset.d, key, allowed: el.checked }); toast('Saved'); access(); }
