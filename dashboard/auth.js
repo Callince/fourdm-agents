@@ -6,15 +6,17 @@ const { DatabaseSync } = require('node:sqlite');
 
 const DEPARTMENTS = [
   { id: 'seo', name: 'SEO' }, { id: 'ppc', name: 'PPC' }, { id: 'dev', name: 'Development' },
-  { id: 'content', name: 'Content' }, { id: 'social', name: 'Social Media' }
+  { id: 'content', name: 'Content' }, { id: 'social', name: 'Social Media' }, { id: 'brand', name: 'Brand' }
 ];
-// Starting point only; Admin → "Department access" edits it. Apps in no department are admin-only (e.g. HireAI).
+// Starting point only, for a new database; Admin → "Department access" edits it. A department added later starts with no
+// apps on an existing database: tick its apps there. Apps in no department are admin-only (e.g. HireAI).
 const DEFAULT_ACCESS = {
   seo: ['seo-avatar', 'seo-team', 'seo-audit', 'seoplus', 'seoaudit', 'seo-campaign-manager', 'brand-measurement-manager', 'brain'],
   ppc: ['performance-team', 'perfaudit', 'campaign-manager', 'audienceplus', 'brand-measurement-manager', 'brain'],
   dev: ['website-factory', 'webtester', 'aesthetic', 'brain'],
   content: ['content-team', 'strategy-team', 'strategy-builder', 'narrative', 'narrative-modern', 'tvgrab', 'brain'],
-  social: ['social-team', 'social-team-open', 'social-team-final', 'influencerplus', 'rplus', 'qplus', 'narrative', 'narrative-modern', 'brain']
+  social: ['social-team', 'social-team-open', 'social-team-final', 'influencerplus', 'rplus', 'qplus', 'narrative', 'narrative-modern', 'brain'],
+  brand: ['brand-measurement-manager']
 };
 const COOKIE = 'fd_session', OAUTH_COOKIE = 'fd_oauth', SESSION_DAYS = 30;
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
