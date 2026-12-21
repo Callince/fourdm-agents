@@ -1,5 +1,6 @@
 import "server-only";
 import { tx } from "../db";
+import { breathe } from "../lag";
 import { brandDomain, CAMPAIGN_COLS, type Campaign } from "../campaigns";
 import { asArr, asNum, asStr, obj, strList } from "../agents/shared";
 
@@ -73,23 +74,35 @@ async function kept<T>(key: string, stamp: string, read: () => Promise<T[]>): Pr
   return rows;
 }
 
+// ponytail: the 90 days are read ten at a time, each slice in its own transaction with a pause between, so a request
+// waits for one slice (~1.5 s for the biggest brand on the server) rather than the whole read (~14 s after a Search
+// Console refresh). Same sums: every day is read whole. `$2`/`$3` are the slice's first and last day.
+async function byDay<T>(tenantId: string, to: string, sql: string, openEnd = false): Promise<T[]> {
+  const out: T[] = [];
+  for (let back = 89; back >= 0; back -= 10) {
+    const last = back < 10 && openEnd ? "9999-12-31" : addDays(to, 9 - back); // GA4 runs past Search Console's newest day
+    out.push(...(await tx([tenantId], (q) => q.q<T>(sql, [tenantId, addDays(to, -back), last]))));
+    await breathe();
+  }
+  return out;
+}
+
 async function funnelSnap(tenantId: string) {
-  const d = await tx([tenantId], async (q) => {
-    const mx = await q.one<{ gsc: string | null; ga4: string | null; gsc_pulled: string | null; ga4_pulled: string | null }>(
-      `select (select to_char(max(date),'YYYY-MM-DD') from gsc_rows where tenant_id = $1 and search_type = 'web') gsc, (select to_char(max(date),'YYYY-MM-DD') from ga4_rows where tenant_id = $1 and channel = 'Organic Search') ga4,
-              ${["gsc", "ga4"].map((s) => `(select max(pulled_at) from ${s}_rows where tenant_id = $1 and date >= (select max(date) from ${s}_rows where tenant_id = $1) - 7) ${s}_pulled`).join(", ")}`, [tenantId]);
-    // ponytail: every pull rewrites the newest days, so the last week holds the latest pull; over all rows this read
-    // millions of them and held the database for up to 48 s after each brand's hourly refresh.
-    // The funnel covers one window for every stage. Search Console is the slower source, so its newest day sets the window.
-    const to = mx?.gsc ?? mx?.ga4 ?? null;
-    if (!to) return { mx, to: null as string | null, gd: [], ad: [] };
-    const gd = await kept(`gsc|${tenantId}`, JSON.stringify([to, mx?.gsc_pulled]), () => q.q<{ date: string; clicks: number; impressions: number }>(
-      `select to_char(date,'YYYY-MM-DD') date, sum(clicks)::float8 clicks, sum(impressions)::float8 impressions from gsc_rows where tenant_id = $1 and search_type = 'web' and date > $2::date - 90 group by 1 order by 1`, [tenantId, to]));
-    const ad = await kept(`ga4|${tenantId}`, JSON.stringify([to, mx?.ga4_pulled]), () => q.q<{ date: string; sessions: number; engaged: number; key_events: number; leads: number; purchases: number; revenue: number }>(
+  const mx = await tx([tenantId], (q) => q.one<{ gsc: string | null; ga4: string | null; gsc_pulled: string | null; ga4_pulled: string | null }>(
+    `select (select to_char(max(date),'YYYY-MM-DD') from gsc_rows where tenant_id = $1 and search_type = 'web') gsc, (select to_char(max(date),'YYYY-MM-DD') from ga4_rows where tenant_id = $1 and channel = 'Organic Search') ga4,
+            ${["gsc", "ga4"].map((s) => `(select max(pulled_at) from ${s}_rows where tenant_id = $1 and date >= (select max(date) from ${s}_rows where tenant_id = $1) - 7) ${s}_pulled`).join(", ")}`, [tenantId]));
+  // ponytail: every pull rewrites the newest days, so the last week holds the latest pull; over all rows this read
+  // millions of them and held the database for up to 48 s after each brand's hourly refresh.
+  // The funnel covers one window for every stage. Search Console is the slower source, so its newest day sets the window.
+  const to = mx?.gsc ?? mx?.ga4 ?? null;
+  const d = !to ? { mx, to: null as string | null, gd: [], ad: [] } : {
+    mx, to,
+    gd: await kept(`gsc|${tenantId}`, JSON.stringify([to, mx?.gsc_pulled]), () => byDay<{ date: string; clicks: number; impressions: number }>(tenantId, to,
+      `select to_char(date,'YYYY-MM-DD') date, sum(clicks)::float8 clicks, sum(impressions)::float8 impressions from gsc_rows where tenant_id = $1 and search_type = 'web' and date between $2::date and $3::date group by 1 order by 1`)),
+    ad: await kept(`ga4|${tenantId}`, JSON.stringify([to, mx?.ga4_pulled]), () => byDay<{ date: string; sessions: number; engaged: number; key_events: number; leads: number; purchases: number; revenue: number }>(tenantId, to,
       `select to_char(date,'YYYY-MM-DD') date, sum(sessions)::float8 sessions, sum(engaged_sessions)::float8 engaged, sum(key_events)::float8 key_events, sum(leads)::float8 leads, sum(purchases)::float8 purchases, sum(revenue)::float8 revenue
-       from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date > $2::date - 90 group by 1 order by 1`, [tenantId, to]));
-    return { mx, to, gd, ad };
-  });
+       from ga4_rows where tenant_id = $1 and channel = 'Organic Search' and date between $2::date and $3::date group by 1 order by 1`, true)),
+  };
   const now = iso(new Date());
   if (!d.to) return { as_of: new Date().toISOString(), has_data: false, stages: [], daily: [], note: "Neither Search Console nor GA4 has stored organic rows — connect them on Connect accounts.", gsc_to: null, ga4_to: null, lag_days: null, lag_note: GSC_LAG_NOTE };
   const from = addDays(d.to, -27), pFrom = addDays(d.to, -55), pTo = addDays(d.to, -28);

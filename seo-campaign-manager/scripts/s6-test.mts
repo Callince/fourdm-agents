@@ -209,6 +209,9 @@ ok("live dashboard: states the Search Console lag", /two to three days late/.tes
   const same = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)); // summed per day first: the last digits may differ
   ok("funnel: the 28-day totals equal the stored rows", same(val(f1, "clicks").value, w.cur) && same(val(f1, "clicks").prev, w.prev) && same(val(f1, "sessions").value, w.ses),`clicks ${val(f1, "clicks").value} vs ${w.cur}, prev ${val(f1, "clicks").prev} vs ${w.prev}, sessions ${val(f1, "sessions").value} vs ${w.ses}`);
   ok("funnel: a second reading gives the same totals", JSON.stringify((await fun()).stages) === JSON.stringify(f1.stages));
+  const [n90] = await tx([tenantId], (q) => q.q<{ days: number; clicks: number }>(`select count(distinct date)::int days, sum(clicks)::float8 clicks from gsc_rows where tenant_id = $1 and search_type = 'web' and date > $2::date - 90 and date <= $2::date`, [tenantId, f1.window.to]));
+  const shown = f1.daily.filter((x: any) => x.clicks != null);
+  ok("funnel: the 90 days, read in slices, hold every day once", shown.length === n90.days && new Set(shown.map((x: any) => x.date)).size === shown.length && same(shown.reduce((s: number, x: any) => s + x.clicks, 0), n90.clicks), `${shown.length} days vs ${n90.days}`);
   await tx([tenantId], (q) => q.q(`insert into gsc_rows (tenant_id, source, date, query, page, clicks, impressions, pulled_at) values ($1, 'demo', $2::date, 'zz funnel check', '/', 1000, 1000, now() + interval '1 minute')`, [tenantId, f1.window.to]));
   const f2 = await fun();
   ok("funnel: a new pull is in the totals at once", same(val(f2, "clicks").value, val(f1, "clicks").value + 1000),`${val(f1, "clicks").value} -> ${val(f2, "clicks").value}`);
