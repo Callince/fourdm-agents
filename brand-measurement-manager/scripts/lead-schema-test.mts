@@ -1,0 +1,20 @@
+// Boots a scratch database, applies the schema, creates the demo audit and prints the plan.
+import { fixture } from "./_fixture.mts";
+import { sys, tx } from "@/server/db";
+import { getCampaign } from "@/server/campaigns";
+import { planFor } from "@/server/agents/pipeline";
+import { putCells, getCells, fillCells } from "@/server/cells";
+const { tenantId, campaignId } = await fixture();
+const c = await getCampaign(tenantId, campaignId);
+console.log("audit:", c.name, c.start_date, "→", c.end_date, c.objective_type, c.depth, c.cost_cap_usd, c.competitors.length, "competitors");
+const tables = await sys<{ n: number }>(`select count(*)::int n from information_schema.tables where table_schema = 'public'`);
+console.log("tables:", tables[0].n);
+const p = await planFor(c);
+console.log("plan:", p.depth, p.total_usd, "cap", p.cap_usd, p.dropped);
+await putCells(tenantId, campaignId, "S5", [{ id: "S5.mei.account", label: "MEI", value: 1.12, unit: "x" }, { id: "S6.cpa.x", label: "CPA", value: 1240.4, unit: "currency" }]);
+const cells = await getCells(tenantId, campaignId);
+console.log(cells.map((x) => `${x.cell_id}=${x.display}`).join(" | "));
+console.log(fillCells("CPA was {{S6.cpa.x}} and MEI {{S5.mei.account}}; {{nope}}", new Map(cells.map((x) => [x.cell_id, x]))));
+await tx([tenantId], (q) => q.q(`select 1 from fact_daily limit 1`));
+console.log("OK");
+process.exit(0);

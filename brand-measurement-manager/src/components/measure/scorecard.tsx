@@ -1,0 +1,92 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { ArrowRight, MessagesSquare, Sparkles } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ErrorState, LoadingBlock } from "@/components/ui/states";
+import { useApi } from "@/lib/api";
+import { MeasureBar, periodLabel, useMeasure } from "@/lib/period";
+import type { Basis, Delta, Period } from "@/lib/measure";
+import { BasisBadge, DeltaChip, show } from "@/components/measure/perf/ui";
+import { ago, fmt } from "@/lib/utils";
+
+type Tile = { key: string; label: string; unit: "money" | "int" | "pct" | "score" | "num" | "x"; delta: Delta; good: "up" | "down" | "none"; basis?: Basis; note?: string };
+type Group = { key: string; part: 1 | 2 | 3; title: string; href: string; accent: string; tiles: Tile[]; note?: string; band?: { label: string; tone: string; read: string } | null; error?: string };
+type Payload = {
+  campaign: { id: string; name: string; brand: string; is_demo: boolean; currency: string }; period: Period; compare: Period | null; groups: Group[];
+  council: { id: string; headline: string; findings: { title: string; kind: string; agree: number; of: number }[]; mode: "council" | "rules"; created_at: string } | null;
+};
+const PARTS: Record<1 | 2 | 3, { title: string; sub: string }> = {
+  1: { title: "Part 1 · Performance", sub: "What ran, where, what it cost and how far it filled the audience funnel" },
+  2: { title: "Part 2 · Website audience", sub: "How people move on the site, who they are, and how connected they are to the brand" },
+  3: { title: "Part 3 · Organic search", sub: "What SEO achieved in the period and what it did for the brand" },
+};
+const val = (t: Tile, currency: string) => t.delta.now == null ? "—" : t.unit === "score" ? fmt(t.delta.now, 1) : t.unit === "num" ? fmt(t.delta.now, 2) : show(t.delta.now, t.unit, currency, true);
+
+/** The whole brand on one screen for the chosen period: every module's headline figures, grouped by the three parts. */
+export function Scorecard() {
+  const m = useMeasure();
+  const state = useApi<Payload>(m.campaign ? m.withP("/api/measure/overview") : null);
+  if (!m.campaign) return null;
+  const d = state.data;
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="font-display text-xl font-bold">Brand scorecard</h2>
+          <p className="text-sm text-muted-foreground">{m.period ? periodLabel(m.period) : ""}{m.compare ? ` · against ${periodLabel(m.compare)}` : ""}</p>
+        </div>
+        <MeasureBar m={m} />
+      </div>
+      {state.loading && !d ? <LoadingBlock rows={6} /> : state.error && !d ? <ErrorState error={state.error} onRetry={state.reload} /> : d ? (
+        <>
+          <Card className="overflow-hidden border-0 text-white shadow-lg" style={{ background: "linear-gradient(135deg, var(--m-settings), var(--m-overview))" }}>
+            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-xs font-semibold text-white/85"><Sparkles className="size-4" /> Insight council{d.council ? ` · ${d.council.mode === "council" ? "read by the panel" : "read by rules"} ${ago(d.council.created_at)}` : ""}</p>
+                <p className="mt-1.5 font-display text-xl font-bold leading-snug sm:text-2xl">{d.council ? d.council.headline : "No council read of this period yet"}</p>
+                {d.council ? (
+                  <ul className="mt-2 space-y-1 text-sm text-white/90">{d.council.findings.map((f, i) => <li key={i}>• {f.title}{f.of > 0 ? ` (${f.agree} of ${f.of} analysts)` : ""}</li>)}</ul>
+                ) : <p className="mt-1 text-sm text-white/85">Several models from different labs read these figures and say what they mean, with every number checked.</p>}
+              </div>
+              <Button asChild variant="secondary" className="shrink-0"><Link href={m.href("/insights")}><MessagesSquare /> {d.council ? "Open the full read" : "Convene the council"}</Link></Button>
+            </CardContent>
+          </Card>
+          {([1, 2, 3] as const).map((p) => (
+            <div key={p} className="space-y-3">
+              <div><h3 className="font-display text-base font-bold">{PARTS[p].title}</h3><p className="text-xs text-muted-foreground">{PARTS[p].sub}</p></div>
+              <div className="grid gap-3 xl:grid-cols-2">
+                {d.groups.filter((g) => g.part === p).map((g) => (
+                  <Card key={g.key} className="overflow-hidden">
+                    <CardContent className="p-0">
+                      <Link href={m.href(g.href)} className="group flex items-center justify-between gap-2 border-b px-4 py-3 hover:bg-muted/50">
+                        <span className="flex items-center gap-2 font-display text-sm font-bold"><span className="size-2.5 rounded-full" style={{ background: g.accent }} />{g.title}
+                          {g.band && <Badge variant={g.band.tone === "good" ? "success" : g.band.tone === "bad" ? "danger" : "warning"}>{g.band.label}</Badge>}</span>
+                        <ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5" />
+                      </Link>
+                      {g.error ? <p className="px-4 py-4 text-sm text-muted-foreground">Could not be measured for this period: {g.error}</p> : g.tiles.length === 0 ? <p className="px-4 py-4 text-sm text-muted-foreground">{g.note || "Nothing measured for this period yet."}</p> : (
+                        <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3">
+                          {g.tiles.slice(0, 6).map((t) => (
+                            <div key={t.key} className="min-w-0 bg-card px-4 py-3">
+                              <dt className="flex items-center gap-1 text-[11px] leading-tight text-muted-foreground"><span className="line-clamp-2">{t.label}</span><BasisBadge basis={t.basis} note={t.note} /></dt>
+                              <dd className="mt-1 font-display text-xl font-bold tabular">{val(t, d.campaign.currency)}</dd>
+                              <dd className="mt-0.5">{t.delta.before != null || t.delta.change != null ? <DeltaChip d={t.delta} good={t.good} compactText /> : <span className="text-xs text-muted-foreground">&nbsp;</span>}</dd>
+                            </div>
+                          ))}
+                          {Array.from({ length: (6 - (Math.min(g.tiles.length, 6) % 6)) % 6 }).map((_, i) => <div key={`pad${i}`} aria-hidden className="bg-card" />)}
+                        </dl>
+                      )}
+                      {!g.error && g.tiles.length > 0 && (g.band?.read || g.note) && <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">{g.band?.read || g.note}</p>}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ))}
+        </>
+      ) : null}
+    </section>
+  );
+}

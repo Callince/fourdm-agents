@@ -1,0 +1,30 @@
+{
+  "name": "@fourdm/core",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Shared sign-in, secrets vault, Brand Record, rules, currency table, model gateway and evidence register for the fourdm apps.",
+  "type": "module",
+  "exports": {
+    "./db": "./src/db.ts",
+    "./auth": "./src/auth.ts",
+    "./vault": "./src/vault.ts",
+    "./brand-record": "./src/brand-record.ts",
+    "./sso": "./src/sso.ts",
+    "./shared-vault": "./src/shared-vault.ts",
+    "./rules": "./src/rules.ts",
+    "./fx": "./src/fx.ts",
+    "./fx-table": "./src/fx-table.ts",
+    "./gateway": "./src/gateway.ts",
+    "./evidence": "./src/evidence.ts",
+    "./service": "./src/service.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "next": ">=16",
+    "@electric-sql/pglite": "^0.5.8",
+    "pg": "^8.23.0",
+    "server-only": "*"
+  }
+}
