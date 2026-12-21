@@ -56,7 +56,7 @@
 </main>
 <script>
 const $ = s => document.querySelector(s);
-const ICON = { seo:['🔎','#2D7FF9'], ppc:['📈','#F08A00'], dev:['🛠️','#7C4DFF'], content:['✍️','#FF4F9A'], social:['📣','#00A383'] };
+const ICON = { seo:['🔎','#2D7FF9'], ppc:['📈','#F08A00'], dev:['🛠️','#7C4DFF'], content:['✍️','#FF4F9A'], social:['📣','#00A383'], brand:['🏷️','#C99700'] };
 const qs = new URLSearchParams(location.search);
 const next = qs.get('next') || '/';
 if (qs.get('error')) { $('#err').textContent = qs.get('error'); $('#err').hidden = false; }

@@ -165,6 +165,7 @@ const LOOK = {
   dev:     { e:'🛠️', c:'#7C4DFF', tint:'#ece4ff', g:[['#6a3cff','#b44dff'],['#8a4dff','#d04dff'],['#5b4bff','#8f6bff']] },
   content: { e:'✍️', c:'#FF4F9A', tint:'#ffe1f0', g:[['#ff3d8b','#ff7a59'],['#e83e8c','#b44dff'],['#ff5a5f','#ff9f1c']] },
   social:  { e:'📣', c:'#00A383', tint:'#dcf7ef', g:[['#00a383','#35d39a'],['#0f9d6e','#7ccf3f'],['#079a9a','#3fd0c0']] },
+  brand:   { e:'🏷️', c:'#C99700', tint:'#fff6d6', g:[['#c99700','#f5c542'],['#b8860b','#e9b949'],['#d4a017','#ffd166']] },
 };
 const ADMIN_ONLY = { id:'admin-only', name:'Admin only', e:'🔐', c:'#6b7488', tint:'#eef0f6', g:[['#5d6785','#8b95b3']] };
 let ME = null, CATS = [];   // CATS = the department sections this person sees, in order
@@ -272,7 +273,8 @@ async function start(){
   const r = await fetch('/api/me'); if (!r.ok) return location.replace('/login');
   const j = await r.json(); ME = j.user;
   if (!ME.department && !ME.isAdmin) return location.replace('/login#department');
-  const depts = j.departments.map(d => ({ ...d, ...LOOK[d.id] }));
+  // A department with no entry in LOOK still gets a look, so its section draws.
+  const depts = j.departments.map(d => ({ ...d, ...(LOOK[d.id] || { e:'🗂️', c:ADMIN_ONLY.c, tint:ADMIN_ONLY.tint, g:ADMIN_ONLY.g }) }));
   CATS = ME.isAdmin ? [...depts, ADMIN_ONLY] : depts.filter(d => d.id === ME.department);
   document.querySelectorAll('.adm').forEach(el => el.hidden = !ME.isAdmin);
   const dept = depts.find(d => d.id === ME.department);
