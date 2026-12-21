@@ -44,6 +44,7 @@ const NO_PASSWORD = "!";
  */
 async function gatewayUser(p: GatewayPerson): Promise<UserRow | null> {
   let u = await sysOne<UserRow>(`select ${USER} from users where lower(email) = $1`, [p.email]);
+  if (u?.role === "client_user") return null; // a portal client (./portal) is nobody in the main app
   if (!u && p.isAdmin) {
     const a = await sysOne<{ id: string }>(`select id from agencies order by created_at limit 1`);
     if (!a) return null; // first-run setup has not happened yet
@@ -74,7 +75,8 @@ export async function gatewayAuth(p: GatewayPerson): Promise<Auth | null> {
 
 export async function getAuth(): Promise<Auth | null> {
   const p = await gatewayPerson();
-  return p ? gatewayAuth(p) : core.getAuth();
+  const a = p ? await gatewayAuth(p) : await core.getAuth();
+  return a?.role === "client_user" ? null : a; // clients sign in at /portal only, whatever cookie they bring here
 }
 
 export async function setActiveTenant(tenantId: string) {
