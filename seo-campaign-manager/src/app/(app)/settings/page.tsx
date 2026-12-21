@@ -12,7 +12,7 @@ import { Async } from "@/components/ui/states";
 import { api, useApi, type ApiClientError } from "@/lib/api";
 import { ago } from "@/lib/utils";
 
-type Key = { kind: string; label: string; group: "models" | "tools"; fields: string[]; used: string; docs: string; placeholder: string; configured: boolean; source: "brand" | "workspace" | "shared" | null; from?: string };
+type Key = { kind: string; label: string; group: "models" | "tools"; fields: string[]; used: string; docs: string; placeholder: string; configured: boolean; source: "brand" | "workspace" | "shared" | null; from?: string; off?: boolean };
 type Route = { task: string; label: string; why: string; default: { provider: string; model: string }; current: { provider: string; model: string; effort?: string } };
 type Data = { keys: Key[]; routes: Route[]; usage: { task: string; provider: string; model: string; calls: number; tokens_in: number; tokens_out: number; cost_usd: number | null; last_at: string }[]; anthropicModels: { id: string; label: string; inPerM: number; outPerM: number }[]; off: boolean };
 type Cat = { models: { id: string; name: string; inPerM: number | null; outPerM: number | null }[] };
@@ -48,10 +48,17 @@ function KeyCard({ k, onDone }: { k: Key; onDone: () => void }) {
     <Card><CardContent className="space-y-3 p-5">
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-display font-bold">{k.label}</p>
-        {k.configured ? <Badge variant="success"><CheckCircle2 /> {k.source === "brand" ? "Saved for this brand" : k.source === "workspace" ? `Using the workspace key (saved while on ${k.from})` : "Using the agency's shared key"}</Badge> : <Badge variant="warning">Not configured</Badge>}
+        {k.off ? <Badge variant="muted">Not used in this app</Badge> : k.configured ? <Badge variant="success"><CheckCircle2 /> {k.source === "brand" ? "Saved for this brand" : k.source === "workspace" ? `Using the workspace key (saved while on ${k.from})` : "Using the agency's shared key"}</Badge> : <Badge variant="warning">Not configured</Badge>}
         <a href={k.docs} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">Get a key <ExternalLink className="size-3" /></a>
       </div>
       <p className="text-sm text-muted-foreground">{k.used}</p>
+      {k.off ? (
+        // ponytail: switched off (SCM_AHREFS unset), so there is nothing to test; the full card returns when it is turned on.
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex-1 text-sm text-muted-foreground">Ahrefs is switched off in this app, so no key here is used or checked. DataForSEO supplies backlinks, authority and keyword figures instead.{k.source === "brand" ? " A key is still saved for this brand; remove it if you no longer need it." : ""}</p>
+          {k.source === "brand" && <Button variant="ghost" onClick={remove}>Remove</Button>}
+        </div>
+      ) : (<>
       <div className="flex flex-wrap gap-2">
         {needsLogin && (
           <label className="flex max-w-[15rem] flex-1 flex-col gap-1 text-xs font-semibold">
@@ -68,6 +75,7 @@ function KeyCard({ k, onDone }: { k: Key; onDone: () => void }) {
       </div>
       {needsLogin && <p className="text-xs text-muted-foreground">Find both in your DataForSEO dashboard under <b>API Access</b>: the API login is your account e-mail and the API key is the &quot;API password&quot; shown there (not your sign-in password). If you paste the long encoded value from DataForSEO&apos;s cURL example as the API key, leave the login empty — it is recognised and never encoded twice.</p>}
       {test && <p className={`flex items-start gap-2 text-sm ${test.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>{test.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <XCircle className="mt-0.5 size-4 shrink-0" />}<span>{test.message}</span></p>}
+      </>)}
     </CardContent></Card>
   );
 }

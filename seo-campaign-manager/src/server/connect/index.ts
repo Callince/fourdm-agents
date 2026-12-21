@@ -124,7 +124,7 @@ export async function overview(tenantId: string, origin?: string) {
       required: REQUIRED_KEYS.length,
       requiredReady: required.filter(usable).length,
       limited: items.filter((i) => i.state === "limited").length,
-      failed: items.filter((i) => i.state === "failed").length,
+      failed: items.filter((i) => i.state === "failed" && i.kind !== "auto").length, // an automatic source not found is "Not used"
       firstPartyReady: firstParty.filter(usable).length,
       anyReady: items.some(usable),
       missing: required.filter((i) => !usable(i)).map((i) => ({ key: i.key, label: i.label, impact: IMPACT[i.key] ?? "" })),

@@ -6,7 +6,7 @@ import { ANTHROPIC_MODELS, TASKS, cleanKey, providerKey, resolveRoute, serviceKe
 import { saveProviderKey } from "./connect/creds";
 import { ConnectError } from "./connect/google";
 import { testWindsorKey } from "./connect/windsor";
-import { clearProviderStatusCache, providerDetail } from "./providers";
+import { ahrefsEnabled, clearProviderStatusCache, providerDetail } from "./providers";
 
 /**
  * Keys this app uses. Model keys (OpenRouter, Anthropic) and tool keys (Windsor.ai, DataForSEO,
@@ -31,7 +31,7 @@ export async function keyStatus(tenantId: string) {
       workspaceCredential(tenantId, k.kind).catch(() => null),
     ]);
     const source = !effective ? null : ws?.own ? ("brand" as const) : ws ? ("workspace" as const) : ("shared" as const);
-    return { kind: k.kind, label: k.label, group: k.group, fields: k.fields as readonly string[], used: k.used, docs: k.docs, placeholder: k.placeholder, configured: !!effective, source, from: ws && !ws.own ? ws.brand : "" };
+    return { kind: k.kind, label: k.label, group: k.group, fields: k.fields as readonly string[], used: k.used, docs: k.docs, placeholder: k.placeholder, configured: !!effective, source, from: ws && !ws.own ? ws.brand : "", off: k.kind === "ahrefs" && !ahrefsEnabled() };
   }));
 }
 

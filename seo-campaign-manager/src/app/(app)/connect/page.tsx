@@ -35,7 +35,8 @@ function Readiness({ o, builderHref, brand }: { o: Overview; builderHref: string
   const required = o.items.filter((i) => i.group === "required");
   const all = r.requiredReady === r.required;
   const canGo = r.firstPartyReady > 0 || o.demo;
-  const count = (st: ConnState) => o.items.filter((i) => i.state === st && i.kind !== "info").length;
+  // An automatic source that isn't found (the GA4 BigQuery export) is "Not used", as its card says, not a failure.
+  const count = (st: ConnState) => o.items.filter((i) => i.state === st && i.kind !== "info" && !(i.kind === "auto" && st === "failed")).length;
   const headline = o.demo
     ? "Demo brand — running on bundled demo data"
     : all
