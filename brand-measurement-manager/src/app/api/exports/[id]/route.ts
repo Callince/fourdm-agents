@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { notFound, tenantRoute } from "@/server/http";
 import { exportFile } from "@/server/exports";
 
-const MIME: Record<string, string> = {
+export const MIME: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

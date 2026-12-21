@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { sys, sysOne, sysTx } from "./db";
 import { hashPassword, sha256, verifyPassword } from "./auth";
-import { bad, conflict, notFound } from "./http";
+import { ApiError, bad, conflict, notFound } from "./http";
 
 /**
  * The client portal (/portal). A client is a users row with role client_user and a "viewer" user_tenants row per brand
@@ -90,6 +90,20 @@ export async function portalClient(token: string | null | undefined): Promise<Po
     `select t.id, t.name from user_tenants ut join tenants t on t.id = ut.tenant_id where ut.user_id = $1 and t.agency_id = $2 order by t.name`,
     [u.id, u.agency_id]);
   return { id: u.id, name: u.name, email: u.email, brands };
+}
+
+/** The signed-in client of this request, or a 401. */
+export async function requireClient(): Promise<PortalClient> {
+  const c = await portalClient(await portalToken());
+  if (!c) throw new ApiError(401, "unauthenticated", "Please sign in", "Your session ended, or you were signed out.");
+  return c;
+}
+
+/** One of the client's ticked brands, or a 404: a brand not ticked for them does not exist as far as they can tell. */
+export function brandOf(c: PortalClient, id: string | null) {
+  const b = c.brands.find((x) => x.id === id);
+  if (!b) throw notFound("Brand");
+  return b;
 }
 
 export const portalSignOut = (token: string) => sys(`delete from sessions where token_hash = $1`, [key(token)]);

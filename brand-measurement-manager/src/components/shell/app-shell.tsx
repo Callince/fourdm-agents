@@ -116,7 +116,7 @@ function SidebarBody({ auth, onNavigate }: { auth: ShellAuth; onNavigate?: () =>
       <Link href="/overview" onClick={onNavigate} className="px-1 pt-1"><Logo /></Link>
       <TenantSwitcher auth={auth} onDone={onNavigate} />
       <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1" aria-label="Main">
-        {NAV.map((n, i) => {
+        {NAV.filter((n) => !("adminOnly" in n) || auth.user.role === "agency_admin").map((n, i) => {
           const active = path === n.href || path.startsWith(n.href + "/");
           return (
             <React.Fragment key={n.href}>

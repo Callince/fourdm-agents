@@ -39,7 +39,8 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
   }
   if (!res.ok) {
     const err = (data as { error?: { code?: string; message?: string; hint?: string; fields?: Record<string, string>; requestId?: string } })?.error;
-    if (res.status === 401 && typeof window !== "undefined" && !url.includes("/api/auth/")) {
+    // The client portal handles its own 401 (it shows its sign-in): clients have no /login.
+    if (res.status === 401 && typeof window !== "undefined" && !url.includes("/api/auth/") && !url.includes("/api/portal/")) {
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
     }
     throw new ApiClientError(

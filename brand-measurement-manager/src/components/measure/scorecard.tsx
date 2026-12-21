@@ -12,18 +12,18 @@ import type { Basis, Delta, Period } from "@/lib/measure";
 import { BasisBadge, DeltaChip, show } from "@/components/measure/perf/ui";
 import { ago, fmt } from "@/lib/utils";
 
-type Tile = { key: string; label: string; unit: "money" | "int" | "pct" | "score" | "num" | "x"; delta: Delta; good: "up" | "down" | "none"; basis?: Basis; note?: string };
-type Group = { key: string; part: 1 | 2 | 3; title: string; href: string; accent: string; tiles: Tile[]; note?: string; band?: { label: string; tone: string; read: string } | null; error?: string };
+export type Tile = { key: string; label: string; unit: "money" | "int" | "pct" | "score" | "num" | "x"; delta: Delta; good: "up" | "down" | "none"; basis?: Basis; note?: string };
+export type Group = { key: string; part: 1 | 2 | 3; title: string; href: string; accent: string; tiles: Tile[]; note?: string; band?: { label: string; tone: string; read: string } | null; error?: string };
 type Payload = {
   campaign: { id: string; name: string; brand: string; is_demo: boolean; currency: string }; period: Period; compare: Period | null; groups: Group[];
   council: { id: string; headline: string; findings: { title: string; kind: string; agree: number; of: number }[]; mode: "council" | "rules"; created_at: string } | null;
 };
-const PARTS: Record<1 | 2 | 3, { title: string; sub: string }> = {
+export const PARTS: Record<1 | 2 | 3, { title: string; sub: string }> = {
   1: { title: "Part 1 · Performance", sub: "What ran, where, what it cost and how far it filled the audience funnel" },
   2: { title: "Part 2 · Website audience", sub: "How people move on the site, who they are, and how connected they are to the brand" },
   3: { title: "Part 3 · Organic search", sub: "What SEO achieved in the period and what it did for the brand" },
 };
-const val = (t: Tile, currency: string) => t.delta.now == null ? "—" : t.unit === "score" ? fmt(t.delta.now, 1) : t.unit === "num" ? fmt(t.delta.now, 2) : show(t.delta.now, t.unit, currency, true);
+export const val = (t: Tile, currency: string) => t.delta.now == null ? "—" : t.unit === "score" ? fmt(t.delta.now, 1) : t.unit === "num" ? fmt(t.delta.now, 2) : show(t.delta.now, t.unit, currency, true);
 
 /** The whole brand on one screen for the chosen period: every module's headline figures, grouped by the three parts. */
 export function Scorecard() {

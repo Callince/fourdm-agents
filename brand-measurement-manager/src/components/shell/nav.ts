@@ -1,9 +1,9 @@
 import {
   LayoutDashboard, ClipboardList, PlugZap, Workflow, Settings, Wrench, TerminalSquare, IndianRupee, Filter, MessageSquareQuote, Telescope,
-  Route, UsersRound, Shapes, HeartHandshake, TrendingUp, Sparkles, FileBarChart,
+  Route, UsersRound, Shapes, HeartHandshake, TrendingUp, Sparkles, FileBarChart, Contact,
 } from "lucide-react";
 
-/** `section` starts a new labelled group in the sidebar. */
+/** `section` starts a new labelled group in the sidebar; `adminOnly` items show for agency admins only. */
 export const NAV = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard, accent: "var(--m-overview)" },
   { href: "/insights", label: "Insight council", icon: Sparkles, accent: "var(--m-settings)", flagship: true },
@@ -28,4 +28,5 @@ export const NAV = [
 
   { href: "/fixer", label: "Code Fixer", icon: Wrench, accent: "var(--m-fixer)", section: "Workspace" },
   { href: "/settings", label: "Settings", icon: Settings, accent: "var(--m-settings)" },
+  { href: "/clients", label: "Clients", icon: Contact, accent: "var(--m-aiq)", adminOnly: true },
 ] as const;
