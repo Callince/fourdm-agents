@@ -34,7 +34,8 @@ export function runPy<T = unknown>(command: string, input: unknown, opts: { time
     if (opts.signal?.aborted) return reject(new Stopped());
     const child = spawn(pythonBin(), ["-m", "sb", command], {
       cwd: PY_DIR,
-      env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", PYTHONWARNINGS: "ignore" },
+      // PYTHONUTF8: on Windows Python reads piped stdin as cp1252, so ₹, —, ” arrive garbled (and lxml then refuses them).
+      env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", PYTHONWARNINGS: "ignore", PYTHONUTF8: "1" },
       stdio: ["pipe", "pipe", "pipe"],
       detached: true, // its own process group, so a stop also ends the crawler / browser it started
     });

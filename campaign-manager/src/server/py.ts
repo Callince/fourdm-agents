@@ -26,7 +26,8 @@ export function runPy<T = unknown>(command: string, input: unknown, opts: { time
   return new Promise((resolve, reject) => {
     const child = spawn(pythonBin(), ["-m", "pcm", command], {
       cwd: PY_DIR,
-      env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", PYTHONWARNINGS: "ignore" },
+      // PYTHONUTF8: on Windows Python reads piped stdin as cp1252, so ₹, —, ” arrive garbled (and lxml then refuses them).
+      env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", PYTHONWARNINGS: "ignore", PYTHONUTF8: "1" },
       stdio: ["pipe", "pipe", "pipe"],
     });
     const out: Buffer[] = [];
