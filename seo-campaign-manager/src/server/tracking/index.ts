@@ -74,13 +74,15 @@ async function kept<T>(key: string, stamp: string, read: () => Promise<T[]>): Pr
   return rows;
 }
 
-// ponytail: the 90 days are read ten at a time, each slice in its own transaction with a pause between, so a request
-// waits for one slice (~1.5 s for the biggest brand on the server) rather than the whole read (~14 s after a Search
-// Console refresh). Same sums: every day is read whole. `$2`/`$3` are the slice's first and last day.
+// ponytail: the 90 days are read SLICE days at a time, each slice in its own transaction with a pause between, so a
+// request waits for one slice rather than the whole read (~14 s for the biggest brand on the server after a Search
+// Console refresh; 3.2 s at ten-day slices). Same sums: every day is read whole. `$2`/`$3` are the slice's first and
+// last day.
+const SLICE = 5;
 async function byDay<T>(tenantId: string, to: string, sql: string, openEnd = false): Promise<T[]> {
   const out: T[] = [];
-  for (let back = 89; back >= 0; back -= 10) {
-    const last = back < 10 && openEnd ? "9999-12-31" : addDays(to, 9 - back); // GA4 runs past Search Console's newest day
+  for (let back = 89; back >= 0; back -= SLICE) {
+    const last = back < SLICE && openEnd ? "9999-12-31" : addDays(to, SLICE - 1 - back); // GA4 runs past Search Console's newest day
     out.push(...(await tx([tenantId], (q) => q.q<T>(sql, [tenantId, addDays(to, -back), last]))));
     await breathe();
   }
