@@ -562,7 +562,9 @@ export function pullFirstParty(tenantId: string, opts: { onLog?: PullLog } = {})
     const t0 = Date.now();
     const r = await run(tenantId, { ga4: 3, gsc: gscDue ? 7 : 0, mode: "hourly", record: false }, opts.onLog ?? (() => {}));
     if (gscDue && r.ok) gscHourly.set(tenantId, Date.now());
-    if (r.rows.ga4 || r.rows.gsc || !r.ok) console.log(`[refresh hourly · ${tenantId.slice(0, 8)}] ok=${r.ok} GA4 ${r.rows.ga4} rows${gscDue ? `, Search Console ${r.rows.gsc} rows` : ""} in ${Math.round((Date.now() - t0) / 1000)}s`);
+    // A failed refresh says why: nothing else records it (an hourly run keeps no pull history).
+    const reason = r.ok ? "" : ` — ${r.messages.map((m) => m.slice(0, 300)).join(" | ")}`;
+    if (r.rows.ga4 || r.rows.gsc || !r.ok) console.log(`[refresh hourly · ${tenantId.slice(0, 8)}] ok=${r.ok} GA4 ${r.rows.ga4} rows${gscDue ? `, Search Console ${r.rows.gsc} rows` : ""} in ${Math.round((Date.now() - t0) / 1000)}s${reason}`);
     return r;
   });
 }
