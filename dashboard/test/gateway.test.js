@@ -1,0 +1,49 @@
+// The client portal's door through the gateway: Brand Measurement Manager's /portal is reached without a dashboard
+// session, with the sign-in headers blanked; nothing else is. Run: node --test test/gateway.test.js
+const test = require('node:test');
+const assert = require('assert');
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
+const { createAuth } = require('../auth');
+const { createGateway } = require('../gateway');
+
+const BMM = 'brand-measurement-manager';
+const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dash-gw-')), 'auth.sqlite');
+const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
+
+test('only the portal paths of Brand Measurement Manager are open', () => {
+  const auth = createAuth({ file: tmp(), env: { DASHBOARD_PUBLIC_URL: 'https://apps.test' }, appKeys: () => [BMM, 'seoplus'] });
+  const gw = createGateway({ auth, byKey: () => null, ensureUp: async () => {} });
+  for (const p of ['/portal', '/portal/', '/portal?x=1', '/api/portal/login', '/api/portal/brand?id=1', '/_next/static/chunks/a.js', '/favicon.ico'])
+    assert.equal(gw.openPath(BMM, p), true, p);
+  for (const p of ['/', '/overview', '/api/me', '/login', '/portalx', '/api/portalx', '/portal/../api/me', '/portal/%2e%2e/api/me',
+    '/portal/%2E%2E/overview', '/api/portal/..%2f..%2fapi/me', '/_next/static/../../api/me', '/_next/image?url=x', '//api/me'])
+    assert.equal(gw.openPath(BMM, p), false, p);
+  assert.equal(gw.openPath('seoplus', '/portal'), false, 'no other app has an open door');
+});
+
+test('an open path reaches the app unsigned, and a forged sign-in header is blanked', async () => {
+  const seen = [];
+  const app = http.createServer((req, res) => { seen.push({ url: req.url, headers: req.headers }); res.end('portal'); });
+  const appPort = await listen(app);
+  const auth = createAuth({ file: tmp(), env: { DASHBOARD_PUBLIC_URL: 'https://apps.test' }, appKeys: () => [BMM] });
+  const gw = createGateway({ auth, byKey: k => (k === BMM ? { key: BMM, name: 'Brand Measurement Manager', port: appPort } : null), ensureUp: async () => {} });
+  const front = http.createServer((req, res) => gw.handle(req, res, gw.keyOf(req.headers.host)));
+  const port = await listen(front);
+  const get = (p, extra = {}) => new Promise((ok, bad) => http.get({ port, agent: false, path: p, headers: { host: `${BMM}.apps.test`, ...extra } }, r => {
+    let b = ''; r.on('data', d => b += d); r.on('end', () => ok({ status: r.statusCode, headers: r.headers, body: b })); }).on('error', bad));
+
+  const open = await get('/api/portal/me', { 'x-forwarded-user': 'boss@fourdm.com', 'x-forwarded-admin': '1', cookie: 'bmm_portal=t' });
+  assert.equal(open.status, 200);
+  assert.equal(open.body, 'portal');
+  const h = seen.at(-1).headers;
+  assert.equal(h['x-forwarded-user'], '', 'nobody is signed in to the dashboard here');
+  assert.equal(h['x-forwarded-admin'], '0');
+  assert.equal(h.cookie, 'bmm_portal=t', "the portal's own cookie gets through");
+
+  const closed = await get('/api/me', { 'x-forwarded-user': 'boss@fourdm.com' });
+  assert.equal(closed.status, 302, 'everything else still needs the dashboard sign-in');
+  const sneaky = await get('/portal/../api/me');
+  assert.equal(sneaky.status, 302, 'a path that leaves the portal is not let through');
+  assert.equal(seen.length, 1, 'only the open request reached the app');
+  front.close(); app.close();
+});

@@ -17,10 +17,22 @@ function createGateway({ auth, byKey, ensureUp }) {
 <title>${title}</title><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;color:#221a45;background:#fff8f0">
 <div style="max-width:440px;text-align:center"><h2>${title}</h2><p style="color:#756f93">${body}</p><p><a href="${auth.publicUrl}/">Back to the Apps Dashboard</a></p></div>`);
   };
+  // Brand Measurement Manager's client portal: its clients are outside the agency and have no dashboard account, so
+  // these paths reach the app without one. The app checks its own portal sign-in there, and x-forwarded-user goes
+  // blank so nobody arrives as a dashboard person. A path that changes when normalised ("..", encoded dots or
+  // slashes) is never open.
+  const OPEN = { 'brand-measurement-manager': /^\/(?:portal\/?|api\/portal\/[^?]*|_next\/static\/[^?]*|favicon\.ico)$/ };
+  function openPath(key, url) {
+    const re = OPEN[key]; if (!re) return false;
+    const raw = String(url || '').split('?')[0];
+    let norm; try { norm = new URL(raw, 'http://x').pathname; } catch { return false; }
+    return norm === raw && !/%2e|%2f|%5c|\\/i.test(raw) && re.test(raw);
+  }
   // Decide what may happen to this request. { app } = forward; otherwise a response was sent.
   function gate(req, res, key) {
     const app = byKey(key);
     if (!app) return page(res, 404, 'No such app', `Nothing is published at ${key}.${base}.`), null;
+    if (openPath(key, req.url)) return { app, user: null };
     const user = auth.sessionUser(req);
     if (!user) {
       const next = `https://${req.headers.host}${req.url}`;
@@ -31,8 +43,8 @@ function createGateway({ auth, byKey, ensureUp }) {
     return { app, user };
   }
   const headersFor = (req, user) => ({ ...req.headers, cookie: auth.stripOwnCookies(req.headers.cookie),
-    'x-forwarded-host': req.headers.host, 'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https', 'x-forwarded-user': user.email,
-    'x-forwarded-admin': user.isAdmin ? '1' : '0' }); // always set, so a value the browser sent never gets through
+    'x-forwarded-host': req.headers.host, 'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https', 'x-forwarded-user': user ? user.email : '',
+    'x-forwarded-admin': user?.isAdmin ? '1' : '0' }); // always set (blank on an open path), so a value the browser sent never gets through
 
   function handle(req, res, key) {
     const g = gate(req, res, key); if (!g) return;
@@ -63,7 +75,7 @@ function createGateway({ auth, byKey, ensureUp }) {
     up.on('close', () => socket.destroy()); socket.on('close', () => up.destroy()); // one side gone → close the other (no leaked sockets)
   }
 
-  return { keyOf, handle, upgrade };
+  return { keyOf, openPath, handle, upgrade };
 }
 
 module.exports = { createGateway };
