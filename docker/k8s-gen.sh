@@ -28,7 +28,7 @@ declare -A DIR=(
 # key → extra env vars beyond PORT (same opt-ins docker-compose.yml sets today)
 declare -A EXTRA=(
   [campaign-manager]="FIXER_ALLOW_REMOTE=1" [seo-campaign-manager]="FIXER_ALLOW_REMOTE=1"
-  [strategy-builder]="FIXER_ALLOW_REMOTE=1" [brand-measurement-manager]="FIXER_ALLOW_REMOTE=1"
+  [strategy-builder]="FIXER_ALLOW_REMOTE=1" [brand-measurement-manager]="FIXER_ALLOW_REMOTE=1 BMM_GATEWAY=1"
 )
 
 keys=("${!PORT[@]}")

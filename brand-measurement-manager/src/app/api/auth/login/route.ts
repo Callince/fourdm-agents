@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { ApiError, body, clientIp, publicRoute } from "@/server/http";
+import { ApiError, body, clientIp, forbidden, publicRoute } from "@/server/http";
 import { sys, sysOne } from "@/server/db";
-import { createSession, loginFailed, loginOk, loginThrottle, verifyPassword } from "@/server/auth";
+import { createSession, gatewayMode, loginFailed, loginOk, loginThrottle, verifyPassword } from "@/server/auth";
 
 const Input = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email"), password: z.string().min(1, "Enter your password") });
 
 export const POST = publicRoute(async ({ req }) => {
+  if (gatewayMode()) throw forbidden("Sign in through the Apps Dashboard");
   const { email, password } = await body(req, Input);
   const key = `${email}|${clientIp(req)}`;
   const wait = loginThrottle(key);

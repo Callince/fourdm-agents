@@ -106,7 +106,8 @@ function SidebarBody({ auth, onNavigate }: { auth: ShellAuth; onNavigate?: () =>
   const path = usePathname();
   const router = useRouter();
   async function logout() {
-    await api.post("/api/auth/logout").catch(() => {});
+    const r = await api.post<{ to?: string }>("/api/auth/logout").catch(() => null);
+    if (r?.to) return window.location.assign(r.to); // behind the Apps Dashboard: signing out happens there
     router.push("/login");
     router.refresh();
   }

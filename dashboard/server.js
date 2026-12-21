@@ -51,6 +51,16 @@ const APPS = [
   { key: 'tvgrab',           name: 'tvgrab+',           port: 4980, emoji: '📺', desc: 'Scheduled TV-style screen grabs from YouTube channels, with brand L-band / Aston creatives placed on them', label: 'com.fourdm.tvgrab', dir: `${ROOT}/tvgrab`, log: `${ROOT}/tvgrab/data/service.log` }
 ];
 const byKey = k => APPS.find(a => a.key === k);
+
+// Brand Measurement Manager keeps which brands each person may open (its user_tenants). Admin reads and sets them there,
+// calling it the way the gateway does: as the signed-in admin.
+function bmmBrands(req, res, user) {
+  const up = http.request({ host: '127.0.0.1', port: byKey('brand-measurement-manager').port, method: req.method, path: '/api/gateway/brands',
+    headers: { 'content-type': 'application/json', 'x-forwarded-user': user.email, 'x-forwarded-admin': '1' } },
+    r => { res.writeHead(r.statusCode, { 'Content-Type': 'application/json' }); r.pipe(res); });
+  up.on('error', () => json(res, 502, { error: 'Brand Measurement Manager is not answering' }));
+  req.pipe(up);
+}
 const onboard = require('./onboard/hub');
 
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
@@ -145,6 +155,7 @@ const server = http.createServer({ maxHeaderSize: 262144 }, async (req, res) => 
     if (req.method !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) return json(res, 403, { error: 'Cross-origin request refused' });
     const user = auth.sessionUser(req);
     if (await auth.handle(req, res, u, user)) return; // /auth/*, /api/me, /api/admin/*
+    if (p === '/api/admin/bmm-brands' && user?.isAdmin) return bmmBrands(req, res, user);
     if (!user || (!user.department && !user.isAdmin)) {
       if (p.startsWith('/api/')) return json(res, 401, { error: user ? 'Pick your department first' : 'Sign in first' });
       return go(res, user ? '/login#department' : '/login?next=' + encodeURIComponent(req.url));

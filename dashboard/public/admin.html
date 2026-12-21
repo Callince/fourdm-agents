@@ -92,6 +92,10 @@
   <h2>Department access</h2>
   <p>Tick the apps each department can see and open. Admins always see everything; an app with no ticks is admin-only. Changes apply at once.</p>
   <div class="panel"><table><thead id="ahead"></thead><tbody id="access"></tbody></table></div>
+
+  <h2>Brand Measurement Manager brands</h2>
+  <p>Tick the brands each person can open in Brand Measurement Manager; they see only those. Admins see every brand. Someone with no ticks gets an "ask your admin" page, and their department also needs the app above. Changes apply at once.</p>
+  <div class="panel"><table><thead id="bhead"></thead><tbody id="brands"></tbody></table></div>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -99,7 +103,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 function toast(m, bad){ const t = $('#toast'); t.textContent = m; t.classList.toggle('bad', !!bad); t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400); }
 const post = async (url, body) => { const r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not save'); return j; };
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error?.message || j.error || 'Could not save'); return j; };
 const when = s => s ? new Date(s).toLocaleString([], { dateStyle:'medium', timeStyle:'short' }) : '—';
 let ME, DEPTS = [], USERS = [];
 
@@ -171,12 +175,29 @@ async function access(){
   });
 }
 
+// The brands live in Brand Measurement Manager; this asks it (through /api/admin/bmm-brands) which person has which.
+async function brands(){
+  const r = await fetch('/api/admin/bmm-brands'), j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('#bhead').innerHTML = ''; $('#brands').innerHTML = `<tr><td class="muted">${esc(j.error?.message || j.error || 'Brand Measurement Manager is not answering')}</td></tr>`; return; }
+  const has = Object.fromEntries(j.people.map(p => [p.email, p])), admin = `<td class="muted" colspan="${j.brands.length}">Admin in Brand Measurement Manager: sees every brand</td>`;
+  const people = USERS.filter(u => !u.isAdmin);
+  $('#bhead').innerHTML = `<tr><th>Person</th>${j.brands.map(b => `<th class="c">${esc(b.name)}${b.isDemo ? ' <span class="tag">demo</span>' : ''}</th>`).join('')}</tr>`;
+  $('#brands').innerHTML = people.map(u => `<tr data-e="${esc(u.email)}" data-n="${esc(u.name)}"><td><div class="who"><div><b>${esc(u.name || u.email)}</b><small>${esc(u.email)}</small></div></div></td>
+    ${has[u.email]?.admin ? admin : j.brands.map(b => `<td class="c"><input type="checkbox" data-b="${b.id}" ${(has[u.email]?.brandIds || []).includes(b.id) ? 'checked' : ''} aria-label="${esc(u.name || u.email)} can open ${esc(b.name)}"></td>`).join('')}</tr>`).join('')
+    || `<tr><td class="muted">Only admins so far, and they see every brand.</td></tr>`;
+  document.querySelectorAll('#brands input').forEach(el => el.onchange = async () => {
+    const tr = el.closest('tr');
+    try { await post('/api/admin/bmm-brands', { email: tr.dataset.e, name: tr.dataset.n, brandId: el.dataset.b, allowed: el.checked }); toast('Saved'); }
+    catch (e) { toast(e.message, true); el.checked = !el.checked; }
+  });
+}
+
 (async () => {
   const me = await fetch('/api/me'); if (!me.ok) return location.replace('/login?next=/admin');
   const j = await me.json(); ME = j.user; DEPTS = j.departments;
   if (!ME.isAdmin) return location.replace('/');
   $('#fDept').insertAdjacentHTML('beforeend', DEPTS.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join(''));
-  users(); access();
+  users().then(brands); access();
 })();
 </script>
 </body>

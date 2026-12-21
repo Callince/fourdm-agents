@@ -11,7 +11,7 @@ import { api, ApiClientError } from "@/lib/api";
 function Form() {
   const router = useRouter();
   const next = useSearchParams().get("next") || "/overview";
-  const [state, setState] = React.useState<{ needsSetup: boolean } | null>(null);
+  const [state, setState] = React.useState<{ needsSetup: boolean; gatewayEmail?: string | null } | null>(null);
   const [loadErr, setLoadErr] = React.useState<ApiClientError | null>(null);
   const [f, setF] = React.useState({ agencyName: "", name: "", email: "", password: "", loadDemo: true });
   const [err, setErr] = React.useState<ApiClientError | null>(null);
@@ -47,7 +47,7 @@ function Form() {
 
   const load = React.useCallback(() => {
     setLoadErr(null);
-    api.get<{ needsSetup: boolean; signedIn: boolean }>("/api/auth/state")
+    api.get<{ needsSetup: boolean; signedIn: boolean; gatewayEmail: string | null }>("/api/auth/state")
       .then((s) => (s.signedIn ? router.replace(next) : setState(s)))
       .catch(setLoadErr);
   }, [router, next]);
@@ -72,6 +72,18 @@ function Form() {
   if (!state) return <div className="space-y-3"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>;
   const setup = state.needsSetup;
   const fe = err?.fields ?? {};
+
+  // Signed in to the Apps Dashboard, but no brand here is allotted to them yet.
+  if (state.gatewayEmail && !setup)
+    return (
+      <div className="mb-2">
+        <h1 className="font-display text-3xl font-bold tracking-tight">No brand for you yet</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          You're signed in to the Apps Dashboard as <strong>{state.gatewayEmail}</strong>, but no Brand Measurement Manager brand is
+          allotted to you yet. Ask an admin to tick your brands under Admin → Brand Measurement Manager brands, then reload this page.
+        </p>
+      </div>
+    );
 
   if (reset)
     return (

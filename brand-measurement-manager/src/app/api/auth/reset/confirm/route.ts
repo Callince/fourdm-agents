@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ApiError, bad, body, clientIp, publicRoute } from "@/server/http";
-import { createSession, loginOk } from "@/server/auth";
+import { ApiError, bad, body, clientIp, forbidden, publicRoute } from "@/server/http";
+import { createSession, gatewayMode, loginOk } from "@/server/auth";
 import { confirmReset, RESET_FILE } from "@/server/reset";
 
 const Input = z.object({
@@ -10,6 +10,7 @@ const Input = z.object({
 });
 
 export const POST = publicRoute(async ({ req }) => {
+  if (gatewayMode()) throw forbidden("Sign in through the Apps Dashboard");
   const { email, code, password } = await body(req, Input);
   const r = await confirmReset(email, code, password);
   if (!r.ok) {
