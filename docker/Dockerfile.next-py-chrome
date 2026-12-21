@@ -1,5 +1,5 @@
-# For the 3 Next.js + Python/Selenium hybrid apps (campaign-manager, seo-campaign-manager,
-# strategy-builder). The Next.js side's own API routes shell out to <cwd>/.venv/bin/python, same as
+# For the Next.js + Python/Selenium hybrid apps (campaign-manager, seo-campaign-manager,
+# strategy-builder, brand-measurement-manager). The Next.js side's own API routes shell out to <cwd>/.venv/bin/python, same as
 # the plain Node hybrids — see Dockerfile.py-chrome.
 #
 # These 3 apps also have a "Code Fixer" (src/server/fixer/) that edits its own source, type-checks,
@@ -14,6 +14,9 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY . .
+# @fourdm/core: build-all.sh adds it as _fourdm-core/ for apps whose postinstall runs ../fourdm-core/install.mjs
+# (brand-measurement-manager). Out of /app, so the app's type check doesn't pick up a second copy of its source.
+RUN mkdir -p /fourdm-core && if [ -d _fourdm-core ]; then cp -r _fourdm-core/. /fourdm-core/ && rm -rf _fourdm-core; fi
 RUN npm ci --no-audit --no-fund --loglevel=error || npm install --no-audit --no-fund --loglevel=error
 RUN python3 -m venv .venv && .venv/bin/pip install -q --no-cache-dir --disable-pip-version-check -r requirements.txt
 RUN mkdir -p data && NODE_ENV=production node node_modules/next/dist/bin/next build
@@ -28,6 +31,7 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends python3 p
 RUN npm install -g @anthropic-ai/claude-code --no-audit --no-fund --loglevel=error
 WORKDIR /app
 COPY --from=builder /app /app
+COPY --from=builder /fourdm-core /fourdm-core
 # Fixer's own baseline: a git repo scoped to just this app, ignoring the same build artifacts the real
 # monorepo's .gitignore does (so node_modules/.venv/.next/data are never committed into image layers).
 RUN printf 'node_modules/\n.venv/\n.next/\ndata/\n*.log\n' > .gitignore \

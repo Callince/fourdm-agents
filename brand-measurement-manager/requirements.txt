@@ -1,0 +1,2 @@
+# The image template installs <app>/requirements.txt; this app keeps its pins with its Python code.
+-r python/requirements.txt

@@ -25,6 +25,7 @@ declare -A TEMPLATE=(
   [webtester]=node-py-chrome
   [audience-plus]=next
   [campaign-manager]=next-py-chrome [seo-campaign-manager]=next-py-chrome [strategy-builder]=next-py-chrome
+  [brand-measurement-manager]=next-py-chrome
   [website-factory]=fastapi-playwright
 )
 
@@ -49,6 +50,10 @@ for app in "${apps[@]}"; do
   [ "$restart" = 1 ] && docker image inspect "$image:latest" >/dev/null 2>&1 && docker tag "$image:latest" "$image:previous"
   ctx=$(mktemp)
   git ls-files -z -- "$app" | tar --null -T - --transform="s#^$app/##" -cf "$ctx"
+  # An app whose postinstall reads ../fourdm-core gets it as _fourdm-core/; the Dockerfile moves it to /fourdm-core.
+  if grep -q '\.\./fourdm-core' "$app/package.json" 2>/dev/null; then
+    git ls-files -z -- fourdm-core | tar --null -T - --transform="s#^fourdm-core/#_fourdm-core/#" -rf "$ctx"
+  fi
   tar -rf "$ctx" -C docker --transform="s#^Dockerfile\.$tpl\$#Dockerfile#" "Dockerfile.$tpl"
   if docker build -t "$image" -f Dockerfile - < "$ctx" > "/tmp/build-$key.log" 2>&1; then
     echo "[$(date +%T)] ok      $image"
