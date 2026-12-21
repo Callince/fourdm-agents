@@ -132,6 +132,12 @@ function createAuth({ file, env, appKeys }) {
     redirect(res, user.department || user.isAdmin ? next : '/login#department');
   }
 
+  // Ends this browser's dashboard session (and so every app's behind the gateway) and clears its cookie.
+  function signOut(req, res) {
+    const t = cookiesOf(req)[COOKIE]; if (t) db.prepare('delete from sessions where token_hash = ?').run(sha(t));
+    res.setHeader('Set-Cookie', `${COOKIE}=; ${cookieAttrs(0)}`);
+  }
+
   // Routes this module owns. Returns true when it handled the request.
   async function handle(req, res, u, user) {
     const p = u.pathname, M = req.method;
@@ -151,10 +157,7 @@ function createAuth({ file, env, appKeys }) {
       startSession(res, row.email);
       return redirect(res, user2.department || user2.isAdmin ? '/' : '/login#department'), true;
     }
-    if (p === '/auth/logout' && M === 'POST') {
-      const t = cookiesOf(req)[COOKIE]; if (t) db.prepare('delete from sessions where token_hash = ?').run(sha(t));
-      res.setHeader('Set-Cookie', `${COOKIE}=; ${cookieAttrs(0)}`); return json(res, 200, { ok: true }), true;
-    }
+    if (p === '/auth/logout' && M === 'POST') return signOut(req, res), json(res, 200, { ok: true }), true;
     if (p === '/api/me' && M === 'GET') return json(res, user ? 200 : 401, { user, departments: DEPARTMENTS, google: !!(clientId && clientSecret), domains }), true;
     if (p === '/api/me/department' && M === 'POST') { // first sign-in only; changing it later is an admin action
       if (!user) return json(res, 401, { error: 'Sign in first' }), true;
@@ -218,7 +221,7 @@ function createAuth({ file, env, appKeys }) {
     return `${publicUrl}/auth/link?t=${t}`;
   }
 
-  return { DEPARTMENTS, publicUrl, gateway, baseHost, sessionUser, allowedKeys, canSee, deptsOf, handle, createLoginLink, stripOwnCookies, _db: db };
+  return { DEPARTMENTS, publicUrl, gateway, baseHost, sessionUser, allowedKeys, canSee, deptsOf, handle, signOut, createLoginLink, stripOwnCookies, _db: db };
 }
 
 module.exports = { createAuth, checkClaims, stripOwnCookies, DEPARTMENTS, DEFAULT_ACCESS };

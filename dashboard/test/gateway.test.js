@@ -2,7 +2,7 @@
 // session, with the sign-in headers blanked; nothing else is. Run: node --test test/gateway.test.js
 const test = require('node:test');
 const assert = require('assert');
-const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), crypto = require('crypto');
 const { createAuth } = require('../auth');
 const { createGateway } = require('../gateway');
 
@@ -13,7 +13,7 @@ const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.ad
 test('only the portal paths of Brand Measurement Manager are open', () => {
   const auth = createAuth({ file: tmp(), env: { DASHBOARD_PUBLIC_URL: 'https://apps.test' }, appKeys: () => [BMM, 'seoplus'] });
   const gw = createGateway({ auth, byKey: () => null, ensureUp: async () => {} });
-  for (const p of ['/portal', '/portal/', '/portal?x=1', '/api/portal/login', '/api/portal/brand?id=1', '/_next/static/chunks/a.js', '/favicon.ico'])
+  for (const p of ['/signed-out', '/portal', '/portal/', '/portal?x=1', '/api/portal/login', '/api/portal/brand?id=1', '/_next/static/chunks/a.js', '/favicon.ico'])
     assert.equal(gw.openPath(BMM, p), true, p);
   for (const p of ['/', '/overview', '/api/me', '/login', '/portalx', '/api/portalx', '/portal/../api/me', '/portal/%2e%2e/api/me',
     '/portal/%2E%2E/overview', '/api/portal/..%2f..%2fapi/me', '/_next/static/../../api/me', '/_next/image?url=x', '//api/me'])
@@ -58,4 +58,27 @@ test('an open path reaches the app unsigned, and a forged sign-in header is blan
   assert.notEqual(ws, '101', 'no unsigned WebSocket tunnel through an open path');
   assert.equal(upgraded, 0);
   front.close(); app.close();
+});
+
+test('signing out on an app host ends the dashboard session, for a same-origin request only', async () => {
+  const auth = createAuth({ file: tmp(), env: { DASHBOARD_PUBLIC_URL: 'https://apps.test' }, appKeys: () => [BMM] });
+  const gw = createGateway({ auth, byKey: k => (k === BMM ? { key: BMM, name: 'Brand Measurement Manager', port: 1 } : null), ensureUp: async () => {} });
+  const front = http.createServer((req, res) => gw.handle(req, res, gw.keyOf(req.headers.host)));
+  const port = await listen(front);
+  const t = crypto.randomBytes(16).toString('hex');
+  auth._db.prepare('insert or replace into users (email, name, department) values (?, ?, ?)').run('a@fourdm.com', 'A', 'brand');
+  auth._db.prepare('insert into sessions (token_hash, email, expires) values (?, ?, ?)').run(crypto.createHash('sha256').update(t).digest('hex'), 'a@fourdm.com', Date.now() + 60e3);
+  const cookie = `fd_session=${t}`, signedIn = () => !!auth.sessionUser({ headers: { cookie } });
+  const post = origin => new Promise((ok, bad) => http.request({ port, agent: false, method: 'POST', path: '/__dashboard/signout',
+    headers: { host: `${BMM}.apps.test`, cookie, ...(origin ? { origin } : {}) } }, r => { r.resume(); r.on('end', () => ok(r)); }).on('error', bad).end());
+
+  assert.equal(signedIn(), true);
+  assert.equal((await post('https://evil.example')).statusCode, 403, 'another site cannot sign people out');
+  assert.equal((await post(null)).statusCode, 403);
+  assert.equal(signedIn(), true);
+  const r = await post(`https://${BMM}.apps.test`);
+  assert.equal(r.statusCode, 200);
+  assert.match(String(r.headers['set-cookie']), /fd_session=;.*Max-Age=0.*Domain=\.apps\.test/, 'the dashboard cookie is cleared for every app host');
+  assert.equal(signedIn(), false, 'the dashboard session is gone');
+  front.close();
 });

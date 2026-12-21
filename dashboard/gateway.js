@@ -21,7 +21,7 @@ function createGateway({ auth, byKey, ensureUp }) {
   // these paths reach the app without one. The app checks its own portal sign-in there, and x-forwarded-user goes
   // blank so nobody arrives as a dashboard person. A path that changes when normalised ("..", encoded dots or
   // slashes) is never open.
-  const OPEN = { 'brand-measurement-manager': /^\/(?:portal\/?|api\/portal\/[^?]*|_next\/static\/[^?]*|favicon\.ico)$/ };
+  const OPEN = { 'brand-measurement-manager': /^\/(?:portal\/?|signed-out|api\/portal\/[^?]*|_next\/static\/[^?]*|favicon\.ico)$/ };
   function openPath(key, url) {
     const re = OPEN[key]; if (!re) return false;
     const raw = String(url || '').split('?')[0];
@@ -46,7 +46,17 @@ function createGateway({ auth, byKey, ensureUp }) {
     'x-forwarded-host': req.headers.host, 'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https', 'x-forwarded-user': user ? user.email : '',
     'x-forwarded-admin': user?.isAdmin ? '1' : '0' }); // always set (blank on an open path), so a value the browser sent never gets through
 
+  // An app's own "Log out" (POST from its page, same origin only) ends the dashboard session here, since the app never
+  // sees the dashboard's cookie. Without it, signing out of an app would leave the person signed in to every app.
+  const SIGNOUT = '/__dashboard/signout';
+  function signOut(req, res) {
+    if (req.headers.origin !== `https://${req.headers.host}`) { res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end('{"ok":false}'); }
+    auth.signOut(req, res);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end('{"ok":true}');
+  }
+
   function handle(req, res, key) {
+    if (req.method === 'POST' && req.url === SIGNOUT && byKey(key)) return signOut(req, res);
     const g = gate(req, res, key); if (!g) return;
     const up = http.request({ host: '127.0.0.1', port: g.app.port, method: req.method, path: req.url, headers: headersFor(req, g.user) }, r => {
       res.writeHead(r.statusCode, r.headers); // set-cookie stays an array, so every cookie the app sets survives

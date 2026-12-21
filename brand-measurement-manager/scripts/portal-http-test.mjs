@@ -75,4 +75,10 @@ assert.equal((await call("GET", "/api/portal/me", { cookie: cookie2 })).status, 
 assert.equal(ok(await call("GET", "/api/admin/clients", { headers: admin }), "list after delete").clients.length, 0);
 console.log("  ✓ signing out and deleting the client both end the portal session");
 
+const out = ok(await call("POST", "/api/auth/logout", { headers: { ...admin, "x-forwarded-host": "brand-measurement-manager.apps.test" } }), "staff logout");
+assert.equal(out.signout, "/__dashboard/signout", "logging out also ends the dashboard sign-in");
+assert.equal(out.to, "/signed-out", "and lands on this app's signed-out page, not the dashboard");
+assert.equal((await call("GET", "/signed-out")).status, 200);
+console.log("  ✓ staff log out of the dashboard sign-in and land on this app's signed-out page");
+
 console.log("portal-http-test: all passed");
