@@ -12,7 +12,7 @@ const call = async (method, path, { headers = {}, json, cookie } = {}) => {
     headers: { ...headers, ...(json ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}) }, body: json ? JSON.stringify(json) : undefined });
   const text = await r.text();
   let body = null; try { body = JSON.parse(text); } catch {}
-  return { status: r.status, body, setCookie: r.headers.getSetCookie?.() ?? [] };
+  return { status: r.status, body, setCookie: r.headers.getSetCookie?.() ?? [], location: r.headers.get("location") };
 };
 const ok = (r, what) => { assert.equal(r.status, 200, `${what}: ${r.status} ${JSON.stringify(r.body)}`); return r.body; };
 
@@ -62,6 +62,15 @@ ok(await call("POST", "/api/me/tenant", { cookie, json: { tenantId: voltra } }),
 assert.equal(ok(await call("GET", "/api/me", { cookie }), "me after switch").tenant.id, voltra);
 assert.equal(ok(await call("GET", "/api/me", { headers: admin, cookie }), "staff with a portal cookie").user.role, "agency_admin", "staff stay staff, whatever portal cookie they carry");
 console.log("  ✓ in the main app a client reads their brands' pages, switches between them, and can change nothing");
+
+assert.equal((await call("GET", "/overview", { cookie })).status, 200, "a client opens the Overview page");
+const dead = "bmm_portal=not-a-session";
+assert.match((await call("GET", "/overview", { cookie: dead })).location ?? "", /\/portal$/, "an ended client session goes back to the client sign-in");
+assert.match((await call("GET", "/login", { cookie: dead })).location ?? "", /\/portal$/, "and not to the agency's");
+const cleared = await call("GET", "/api/portal/me", { cookie: dead });
+assert.equal(cleared.status, 401);
+assert.ok(cleared.setCookie.some((c) => /^bmm_portal=;|^bmm_portal=[^;]*;.*(Max-Age=0|Expires=Thu, 01 Jan 1970)/i.test(c)), `the dead cookie is cleared: ${cleared.setCookie}`);
+console.log("  ✓ a client whose session ended is sent to the client sign-in, which clears the dead cookie");
 
 ok(await call("POST", "/api/admin/clients", { headers: admin, json: { id: made.id, name: "Meera", email: "meera@client.test", brandIds: [aroma] } }), "untick Voltra");
 me = ok(await call("GET", "/api/portal/me", { cookie }), "portal me after edit");

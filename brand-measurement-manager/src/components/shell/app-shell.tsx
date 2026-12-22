@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown, LogOut, Menu, Moon, Plus, Sun, Monitor, Building2, FlaskConical } from "lucide-react";
+import { Eye, Check, ChevronsUpDown, LogOut, Menu, Moon, Plus, Sun, Monitor, Building2, FlaskConical } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { NAV } from "./nav";
 import { ErrorWatch } from "@/components/fixer/error-watch";
@@ -51,7 +51,7 @@ function TenantSwitcher({ auth, onDone }: { auth: ShellAuth; onDone?: () => void
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{active?.name ?? "No brand yet"}</span>
-              <span className="block truncate text-xs text-muted-foreground">{active?.isDemo ? "Demo data" : active ? `Role: ${active.role}` : "Add your first brand"}</span>
+              <span className="block truncate text-xs text-muted-foreground">{active?.isDemo ? "Demo data" : active ? (auth.user.role === "client_user" ? "Your brand" : `Role: ${active.role}`) : auth.user.role === "client_user" ? "No brand shared yet" : "Add your first brand"}</span>
             </span>
             <ChevronsUpDown className="size-4 text-muted-foreground" />
           </button>
@@ -104,6 +104,7 @@ function ThemeToggle() {
 
 function SidebarBody({ auth, onNavigate }: { auth: ShellAuth; onNavigate?: () => void }) {
   const path = usePathname();
+  const client = auth.user.role === "client_user";
   const router = useRouter();
   async function logout() {
     const r = await api.post<{ to?: string; signout?: string }>("/api/auth/logout").catch(() => null);
@@ -116,8 +117,13 @@ function SidebarBody({ auth, onNavigate }: { auth: ShellAuth; onNavigate?: () =>
     <div className="flex h-full flex-col gap-4 p-4">
       <Link href="/overview" onClick={onNavigate} className="px-1 pt-1"><Logo /></Link>
       <TenantSwitcher auth={auth} onDone={onNavigate} />
+      {client && (
+        <div className="flex items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-xs font-semibold text-muted-foreground" role="note">
+          <Eye className="size-4" /> Client view · read only
+        </div>
+      )}
       <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1" aria-label="Main">
-        {NAV.filter((n) => !("adminOnly" in n) || auth.user.role === "agency_admin").map((n, i) => {
+        {NAV.filter((n) => (client ? "forClients" in n : !("adminOnly" in n) || auth.user.role === "agency_admin")).map((n, i) => {
           const active = path === n.href || path.startsWith(n.href + "/");
           return (
             <React.Fragment key={n.href}>
@@ -138,7 +144,7 @@ function SidebarBody({ auth, onNavigate }: { auth: ShellAuth; onNavigate?: () =>
         <span className="brand-gradient grid size-9 place-items-center rounded-full text-xs font-bold text-white">{initials(auth.user.name)}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{auth.user.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{auth.user.role.replace("_", " ")}</p>
+          <p className="truncate text-xs text-muted-foreground">{client ? "client" : auth.user.role.replace("_", " ")}</p>
         </div>
         <button onClick={logout} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Sign out" title="Sign out">
           <LogOut className="size-4" />
