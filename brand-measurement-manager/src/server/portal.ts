@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sys, sysOne, sysTx } from "./db";
 import { authorizedTenants, hashPassword, sha256, verifyPassword, type Auth } from "./auth";
 import { ApiError, bad, conflict, notFound } from "./http";
+import type { Campaign } from "./campaigns";
 
 /**
  * The client portal (/portal). A client is a users row with role client_user and a "viewer" user_tenants row per brand
@@ -132,6 +133,23 @@ export async function portalSetBrand(token: string, tenantId: string) {
         where ut.user_id = s.user_id and ut.tenant_id = $2 and t.agency_id = u.agency_id)`,
     [key(token), tenantId]);
 }
+
+// What a client gets of any answer: no server error text (a failed module's or job's `error` becomes "Not available
+// yet"), and no run logs or traces, wherever they sit in it. Files pass as they are.
+const HIDDEN = new Set(["log", "stderr", "stack", "trace"]);
+export function forClient<T>(out: T): T {
+  const walk = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (!v || typeof v !== "object" || v instanceof Date || v instanceof Response) return v;
+    return Object.fromEntries(Object.entries(v).filter(([k]) => !HIDDEN.has(k))
+      .map(([k, x]) => [k, k === "error" && typeof x === "string" ? "Not available yet" : walk(x)]));
+  };
+  return walk(out) as T;
+}
+
+/** A brief as a client sees it: without the agency's own working notes, cost caps and run state. */
+const INTERNAL = new Set(["audit_question", "naming_hint", "next_campaign", "cost_cap_usd", "depth", "run_state", "last_run"]);
+export const clientCampaign = (c: Campaign) => Object.fromEntries(Object.entries(c).filter(([k]) => !INTERNAL.has(k)));
 
 // What a client may do in the main app, deny by default: read the pages meant for them (see the menu in
 // components/shell/nav.ts), switch between their brands, and one sum that stores nothing. Never a recompute (fresh).

@@ -105,5 +105,16 @@ test('a Brand Measurement Manager client session reaches the app unnamed; staff 
   assert.equal(await get(BMM, '/overview'), 302, 'no session at all: the dashboard sign-in');
   assert.equal(await get('seoplus', '/', { cookie: 'bmm_portal=abc' }), 302, 'no other app lets a client cookie in');
   assert.equal(await get(BMM, '/overview', { cookie: 'xbmm_portal=abc' }), 302, 'only that cookie, by its exact name');
+  const req = (method, p, extra = {}) => new Promise((ok, bad) => http.request({ port, agent: false, method, path: p, headers: { host: `${BMM}.apps.test`, cookie: 'bmm_portal=abc', ...extra } }, r => {
+    r.resume(); r.on('end', () => ok(r.statusCode)); }).on('error', bad).end());
+  for (const [m, p] of [['GET', '/insights?c=1'], ['GET', '/_next/data/b/x.json'], ['GET', '/api/measure/perf/lens?metric=spend'], ['GET', '/api/build'],
+    ['POST', '/api/me/tenant'], ['POST', '/api/measure/perf/significance'], ['POST', '/api/auth/logout'], ['GET', '/api/exports/6f1c2b9e-1d2a-4b8e-9c3d-2a1b0c9d8e7f']])
+    assert.equal(await req(m, p), 200, `a client may ${m} ${p}`);
+  for (const [m, p] of [['POST', '/api/auth/setup'], ['GET', '/api/connect'], ['POST', '/api/brief'], ['POST', '/overview'], ['GET', '/api/exports'],
+    ['DELETE', '/api/measure/seo/keywords'], ['GET', '/api/measure/../connect'], ['GET', '/api/measure/%2e%2e/connect']])
+    assert.equal(await req(m, p), 403, `nothing else reaches the app on a client cookie: ${m} ${p}`);
+  await req('GET', '/overview', { 'x-dwf-service-token': 'guess', 'x-dwf-brand': 'b' });
+  assert.equal(seen.at(-1)['x-dwf-service-token'], undefined, 'a factory service header never comes from outside');
+  assert.equal(seen.at(-1)['x-dwf-brand'], undefined);
   front.close(); app.close();
 });

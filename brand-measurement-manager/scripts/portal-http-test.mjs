@@ -12,7 +12,7 @@ const call = async (method, path, { headers = {}, json, cookie } = {}) => {
     headers: { ...headers, ...(json ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}) }, body: json ? JSON.stringify(json) : undefined });
   const text = await r.text();
   let body = null; try { body = JSON.parse(text); } catch {}
-  return { status: r.status, body, setCookie: r.headers.getSetCookie?.() ?? [], location: r.headers.get("location") };
+  return { status: r.status, body, text, setCookie: r.headers.getSetCookie?.() ?? [], location: r.headers.get("location") };
 };
 const ok = (r, what) => { assert.equal(r.status, 200, `${what}: ${r.status} ${JSON.stringify(r.body)}`); return r.body; };
 
@@ -64,6 +64,11 @@ assert.equal(ok(await call("GET", "/api/me", { headers: admin, cookie }), "staff
 console.log("  ✓ in the main app a client reads their brands' pages, switches between them, and can change nothing");
 
 assert.equal((await call("GET", "/overview", { cookie })).status, 200, "a client opens the Overview page");
+const briefPage = await call("GET", "/brief", { cookie });
+assert.match(briefPage.text, /not part of the client view/i, "a page outside the client view says so instead of showing itself");
+const nobody = { "x-forwarded-user": "nobrand@fourdm.test", "x-forwarded-admin": "0" };
+assert.match((await call("GET", "/overview", { headers: nobody, cookie })).location ?? "", /\/login$/, "a staff member without brands is never sent to the client sign-in");
+assert.equal((await call("GET", "/login", { headers: nobody, cookie })).status, 200, "so no redirect loop between /portal and /overview");
 const dead = "bmm_portal=not-a-session";
 assert.match((await call("GET", "/overview", { cookie: dead })).location ?? "", /\/portal$/, "an ended client session goes back to the client sign-in");
 assert.match((await call("GET", "/login", { cookie: dead })).location ?? "", /\/portal$/, "and not to the agency's");

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { sys, sysOne } from "@/server/db";
 import { allotBrand, allotments, gatewayAuth, hashPassword } from "@/server/auth";
-import { clientAuth, clientMay, deleteClient, listClients, portalClient, portalSetBrand, portalSignIn, saveClient } from "@/server/portal";
+import { clientAuth, clientCampaign, clientMay, deleteClient, forClient, listClients, portalClient, portalSetBrand, portalSignIn, saveClient } from "@/server/portal";
 
 const a = (await sysOne<{ id: string }>(`insert into agencies (name) values ('Test agency') returning id`))!;
 const other = (await sysOne<{ id: string }>(`insert into agencies (name) values ('Other agency') returning id`))!;
@@ -87,6 +87,14 @@ assert.equal((await clientAuth(t2))!.tenantId, aroma, "never to another agency's
 await saveClient(a.id, { id, name: "Meera R", email: "meera@client.test", brandIds: [voltra] });
 assert.equal((await clientAuth(t2))!.tenantId, voltra, "an unticked brand that was open falls back to a ticked one");
 console.log("  ✓ a client's brands in the main app are the ticked ones, and the open one is always one of them");
+
+assert.deepEqual(forClient({ groups: [{ key: "perf", error: "python x exited 9009 at C:/srv/x.py" }, { key: "seo", error: null }], job: { state: "failed", error: "relation ad_rows", log: "Traceback…" }, n: 1 }),
+  { groups: [{ key: "perf", error: "Not available yet" }, { key: "seo", error: null }], job: { state: "failed", error: "Not available yet" }, n: 1 });
+const raw = new Response("file");
+assert.equal(forClient(raw), raw, "a file download passes as it is");
+const full = { id: "c1", name: "Brief", budget: { currency: "INR" }, audit_question: "q", naming_hint: "h", next_campaign: { notes: "n" }, cost_cap_usd: 5, depth: "deep", run_state: {}, last_run: { error: "e" } };
+assert.deepEqual(clientCampaign(full as unknown as Parameters<typeof clientCampaign>[0]), { id: "c1", name: "Brief", budget: { currency: "INR" } });
+console.log("  ✓ clients get no server error text, run logs or the agency's own brief notes");
 
 assert.equal(await deleteClient(a.id, id), true);
 assert.equal(await portalClient(t2), null, "deleting a client signs them out");

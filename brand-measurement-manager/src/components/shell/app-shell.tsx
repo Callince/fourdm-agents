@@ -164,6 +164,8 @@ export function AppShell({ auth, children }: { auth: ShellAuth; children: React.
   // Every page resets when the brand changes — except the brief, whose own first save creates the brand.
   const mainKey = pathname.startsWith("/brief") ? "brief" : auth.tenantId ?? "none";
   const active = auth.tenants.find((t) => t.id === auth.tenantId);
+  // A client sees only the pages meant for them (their data calls are refused anyway: clientMay in server/portal).
+  const clientMiss = auth.user.role === "client_user" && !NAV.some((n) => "forClients" in n && (pathname === n.href || pathname.startsWith(n.href + "/")));
   return (
     <ShellCtx.Provider value={auth}>
       <div className="flex min-h-dvh">
@@ -184,7 +186,14 @@ export function AppShell({ auth, children }: { auth: ShellAuth; children: React.
               <FlaskConical className="mr-1 inline size-3.5" /> You're viewing <b>demo data</b> for a sample brand. Numbers are synthetic but flow through the real pipeline.
             </div>
           )}
-          <main key={mainKey} className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+          <main key={mainKey} className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            {clientMiss ? (
+              <div className="mx-auto max-w-md py-16 text-center" role="note">
+                <h1 className="font-display text-xl font-bold">This page is not part of the client view</h1>
+                <p className="mt-2 text-sm text-muted-foreground">Your agency keeps it for its own team. Pick a page from the menu.</p>
+              </div>
+            ) : children}
+          </main>
         </div>
       </div>
       <ErrorWatch admin={auth.user.role === "agency_admin"} />

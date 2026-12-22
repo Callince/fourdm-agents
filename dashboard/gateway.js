@@ -25,6 +25,18 @@ function createGateway({ auth, byKey, ensureUp }) {
   // An app with its own client sign-in: a request with no dashboard session that carries this cookie goes to the app
   // unnamed (x-forwarded-user blank), and the app decides. Brand Measurement Manager's clients are read-only there.
   const CLIENT_COOKIE = { 'brand-measurement-manager': 'bmm_portal' };
+  // What such a request may reach: pages, Next's own files, and the API calls of the client view. The app's rule
+  // (clientMay in brand-measurement-manager/src/server/portal.ts) is the real gate; this keeps the rest of the app (staff
+  // APIs, first-run setup) off the internet. A path that changes when normalised is refused.
+  const CLIENT_GETS = /^\/api\/(?:overview|me|campaigns|tenants|build|measure\/[a-z0-9/_-]+|exports\/[0-9a-f-]{36})$/i;
+  const CLIENT_POSTS = new Set(['/api/me/tenant', '/api/measure/perf/significance', '/api/auth/logout']);
+  function clientMayPass(req) {
+    const raw = String(req.url || '').split('?')[0];
+    let norm; try { norm = new URL(raw, 'http://x').pathname; } catch { return false; }
+    if (norm !== raw || /%2e|%2f|%5c|\\/i.test(raw)) return false;
+    if (req.method === 'GET' || req.method === 'HEAD') return !raw.startsWith('/api/') || CLIENT_GETS.test(raw);
+    return req.method === 'POST' && CLIENT_POSTS.has(raw);
+  }
   const hasClientCookie = (key, req) => !!CLIENT_COOKIE[key] && String(req.headers.cookie || '').split(';').some(c => c.trim().startsWith(CLIENT_COOKIE[key] + '='));
 
   function openPath(key, url) {
@@ -39,7 +51,11 @@ function createGateway({ auth, byKey, ensureUp }) {
     if (!app) return page(res, 404, 'No such app', `Nothing is published at ${key}.${base}.`), null;
     if (openPath(key, req.url)) return { app, user: null };
     const user = auth.sessionUser(req);
-    if (!user && hasClientCookie(key, req)) return { app, user: null }; // the app checks the client session itself
+    if (!user && hasClientCookie(key, req)) { // the app checks the client session itself
+      if (clientMayPass(req)) return { app, user: null };
+      res.writeHead(403, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end('{"error":{"code":"forbidden","message":"Clients can look but not change anything"}}'); return null;
+    }
     if (!user) {
       const next = `https://${req.headers.host}${req.url}`;
       res.writeHead(302, { Location: `${auth.publicUrl}/login?next=${encodeURIComponent(next)}` }); res.end(); return null;
@@ -48,7 +64,8 @@ function createGateway({ auth, byKey, ensureUp }) {
       `Your department${user.department ? ` (${user.department.toUpperCase()})` : ''} can't use ${app.name}. Ask an admin to add it under Admin → Department access.`), null;
     return { app, user };
   }
-  const headersFor = (req, user) => ({ ...req.headers, cookie: auth.stripOwnCookies(req.headers.cookie),
+  const withoutService = h => (Object.keys(h).forEach(k => k.startsWith('x-dwf-') && delete h[k]), h); // a factory service header never comes from outside
+  const headersFor = (req, user) => (user ? x => x : withoutService)({ ...req.headers, cookie: auth.stripOwnCookies(req.headers.cookie),
     'x-forwarded-host': req.headers.host, 'x-forwarded-proto': req.headers['x-forwarded-proto'] || 'https', 'x-forwarded-user': user ? user.email : '',
     'x-forwarded-admin': user?.isAdmin ? '1' : '0' }); // always set (blank on an open path), so a value the browser sent never gets through
 

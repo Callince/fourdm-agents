@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodError, type ZodType } from "zod";
 import { getAuth, type Auth } from "./auth";
 import { recordError } from "./fixer/store";
-import { clientMay } from "./portal";
+import { clientMay, forClient } from "./portal";
 
 /**
  * One request/response contract for every internal API route:
@@ -116,7 +116,8 @@ export function authed<P = Record<string, string>>(fn: (c: AuthedCtx<P>) => Prom
       const auth = await getAuth();
       if (!auth) throw new ApiError(401, "unauthenticated", "Your session has expired", "Sign in again.");
       clientGate(req, auth);
-      return toResponse(await fn({ req, rid: id, auth, params: (await a.params) as P }), id);
+      const out = await fn({ req, rid: id, auth, params: (await a.params) as P });
+      return toResponse(auth.role === "client_user" ? forClient(out) : out, id);
     } catch (e) {
       return errorResponse(e, id, req);
     }
@@ -145,7 +146,8 @@ export function tenantRoute<P = Record<string, string>>(
       const role = auth.tenantRole ?? "viewer";
       if (opts.allow && !opts.allow.includes(role) && role !== "admin") throw forbidden(`This needs one of: ${opts.allow.join(", ")}`);
       if (opts.min && rank[role] < rank[opts.min]) throw forbidden(`This needs the ${opts.min} role on this brand`);
-      return toResponse(await fn({ req, rid: id, auth: auth as TenantAuth, params: (await a.params) as P }), id);
+      const out = await fn({ req, rid: id, auth: auth as TenantAuth, params: (await a.params) as P });
+      return toResponse(auth.role === "client_user" ? forClient(out) : out, id);
     } catch (e) {
       return errorResponse(e, id, req);
     }
