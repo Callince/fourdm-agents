@@ -22,6 +22,11 @@ function createGateway({ auth, byKey, ensureUp }) {
   // blank so nobody arrives as a dashboard person. A path that changes when normalised ("..", encoded dots or
   // slashes) is never open.
   const OPEN = { 'brand-measurement-manager': /^\/(?:portal\/?|signed-out|api\/portal\/[^?]*|_next\/static\/[^?]*|favicon\.ico)$/ };
+  // An app with its own client sign-in: a request with no dashboard session that carries this cookie goes to the app
+  // unnamed (x-forwarded-user blank), and the app decides. Brand Measurement Manager's clients are read-only there.
+  const CLIENT_COOKIE = { 'brand-measurement-manager': 'bmm_portal' };
+  const hasClientCookie = (key, req) => !!CLIENT_COOKIE[key] && String(req.headers.cookie || '').split(';').some(c => c.trim().startsWith(CLIENT_COOKIE[key] + '='));
+
   function openPath(key, url) {
     const re = OPEN[key]; if (!re) return false;
     const raw = String(url || '').split('?')[0];
@@ -34,6 +39,7 @@ function createGateway({ auth, byKey, ensureUp }) {
     if (!app) return page(res, 404, 'No such app', `Nothing is published at ${key}.${base}.`), null;
     if (openPath(key, req.url)) return { app, user: null };
     const user = auth.sessionUser(req);
+    if (!user && hasClientCookie(key, req)) return { app, user: null }; // the app checks the client session itself
     if (!user) {
       const next = `https://${req.headers.host}${req.url}`;
       res.writeHead(302, { Location: `${auth.publicUrl}/login?next=${encodeURIComponent(next)}` }); res.end(); return null;

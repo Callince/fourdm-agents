@@ -82,3 +82,28 @@ test('signing out on an app host ends the dashboard session, for a same-origin r
   assert.equal(signedIn(), false, 'the dashboard session is gone');
   front.close();
 });
+
+test('a Brand Measurement Manager client session reaches the app unnamed; staff are still named', async () => {
+  const seen = [];
+  const app = http.createServer((req, res) => { seen.push(req.headers); res.end('app'); });
+  const appPort = await listen(app);
+  const auth = createAuth({ file: tmp(), env: { DASHBOARD_PUBLIC_URL: 'https://apps.test', ADMIN_EMAILS: 'boss@fourdm.com' }, appKeys: () => [BMM, 'seoplus'] });
+  const gw = createGateway({ auth, byKey: k => ([BMM, 'seoplus'].includes(k) ? { key: k, name: k, port: appPort } : null), ensureUp: async () => {} });
+  const front = http.createServer((req, res) => gw.handle(req, res, gw.keyOf(req.headers.host)));
+  const port = await listen(front);
+  const get = (key, p, extra = {}) => new Promise((ok, bad) => http.get({ port, agent: false, path: p, headers: { host: `${key}.apps.test`, ...extra } }, r => {
+    r.resume(); r.on('end', () => ok(r.statusCode)); }).on('error', bad));
+  const t = crypto.randomBytes(16).toString('hex');
+  auth._db.prepare('insert or replace into users (email, name, department) values (?, ?, ?)').run('boss@fourdm.com', 'Boss', 'brand');
+  auth._db.prepare('insert into sessions (token_hash, email, expires) values (?, ?, ?)').run(crypto.createHash('sha256').update(t).digest('hex'), 'boss@fourdm.com', Date.now() + 60e3);
+
+  assert.equal(await get(BMM, '/overview', { cookie: 'bmm_portal=abc', 'x-forwarded-user': 'boss@fourdm.com' }), 200, 'a client reaches the app');
+  assert.equal(seen.at(-1)['x-forwarded-user'], '', 'unnamed: the app checks the client session itself');
+  assert.equal(seen.at(-1).cookie, 'bmm_portal=abc');
+  assert.equal(await get(BMM, '/overview', { cookie: `fd_session=${t}; bmm_portal=abc` }), 200);
+  assert.equal(seen.at(-1)['x-forwarded-user'], 'boss@fourdm.com', 'staff with a stale client cookie stay staff');
+  assert.equal(await get(BMM, '/overview'), 302, 'no session at all: the dashboard sign-in');
+  assert.equal(await get('seoplus', '/', { cookie: 'bmm_portal=abc' }), 302, 'no other app lets a client cookie in');
+  assert.equal(await get(BMM, '/overview', { cookie: 'xbmm_portal=abc' }), 302, 'only that cookie, by its exact name');
+  front.close(); app.close();
+});
