@@ -3,15 +3,16 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { sys, sysOne, sysTx } from "./db";
-import { hashPassword, sha256, verifyPassword } from "./auth";
+import { authorizedTenants, hashPassword, sha256, verifyPassword, type Auth } from "./auth";
 import { ApiError, bad, conflict, notFound } from "./http";
-import { currencyOf, type Campaign } from "./campaigns";
 
 /**
  * The client portal (/portal). A client is a users row with role client_user and a "viewer" user_tenants row per brand
  * an admin ticked. Clients sign in here only, with their own cookie; their session rows are keyed 'portal:'+sha256(token),
- * which no sha256 the main app's cookie lookup computes can equal, and getAuth (./auth) refuses a client_user whatever
- * cookie or header it comes with. Only /api/portal/* reads this session.
+ * which no sha256 the main app's cookie lookup computes can equal. In the main app getAuth (./auth) makes a client of
+ * this session (clientAuth) only when no staff identity came with the request, and the route wrappers (./http) let a
+ * client do only what clientMay allows: read the pages meant for them. Dashboard headers and main-app cookies never
+ * make anyone a client.
  */
 export const PORTAL_COOKIE = "bmm_portal";
 const DAYS = 14;
@@ -104,18 +105,44 @@ export async function requireClient(): Promise<PortalClient> {
   return c;
 }
 
-/** One of the client's ticked brands, or a 404: a brand not ticked for them does not exist as far as they can tell. */
-export function brandOf(c: PortalClient, id: string | null) {
-  const b = c.brands.find((x) => x.id === id);
-  if (!b) throw notFound("Brand");
-  return b;
+/**
+ * A client as the main app sees them: their ticked brands, each as a viewer, and the one they last opened (kept on the
+ * portal session row), falling back to a ticked one when that brand was unticked. Null for no, ended or expired session.
+ */
+export async function clientAuth(token: string | null | undefined): Promise<Auth | null> {
+  if (!token) return null;
+  const u = await sysOne<{ id: string; name: string; email: string; agency_id: string; open: string | null }>(
+    `select u.id, u.name, u.email, u.agency_id, s.active_tenant_id as open from sessions s join users u on u.id = s.user_id
+      where s.token_hash = $1 and s.expires_at > now() and u.role = 'client_user'`, [key(token)]);
+  if (!u) return null;
+  const tenants = (await authorizedTenants(u.id, u.agency_id, "client_user")).map((t) => ({ ...t, role: "viewer" as const }));
+  const open = tenants.find((t) => t.id === u.open) ?? tenants[0] ?? null;
+  return {
+    userId: u.id, agencyId: u.agency_id, email: u.email, name: u.name, role: "client_user",
+    tenants, tenantIds: tenants.map((t) => t.id), tenantId: open?.id ?? null, tenantRole: open ? "viewer" : null,
+  };
 }
 
-/** What a client may see of a module's headline: that it could not be measured, not the server's error text. */
-export const hideErrors = <T extends { error?: string }>(gs: T[]) => gs.map(({ error, ...g }) => ({ ...g, error: !!error }));
+/** Opens one of the client's ticked brands for this session; any other brand is ignored. */
+export async function portalSetBrand(token: string, tenantId: string) {
+  if (!isId(tenantId)) return;
+  await sys(
+    `update sessions s set active_tenant_id = $2 where s.token_hash = $1 and exists (
+       select 1 from user_tenants ut join tenants t on t.id = ut.tenant_id join users u on u.id = ut.user_id
+        where ut.user_id = s.user_id and ut.tenant_id = $2 and t.agency_id = u.agency_id)`,
+    [key(token), tenantId]);
+}
 
-/** The brief as a client sees it, with money in the brief's own currency. */
-export const briefFor = (c: Campaign) => ({ name: c.name, start_date: c.start_date, end_date: c.end_date, currency: currencyOf(c) });
+// What a client may do in the main app, deny by default: read the pages meant for them (see the menu in
+// components/shell/nav.ts), switch between their brands, and one sum that stores nothing. Never a recompute (fresh).
+const CLIENT_READS = /^\/api\/(?:overview|me|campaigns|tenants|measure\/[a-z0-9/_-]+|exports\/[0-9a-f-]{36})$/i;
+const CLIENT_POSTS = new Set(["/api/me/tenant", "/api/measure/perf/significance"]);
+export function clientMay(method: string, pathname: string, search: URLSearchParams) {
+  if (search.has("fresh")) return false;
+  const m = method.toUpperCase();
+  if (m === "GET" || m === "HEAD") return CLIENT_READS.test(pathname);
+  return m === "POST" && CLIENT_POSTS.has(pathname);
+}
 
 export const portalSignOut = (token: string) => sys(`delete from sessions where token_hash = $1`, [key(token)]);
 

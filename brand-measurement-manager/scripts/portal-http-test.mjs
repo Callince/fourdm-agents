@@ -1,4 +1,4 @@
-// The client portal over HTTP, against a running server in dashboard mode on a throwaway data dir:
+// The client portal and clients in the main app over HTTP, against a running server in dashboard mode on a throwaway data dir:
 //   BMM_DATA_DIR=$(mktemp -d) BMM_GATEWAY=1 BMM_INSECURE_COOKIES=1 BMM_LLM=off BMM_PROVIDERS=off BMM_AUTO_PULL=off BMM_SCHEDULER=off npx next start -p 5199
 //   BASE=http://127.0.0.1:5199 node scripts/portal-http-test.mjs
 // Requests carry the dashboard's x-forwarded-* headers the way its gateway sends them (the gateway itself is tested in
@@ -47,26 +47,38 @@ assert.equal((await call("GET", "/api/portal/me")).status, 401, "no cookie, no p
 assert.equal((await call("GET", "/api/portal/me", { headers: admin })).status, 401, "the dashboard's headers do not open the portal");
 console.log("  ✓ the client signs in to the portal and sees their two brands");
 
+const mine = ok(await call("GET", "/api/me", { cookie }), "client in the main app");
+assert.equal(mine.user.role, "client_user");
+assert.deepEqual(mine.tenants.map((t) => t.name).sort(), ["Aroma", "Voltra"], "the main app shows a client their ticked brands");
+const ov = await call("GET", "/api/overview", { cookie });
+assert.ok(![401, 403].includes(ov.status), `a client reads the Overview: ${ov.status} ${JSON.stringify(ov.body)}`);
+const no = await call("POST", "/api/brief", { cookie, json: { name: "Mine now" } });
+assert.equal(no.status, 403, "a client cannot change a brief");
+assert.match(no.body.error.message, /Clients can look but not change anything/);
+assert.equal((await call("GET", "/api/connect", { cookie })).status, 403, "nor see account connections");
+assert.equal((await call("GET", "/api/settings", { cookie })).status, 403, "nor settings");
+assert.equal((await call("GET", "/api/admin/clients", { cookie })).status, 403, "nor the client list");
+ok(await call("POST", "/api/me/tenant", { cookie, json: { tenantId: voltra } }), "a client switches brand");
+assert.equal(ok(await call("GET", "/api/me", { cookie }), "me after switch").tenant.id, voltra);
+assert.equal(ok(await call("GET", "/api/me", { headers: admin, cookie }), "staff with a portal cookie").user.role, "agency_admin", "staff stay staff, whatever portal cookie they carry");
+console.log("  ✓ in the main app a client reads their brands' pages, switches between them, and can change nothing");
+
 ok(await call("POST", "/api/admin/clients", { headers: admin, json: { id: made.id, name: "Meera", email: "meera@client.test", brandIds: [aroma] } }), "untick Voltra");
 me = ok(await call("GET", "/api/portal/me", { cookie }), "portal me after edit");
 assert.deepEqual(me.brands.map((b) => b.name), ["Aroma"]);
-assert.equal((await call("GET", `/api/portal/brand?id=${voltra}`, { cookie })).status, 404, "an unticked brand is not found");
-const b = ok(await call("GET", `/api/portal/brand?id=${aroma}`, { cookie }), "ticked brand");
-assert.equal(b.brand.name, "Aroma");
-assert.equal(b.brief, null, "a brand with no brief yet says so");
-assert.deepEqual(b.reports, []);
-assert.equal((await call("GET", `/api/portal/file?brand=${voltra}&id=00000000-0000-0000-0000-000000000000`, { cookie })).status, 404);
-assert.equal((await call("GET", `/api/portal/file?brand=${aroma}&id=00000000-0000-0000-0000-000000000000`, { cookie })).status, 404);
-console.log("  ✓ unticking a brand hides it at once; only ticked brands and their own files are served");
+const after = ok(await call("GET", "/api/me", { cookie }), "me after untick");
+assert.deepEqual(after.tenants.map((t) => t.name), ["Aroma"], "an unticked brand leaves the main app at once");
+assert.equal(after.tenant.id, aroma, "and the open brand falls back to a ticked one");
+assert.equal((await call("POST", "/api/me/tenant", { cookie, json: { tenantId: voltra } })).status, 403, "the client cannot switch back to it");
+console.log("  ✓ unticking a brand hides it at once, in the portal and in the main app");
 
-assert.equal((await call("GET", "/api/me", { cookie })).status, 401, "the portal cookie does not open the main app");
 assert.equal((await call("GET", "/api/me", { cookie: `bmm_session=portal|${token}` })).status, 401, "nor does its token as a main-app cookie");
 assert.equal((await call("GET", "/api/me", { headers: { "x-forwarded-user": "meera@client.test", "x-forwarded-admin": "1" } })).status, 401, "nor a dashboard header with the client's email");
 const bossId = ok(await call("GET", "/api/me", { headers: admin }), "admin me").user.id;
 assert.equal((await call("GET", "/api/me", { cookie: `bmm_session=gateway|${bossId}` })).status, 401, "behind the dashboard, no cookie signs anyone in to the main app");
-console.log("  ✓ a client is nobody in the main app, whatever cookie or header they bring");
+console.log("  ✓ no other cookie or dashboard header signs a client in to the main app");
 
-ok(await call("POST", "/api/portal/logout", { cookie }), "portal logout");
+assert.equal(ok(await call("POST", "/api/auth/logout", { cookie }), "client logout").to, "/portal", "a client signing out goes back to the client sign-in");
 assert.equal((await call("GET", "/api/portal/me", { cookie })).status, 401, "signed out");
 const again = await call("POST", "/api/portal/login", { json: { email: "meera@client.test", password: "client-pass-123" } });
 const cookie2 = again.setCookie.map((c) => c.split(";")[0]).find((c) => c.startsWith("bmm_portal="));

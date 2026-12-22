@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { createAuth, sha256, type AgencyRole, type Auth } from "@fourdm/core/auth";
 import { SERVICE_HEADERS } from "@fourdm/core/service";
+import { clientAuth, portalToken } from "./portal";
 import { sys, sysOne } from "./db";
 
 // Sign-in and sessions are shared code (@fourdm/core, ../fourdm-core), set up here with this app's cookie name.
@@ -74,14 +75,19 @@ export async function gatewayAuth(p: GatewayPerson): Promise<Auth | null> {
   };
 }
 
+/**
+ * Who is asking: staff first (the dashboard's person behind the gateway, else this app's own session or a service
+ * call), then a client signed in at /portal (./portal clientAuth). A person the dashboard names is never a client.
+ */
 export async function getAuth(): Promise<Auth | null> {
   const p = await gatewayPerson();
-  // Behind the dashboard the gateway names the person on every request; one without a person is the factory's service
-  // call or nobody (the client portal's open paths). Cookie sessions are never read there, so no crafted cookie that
-  // happens to match a sessions row (the rows keyed sha256('gateway|'+id), say) signs anyone in.
-  if (!p && gatewayMode() && (await headers()).get(SERVICE_HEADERS.token) == null) return null;
-  const a = p ? await gatewayAuth(p) : await core.getAuth();
-  return a?.role === "client_user" ? null : a; // clients sign in at /portal only, whatever cookie they bring here
+  if (p) return gatewayAuth(p);
+  // Behind the dashboard a request without a person is the factory's service call, a client, or nobody. Cookie
+  // sessions are never read there, so no crafted cookie that happens to match a sessions row (the rows keyed
+  // sha256('gateway|'+id), say) signs anyone in.
+  const staff = gatewayMode() && (await headers()).get(SERVICE_HEADERS.token) == null ? null : await core.getAuth();
+  if (staff && staff.role !== "client_user") return staff;
+  return clientAuth(await portalToken());
 }
 
 export async function setActiveTenant(tenantId: string) {

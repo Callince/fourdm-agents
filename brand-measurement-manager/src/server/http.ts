@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodError, type ZodType } from "zod";
 import { getAuth, type Auth } from "./auth";
 import { recordError } from "./fixer/store";
+import { clientMay } from "./portal";
 
 /**
  * One request/response contract for every internal API route:
@@ -89,6 +90,12 @@ function toResponse(out: unknown, requestId: string, status = 200) {
 
 type RouteArgs = { params: Promise<Record<string, string | string[]>> };
 
+/** A client (signed in at /portal) may only read the pages meant for them; see clientMay in ./portal. */
+function clientGate(req: NextRequest, auth: Auth) {
+  if (auth.role === "client_user" && !clientMay(req.method, req.nextUrl.pathname, req.nextUrl.searchParams))
+    throw forbidden("Clients can look but not change anything");
+}
+
 /** Public route (no session). */
 export function publicRoute<P = Record<string, string>>(fn: (c: Ctx<P>) => Promise<unknown>) {
   return async (req: NextRequest, a: RouteArgs) => {
@@ -108,6 +115,7 @@ export function authed<P = Record<string, string>>(fn: (c: AuthedCtx<P>) => Prom
     try {
       const auth = await getAuth();
       if (!auth) throw new ApiError(401, "unauthenticated", "Your session has expired", "Sign in again.");
+      clientGate(req, auth);
       return toResponse(await fn({ req, rid: id, auth, params: (await a.params) as P }), id);
     } catch (e) {
       return errorResponse(e, id, req);
@@ -131,6 +139,7 @@ export function tenantRoute<P = Record<string, string>>(
     try {
       const auth = await getAuth();
       if (!auth) throw new ApiError(401, "unauthenticated", "Your session has expired", "Sign in again.");
+      clientGate(req, auth);
       if (!auth.tenantId)
         throw new ApiError(409, "no_tenant", "No brand selected", "Create or pick a brand from the switcher first.");
       const role = auth.tenantRole ?? "viewer";

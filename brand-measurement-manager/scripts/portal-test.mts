@@ -1,10 +1,10 @@
 // Client portal: admins add, edit and delete client logins and tick their brands; a client signs in to the portal and
-// sees only those brands; a client is never anyone in the main app.
+// sees only those brands; in the main app a client is read-only and sees only those brands.
 //   BMM_DATA_DIR=$(mktemp -d) BMM_LLM=off BMM_PROVIDERS=off BMM_AUTO_PULL=off BMM_SCHEDULER=off node --conditions=react-server --import tsx scripts/portal-test.mts
 import assert from "node:assert/strict";
 import { sys, sysOne } from "@/server/db";
 import { allotBrand, allotments, gatewayAuth, hashPassword } from "@/server/auth";
-import { briefFor, deleteClient, hideErrors, listClients, portalClient, portalSignIn, saveClient } from "@/server/portal";
+import { clientAuth, clientMay, deleteClient, listClients, portalClient, portalSetBrand, portalSignIn, saveClient } from "@/server/portal";
 
 const a = (await sysOne<{ id: string }>(`insert into agencies (name) values ('Test agency') returning id`))!;
 const other = (await sysOne<{ id: string }>(`insert into agencies (name) values ('Other agency') returning id`))!;
@@ -64,10 +64,29 @@ assert.deepEqual(names(await portalClient(t2)), ["Aroma"], "nor take a brand awa
 assert.equal((await allotments(a.id)).some((p) => p.email === "meera@client.test"), false, "clients are not listed on the dashboard's Admin page");
 console.log("  ✓ a client login and a staff member with the same email never mix");
 
-assert.deepEqual(hideErrors([{ key: "perf", error: "relation ad_rows does not exist at /srv/x" }, { key: "seo" }]), [{ key: "perf", error: true }, { key: "seo", error: false }]);
-const brief = { name: "B", start_date: "2026-01-01", end_date: "2026-01-31", budget: { currency: "usd" }, business_value: null } as unknown as Parameters<typeof briefFor>[0];
-assert.deepEqual(briefFor(brief), { name: "B", start_date: "2026-01-01", end_date: "2026-01-31", currency: "USD" });
-console.log("  ✓ clients see that a figure is missing, not the server's error, and money in the brief's own currency");
+const may = (m: string, u: string) => { const x = new URL(u, "http://x"); return clientMay(m, x.pathname, x.searchParams); };
+for (const [m, u] of [["GET", "/api/overview"], ["GET", "/api/me"], ["GET", "/api/campaigns"], ["GET", "/api/tenants"], ["GET", "/api/measure/perf/lens?metric=spend"],
+  ["GET", "/api/exports/6f1c2b9e-1d2a-4b8e-9c3d-2a1b0c9d8e7f"], ["POST", "/api/me/tenant"], ["POST", "/api/measure/perf/significance"], ["HEAD", "/api/overview"]])
+  assert.equal(may(m, u), true, `${m} ${u} is allowed`);
+for (const [m, u] of [["POST", "/api/brief"], ["GET", "/api/connect"], ["GET", "/api/settings"], ["GET", "/api/exports"], ["GET", "/api/exports/not-an-id"],
+  ["GET", "/api/measure/site/interests?fresh=1"], ["DELETE", "/api/measure/seo/keywords"], ["POST", "/api/measure/council"], ["GET", "/api/admin/clients"],
+  ["POST", "/api/tenants"], ["PUT", "/api/me/tenant"], ["GET", "/api/overviewx"], ["GET", "/api/measurement"], ["GET", "/api/fixer"], ["GET", "/api/ask/recipes"]])
+  assert.equal(may(m, u), false, `${m} ${u} is refused`);
+console.log("  ✓ in the main app a client may only read, and only the pages meant for them");
+
+await saveClient(a.id, { id, name: "Meera R", email: "meera@client.test", brandIds: [aroma, voltra] });
+const ca = (await clientAuth(t2))!;
+assert.equal(ca.role, "client_user");
+assert.deepEqual([...ca.tenantIds].sort(), [aroma, voltra].sort(), "the main app shows a client their ticked brands");
+assert.equal(ca.tenantRole, "viewer");
+assert.equal(await clientAuth("not-a-token"), null);
+await portalSetBrand(t2, aroma);
+assert.equal((await clientAuth(t2))!.tenantId, aroma, "a client switches between their brands");
+await portalSetBrand(t2, theirs);
+assert.equal((await clientAuth(t2))!.tenantId, aroma, "never to another agency's brand");
+await saveClient(a.id, { id, name: "Meera R", email: "meera@client.test", brandIds: [voltra] });
+assert.equal((await clientAuth(t2))!.tenantId, voltra, "an unticked brand that was open falls back to a ticked one");
+console.log("  ✓ a client's brands in the main app are the ticked ones, and the open one is always one of them");
 
 assert.equal(await deleteClient(a.id, id), true);
 assert.equal(await portalClient(t2), null, "deleting a client signs them out");
