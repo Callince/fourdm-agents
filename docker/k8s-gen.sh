@@ -18,7 +18,8 @@ declare -A PORT=(
   [strategy-team]=4840 [hireai]=4860 [seo-audit]=4890 [rplus]=4900 [qplus]=4920 [webtester]=4940
   [perfaudit]=4950 [audienceplus]=4960 [aesthetic]=4970 [tvgrab]=4980 [seoplus]=4995 [seoaudit]=5010
   [influencerplus]=5020 [narrative]=5040 [narrative-modern]=5041 [campaign-manager]=5050
-  [seo-campaign-manager]=5070 [strategy-builder]=5080 [website-factory]=5090 [brand-measurement-manager]=5140
+  [seo-campaign-manager]=5070 [strategy-builder]=5080 [website-factory]=5090 [performance-audit-manager]=5100
+  [content-generation-manager]=5130 [brand-measurement-manager]=5140
 )
 # key → source directory (only where it differs from the key itself)
 declare -A DIR=(
@@ -29,6 +30,7 @@ declare -A DIR=(
 declare -A EXTRA=(
   [campaign-manager]="FIXER_ALLOW_REMOTE=1" [seo-campaign-manager]="FIXER_ALLOW_REMOTE=1"
   [strategy-builder]="FIXER_ALLOW_REMOTE=1" [brand-measurement-manager]="FIXER_ALLOW_REMOTE=1 BMM_GATEWAY=1"
+  [performance-audit-manager]="FIXER_ALLOW_REMOTE=1" [content-generation-manager]="FIXER_ALLOW_REMOTE=1"
 )
 
 keys=("${!PORT[@]}")

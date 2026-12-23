@@ -28,7 +28,8 @@ dashboard first).
 - **Images.** `docker/build-all.sh <app-folder>` builds one image per app, named `fourdm-<key>`, from that app's
   git-tracked files *as they are on the server's disk* (uncommitted edits there go in too) plus one of the
   `docker/Dockerfile.*` templates: `bare` (Node-only apps and the dashboard), `py-chrome`, `node-py-chrome`, `next`
-  (Audience+), `next-py-chrome` (the three campaign apps and Brand Measurement Manager: Next.js build, Python venv, Chrome) and
+  (Audience+), `next-py-chrome` (the three campaign apps, Brand Measurement Manager, Performance Audit Manager and Content
+  Generation Manager: Next.js build, Python venv, Chrome) and
   `fastapi-playwright` (Website Factory). Nothing is pushed to a registry: k3s runs with Docker as its runtime
   (`k3s server --docker --disable=traefik --disable=servicelb`), so pods use the local images
   (`imagePullPolicy: Never`).

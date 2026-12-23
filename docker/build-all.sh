@@ -25,7 +25,8 @@ declare -A TEMPLATE=(
   [webtester]=node-py-chrome
   [audience-plus]=next
   [campaign-manager]=next-py-chrome [seo-campaign-manager]=next-py-chrome [strategy-builder]=next-py-chrome
-  [brand-measurement-manager]=next-py-chrome
+  [brand-measurement-manager]=next-py-chrome [performance-audit-manager]=next-py-chrome
+  [content-generation-manager]=next-py-chrome
   [website-factory]=fastapi-playwright
 )
 
