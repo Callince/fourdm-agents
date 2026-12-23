@@ -81,6 +81,7 @@ export function startPull(tenantId: string, days?: number, trigger: PullTrigger 
       release();
       job.finishedAt = new Date().toISOString();
       await record(tenantId, job);
+      if (job.state === "done") await afterPull(tenantId, trigger);
       waits.delete(tenantId);
       const next = again.get(tenantId);
       again.delete(tenantId);
@@ -88,6 +89,21 @@ export function startPull(tenantId: string, days?: number, trigger: PullTrigger 
     });
   waits.set(tenantId, p);
   return job;
+}
+
+/**
+ * After a pull: every brief built before gets its daily totals written again from the rows just stored, so the pages
+ * move with the data without a rebuild. A build's own pull is left to that build; a reach-only pull changes no totals.
+ */
+export async function afterPull(tenantId: string, trigger: PullTrigger) {
+  if (trigger === "builder" || trigger === "reach") return;
+  try {
+    const built = await tx([tenantId], (q) => q.q<{ campaign_id: string }>(`select campaign_id from agent_runs where tenant_id = $1 and agent = 'features' and status = 'done'`, [tenantId]));
+    const { refreshTotals } = await import("../agents/pipeline");
+    for (const b of built) await refreshTotals(tenantId, b.campaign_id);
+  } catch (e) {
+    console.error("[connect] totals after the pull:", (e as Error).message);
+  }
 }
 
 /** Ready Search Console / GA4 connections of a real (non-demo) brand, and when each was last pulled. */

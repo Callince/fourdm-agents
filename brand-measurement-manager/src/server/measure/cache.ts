@@ -21,7 +21,8 @@ export async function dataVersion(tenantId: string, campaignId: string): Promise
         (select count(*)::text from seo_keywords where campaign_id = $2),
         (select count(*)::text from seo_work_log where campaign_id = $2),
         (select count(*)::text || ':' || coalesce(max(at)::text, '') from seo_ai_probes where campaign_id = $2),
-        (select coalesce(max(finished_at)::text, '') from seo_ai_runs where campaign_id = $2)) v`, [tenantId, campaignId])).catch(() => null);
+        (select coalesce(max(finished_at)::text, '') from seo_ai_runs where campaign_id = $2),
+        (select coalesce(max(finished_at)::text, '') from agent_runs where campaign_id = $2 and agent = 'features')) v`, [tenantId, campaignId])).catch(() => null);
   return r?.v || "0";
 }
 

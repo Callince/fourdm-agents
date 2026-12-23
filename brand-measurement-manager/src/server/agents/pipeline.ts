@@ -45,7 +45,7 @@ async function loadPrior(tenantId: string, campaignId: string): Promise<Prior> {
 }
 
 /** Run one stage to completion and persist its run row. Never throws. false = failed or stopped; "gate" = its hard gate failed. */
-export async function runAgent(tenantId: string, campaignId: string, agent: AgentKey, runId?: string, signal?: AbortSignal, caps?: RunCaps): Promise<boolean | "gate"> {
+export async function runAgent(tenantId: string, campaignId: string, agent: AgentKey, runId?: string, signal?: AbortSignal, caps?: RunCaps, noModel = false): Promise<boolean | "gate"> {
   const t0 = Date.now();
   const log: { at: string; msg: string }[] = [];
   const usage: LLMResult[] = [];
@@ -84,6 +84,7 @@ export async function runAgent(tenantId: string, campaignId: string, agent: Agen
       cells: async (cells) => { await putCells(tenantId, campaignId, code, cells, currency); },
       llm: async (o) => {
         if (signal?.aborted) throw new Stopped();
+        if (noModel) { push("Written again after a data pull, by the rules: no model is asked."); return null; }
         // The cost governor: once the run has no room left a model step is skipped and the stage writes from the computed numbers.
         const left = room(tenantId, 0.005);
         if (!left.ok) {
@@ -143,6 +144,25 @@ export async function runAgent(tenantId: string, campaignId: string, agent: Agen
 }
 
 /**
+ * After an account-data pull: S2 is written again from the fresh rows, so every page moves with the data. Rules only —
+ * no model is asked (a name a model placed before keeps its place, see S2). Only for a brief built before, and never
+ * beside a build (the build writes S2 itself); a build asked for meanwhile waits for it (startBuild).
+ */
+const refreshing = new Map<string, Promise<boolean>>();
+export function refreshTotals(tenantId: string, campaignId: string): Promise<boolean> {
+  if (builds.has(campaignId)) return Promise.resolve(false);
+  const cur = refreshing.get(campaignId);
+  if (cur) return cur;
+  const p = (async () => {
+    const s2 = await tx([tenantId], (q) => q.one<{ status: string }>(`select status from agent_runs where campaign_id = $1 and agent = 'features'`, [campaignId]));
+    if (s2?.status !== "done") return false;
+    return (await runAgent(tenantId, campaignId, "features", undefined, undefined, undefined, true)) === true;
+  })().finally(() => refreshing.delete(campaignId));
+  refreshing.set(campaignId, p);
+  return p;
+}
+
+/**
  * The stages a run must really contain. Two rules keep the pipeline whole whichever button started it:
  *   · a stage never runs on an upstream stage that has not FINISHED — the unfinished upstream stages join the run and
  *     go first (running S2 while S1 has failed runs S1, then S2);
@@ -180,6 +200,7 @@ async function completeList(tenantId: string, campaignId: string, asked: AgentKe
  * Whatever is asked for, the list is completed first (see completeList): unfinished upstream stages are added.
  */
 export async function startBuild(tenantId: string, campaignId: string, opts: { from?: AgentKey; only?: AgentKey; agents?: AgentKey[] } = {}) {
+  await refreshing.get(campaignId)?.catch(() => {});
   if (builds.has(campaignId)) return { started: false, reason: "already running" };
   const asked: AgentKey[] = opts.agents?.length ? AGENT_ORDER.filter((a) => opts.agents!.includes(a)) : opts.only ? [opts.only] : opts.from ? downstream(opts.from) : [...AGENT_ORDER];
   const { list, added, redo } = await completeList(tenantId, campaignId, asked, !opts.only);

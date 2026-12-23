@@ -99,6 +99,21 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
       }
     }
   }
+  // A name no rule places and no model placed this time (none was asked, or none answered) keeps the place an earlier
+  // run gave it, rather than dropping back to unclassified.
+  if (stillUnsure.size) {
+    const prior = await tx([tenantId], (q) => q.q<{ entity_key: string; funnel_stage: string; objective: string; audience_type: string; parse_method: string; parse_confidence: number | null }>(
+      `select entity_key, funnel_stage, objective, audience_type, parse_method, parse_confidence from dim_entity
+        where campaign_id = $1 and level = 'campaign' and coalesce(funnel_stage, '') <> '' and entity_key = any($2::text[])`, [cid, [...stillUnsure.keys()]]));
+    for (const p of prior) {
+      const e = camps.find((x) => x.entity_key === p.entity_key);
+      if (!e) continue;
+      const patch = { funnel_stage: p.funnel_stage, objective: p.objective || e.objective, parse_method: p.parse_method, parse_confidence: p.parse_confidence ?? e.parse_confidence };
+      for (const x of parsed.entities) if (x.platform === e.platform && x.campaign === e.campaign)
+        Object.assign(x, { ...patch, audience_type: x.level === "campaign" ? p.audience_type || e.audience_type : x.audience_type || p.audience_type });
+      stillUnsure.delete(p.entity_key);
+    }
+  }
   const byMethod: Record<string, number> = { convention: 0, rules: 0, model: 0, settings: 0 };
   for (const e of camps) if (e.funnel_stage) byMethod[e.parse_method] = (byMethod[e.parse_method] ?? 0) + 1;
 
