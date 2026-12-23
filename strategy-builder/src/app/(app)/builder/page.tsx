@@ -29,6 +29,7 @@ type State = {
   run_state: { state?: string; remaining?: string[]; at?: string; reason?: string } | null;
   building: boolean; running: string[]; llm: { off: boolean; openrouter: boolean; anthropic: boolean }; tools: { apify: boolean; dataforseo: boolean; off: boolean }; docs: number;
   algo: { platforms: number; pointers: number; last: string | null } | null; network?: { offline: boolean; since: string | null; pauses: number }; agents: Agent[];
+  first_party?: { sources: { label: string; pulled_at: string }[]; gaps: string[]; pulling: boolean; fresh_hours: number };
 };
 type Detail = { status: string; output: Record<string, unknown> | null; markdown: string | null; mode: string | null; model: string | null; error: string | null };
 
@@ -262,6 +263,18 @@ export default function BuilderPage() {
                 <PlugZap className="size-5 text-[var(--m-connect)]" />
                 <p className="min-w-0 flex-1"><b>No Apify token is saved.</b> The builder still reads every website itself, but social profiles, ad libraries, marketplaces and reviews are read through the platform-specific Apify crawlers — without a token those parts are empty, and the documents say so.</p>
                 <Button asChild variant="outline" size="sm"><Link href="/settings">Add the token</Link></Button>
+              </div>
+            )}
+            {s.first_party && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4 text-sm" style={{ borderLeft: "5px solid var(--m-connect)" }}>
+                <PlugZap className="size-5 shrink-0 text-[var(--m-connect)]" />
+                <div className="min-w-0 flex-1">
+                  {s.first_party.pulling ? <p><b>Pulling the brand&apos;s first-party data</b> — the agents start as soon as it is in.</p>
+                    : s.first_party.sources.length ? <p><b>First-party data in this run:</b> {s.first_party.sources.map((x) => `${x.label} (pulled ${new Date(x.pulled_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })})`).join(" · ")}. Every strategy builder reads it; a run pulls again first when it is older than {s.first_party.fresh_hours} hours.</p>
+                    : <p><b>No first-party data.</b> Connect the brand&apos;s GA4, Search Console and ad accounts so the strategies are grounded in its own measured numbers — the run pulls them before the first agent starts.</p>}
+                  {s.first_party.gaps.length > 0 && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{s.first_party.gaps.join(" · ")}</p>}
+                </div>
+                <Button asChild variant="outline" size="sm"><Link href={`/connect?c=${s.campaign.id}`}>{s.first_party.sources.length ? "Manage" : "Connect accounts"}</Link></Button>
               </div>
             )}
             <div className="rounded-2xl border bg-card p-4 text-sm" style={{ borderLeft: "5px solid var(--c5)" }}>

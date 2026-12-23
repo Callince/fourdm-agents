@@ -335,6 +335,7 @@ create table if not exists llm_usage (
   ms int,
   at timestamptz not null default now()
 );
+create index if not exists llm_usage_tenant_at on llm_usage (tenant_id, at desc);   -- Settings → usage (last 30 days per tenant)
 
 create table if not exists vault_keys (
   tenant_id uuid not null references tenants(id) on delete cascade,

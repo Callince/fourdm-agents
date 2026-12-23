@@ -71,8 +71,8 @@ const DEEP_RESEARCH = [
     note: 'The largest context in the roster at 1.31M, and the steadiest at dense synthesis across many scraped documents. The natural second opinion — which is why the verifier defaults to it, auditing work the other models produced.'
   },
   {
-    id: 'qwen/qwen3.8-max',
-    name: 'Qwen3.8 Max',
+    id: 'qwen/qwen3.8-max-0902',
+    name: 'Qwen3.8 Max (0902)',
     context: 1000000, maxOut: 131072, usd: [2.00, 6.00], speed: 1.2,
     note: 'Alibaba flagship — the most reliable structured output at length in this roster, and the strongest multilingual world knowledge. Worth choosing when the category conversation on Reddit runs across languages or regional communities.'
   },

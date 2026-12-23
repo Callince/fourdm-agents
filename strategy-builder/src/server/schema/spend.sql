@@ -14,6 +14,7 @@ create table if not exists provider_spend (
   at timestamptz not null default now()
 );
 create index if not exists provider_spend_run on provider_spend (tenant_id, run_id);
+create index if not exists provider_spend_campaign_at on provider_spend (campaign_id, at desc);   -- budget panel: latest run of a campaign
 alter table provider_spend enable row level security; alter table provider_spend force row level security;
 drop policy if exists tenant_isolation on provider_spend;
 create policy tenant_isolation on provider_spend using (tenant_id = any (app_tenants())) with check (tenant_id = any (app_tenants()));

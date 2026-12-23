@@ -1,4 +1,5 @@
 import type { AgentCtx, AgentResult } from "../types";
+import { dataCheck } from "../../connect/coverage";
 import { SYSTEM_RULES, briefHeader, bullets, cash, factsOf, grounded, groundedText, int, isRec, keepGrounded, mdTable, num, pc, readAdRows, recs, str, strs, x2, type Rec } from "../../pastdata/shared";
 
 /**
@@ -186,12 +187,36 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
   const contList = recs(out.continue), dropList = recs(out.drop), fixList = recs(out.fix);
   const note = (name: unknown) => { const n = camps.find((r) => r.campaign === name)?.strategist_note; return n ? ` _${str(n)}_` : ""; };
   void tDow;
+  // The data check: the totals to hold against each platform's own console, and anything that would make them differ.
+  const check = await dataCheck(ctx.tenantId, c.is_demo).catch(() => null);
+  out.data_check = check;
+  const checkLines: string[] = [];
+  if (check) {
+    for (const a of check.ads) {
+      const nb = Math.max(a.not_broken_down.spend, a.not_broken_down.leads, a.not_broken_down.clicks);
+      if (nb >= 0.005) checkLines.push(`${plat(a.platform)}: ${pc(a.not_broken_down.spend, 1)} of spend, ${pc(a.not_broken_down.clicks, 1)} of link clicks and ${pc(a.not_broken_down.leads, 1)} of leads were reported by the platform only at campaign level — they are in every total here, but not in the placement, ad-set or creative tables.`);
+      if (a.empty_days > 0) checkLines.push(`${plat(a.platform)}: ${int(a.empty_days)} day(s) between ${str(a.from)} and ${str(a.to)} hold no rows — no delivery on those days, or a period still to be fetched.`);
+    }
+    for (const o of check.owed) checkLines.push(`**Still owed** — ${int(o.periods)} period(s) of ${str(o.source).replace(/_/g, " ")} between ${str(o.oldest)} and ${str(o.newest)} could not be fetched (${str(o.why, 120)}). They are fetched again automatically; until then the figures for those dates are short.`);
+    if (check.unreconciled.length) checkLines.push(`**Not yet reconciled** — ${check.unreconciled.map((k) => k.replace(/_/g, " ")).join(", ")}: the stored rows were pulled before platform totals were checked, so they can be up to a fifth below the console. The next data pull reads them again.`);
+  }
+  const dCheck = check && check.ads.length
+    ? `## Data check — does this match the platforms?\nCompare these with the platform's own console for the same dates. Spend, impressions, clicks and leads are reconciled to the platform's campaign-level totals when the data is pulled.\n\n` +
+      mdTable(["Platform", "From", "To", "Spend", "Impressions", "Link clicks", "Clicks (all)", "Leads"], check.ads.map((a) => [plat(a.platform), str(a.from), str(a.to), cash(a.spend, cur), int(a.impressions), int(a.clicks), int(a.clicks_all), int(a.leads)])) +
+      `\n\n` + bullets([
+        "Meta: “clicks” everywhere in this document are link clicks; Ads Manager's default Clicks column is “Clicks (all)”, shown above. Leads are Meta's standard lead actions (website and on-Facebook forms); a leads-objective campaign that records only a custom conversion is counted on that.",
+        "Google Ads reports conversions, not leads — the leads column holds the account's conversions.",
+        "Dates are each ad account's own reporting days. Amounts are in the account's currency as reported.",
+        ...checkLines,
+      ])
+    : "";
   const md = [
     `# Past campaign analysis — ${c.brand}`,
     `_${str(win.from)} to ${str(win.to)} · ${int(counts.rows)} daily lines · ${sources.map((s) => s.source).join(", ")} data${out.is_demo_data ? " (synthetic demo history)" : ""}. Every figure below is computed in pandas from the stored rows; ratios with a zero denominator are shown as —._`,
     `## Executive summary\n${P.summary}`,
     `## The account at a glance\n${tTotals}\n\n${mdTable(["Platform", "Campaigns", "Spend", "Share of spend", `Share of ${word}s`, "CPM", "CPC", "CPL"],
       byP.map((r) => [plat(r.platform), int(r.campaigns), cash(r.spend, cur), pc(r.spend_share, 0), pc(r.outcome_share, 0), cash(r.cpm, cur), cash(r.cpc, cur), cash(r.cpl, cur)]))}`,
+    dCheck,
     `## Basis of the campaigns\n${P.basis}`,
     `## Mediums used\n${mdTable(["Platform", "Medium", "Spend", "Leads", "CPC", "CPL"], byM.slice(0, 10).map((r) => [plat(r.platform), str(r.medium), cash(r.spend, cur), int(r.leads), cash(r.cpc, cur), cash(r.cpl, cur)]))}`,
     `## What worked\n${bullets(P.worked) || "No campaign cleared the continue line."}`,

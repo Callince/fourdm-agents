@@ -8,6 +8,8 @@ const security = [
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  // Shared code installed from ../fourdm-core as TypeScript source.
+  transpilePackages: ["@fourdm/core"],
   poweredByHeader: false,
   devIndicators: false,
   // Preview builds made while slices are still being written: SB_BUILD_LOOSE=1 skips the type gate. Never set for a release build.

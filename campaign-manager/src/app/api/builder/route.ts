@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { body, conflict, query, tenantRoute } from "@/server/http";
+import { bad, body, conflict, query, tenantRoute } from "@/server/http";
 import { tx } from "@/server/db";
 import { activeCampaign } from "@/server/campaigns";
+import { briefGaps } from "@/server/brief";
 import { AGENT_META, AGENT_ORDER, type AgentKey } from "@/server/agents/types";
 import { isBuilding, startBuild } from "@/server/agents/pipeline";
 import { llmStatus, TASKS } from "@/server/llm";
@@ -37,6 +38,9 @@ export const GET = tenantRoute(async ({ auth, req }) => {
 export const POST = tenantRoute(async ({ auth, req }) => {
   const input = await body(req, z.object({ campaignId: z.string().uuid(), from: z.enum(AGENT_ORDER as [AgentKey, ...AgentKey[]]).optional(), only: z.enum(AGENT_ORDER as [AgentKey, ...AgentKey[]]).optional() }));
   const c = await activeCampaign(auth.tenantId, input.campaignId);
+  const list = input.only ? [input.only] : AGENT_ORDER.slice(input.from ? AGENT_ORDER.indexOf(input.from) : 0);
+  const gaps = list.some((a) => a === "budget" || a === "benchmarks") ? briefGaps(c) : [];
+  if (gaps.length) throw bad(`The brief is missing ${gaps.join(", ")}`, "Add it on the Campaign brief page and save, then build again — the Budget and Cost-benchmark agents cannot work without it.");
   const r = await startBuild(auth.tenantId, c.id, { from: input.from, only: input.only });
   if (!r.started) throw conflict("The builder is already running for this campaign", "Wait for it to finish, then run again.");
   return r;

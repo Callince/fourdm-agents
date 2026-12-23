@@ -91,5 +91,5 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
   ];
   if (top.length) display.push({ type: "table", title: "The consolidated action plan", columns: ["#", "Brand", "Action", "Owner", "When", "KPI", "Target", "Priority"], rows: top.map((a) => [a.id, a.brand, a.title, a.owner, a.when, a.kpi, a.target, a.priority]) });
   if (gaps.length) display.push({ type: "list", title: "What could not be measured", items: gaps.slice(0, 12), tone: "warn" });
-  return { output: { sections: [...md.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()), missing, actions: top, all_actions: allActions, disciplines: done, by_discipline: byDisc, display, coverage: { sources: done.map((k) => AGENT_META[k].label), gaps } }, markdown: head + md + "\n", mode: "llm" };
+  return { output: { sections: [...md.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()), missing, actions: top, all_actions: allActions, disciplines: done, by_discipline: byDisc, display, coverage: { sources: [...done.map((k) => AGENT_META[k].label), ...(ds.firstParty.length ? [`First-party data: ${ds.firstParty.map((s) => s.label).join(", ")}`] : [])], gaps } }, markdown: head + md + "\n", mode: "llm" };
 }

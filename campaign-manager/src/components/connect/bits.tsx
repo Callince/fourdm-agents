@@ -11,8 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export type { Overview, OverviewItem, Connection, Route };
-export type Account = { id: string; name: string; connector?: string };
-export type Listing = { connector: string; label: string; connected: boolean; accounts: Account[]; error?: string; connectUrl?: string };
+/** `windsor`: the Windsor.ai account it is read through (absent = main key); `via`: that account's name, listed only when there are several. */
+export type Account = { id: string; name: string; connector?: string; windsor?: string; via?: string };
+export type Listing = { connector: string; label: string; connected: boolean; accounts: Account[]; error?: string; connectUrl?: string; warnings?: string[] };
 
 type IconT = React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
 

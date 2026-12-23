@@ -1,0 +1,4 @@
+{"_note": "SYNTHETIC FIXTURE for the demo brand Voltra Motors — not a real App Store listing.", "resultCount": 2, "results": [
+ {"trackName": "Voltra - My Scooter", "sellerName": "Voltra Motors Private Limited", "primaryGenreName": "Utilities", "averageUserRating": 4.1, "userRatingCount": 1240, "currentVersionReleaseDate": "2026-10-02T10:00:00Z", "description": "Track charge, plan trips and book a service for your Voltra scooter.", "trackViewUrl": "https://apps.example/voltra"},
+ {"trackName": "Volt Meter Pro", "sellerName": "Unrelated Tools Ltd", "primaryGenreName": "Utilities", "averageUserRating": 3.2, "userRatingCount": 40, "description": "A voltage meter.", "trackViewUrl": "https://apps.example/voltmeter"}
+]}

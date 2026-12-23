@@ -1,17 +1,19 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, BrainCircuit, CheckCircle2, ClipboardList, Filter, LayoutDashboard, Loader2, PlugZap, Plus, Sparkles, Table2, Workflow } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Async } from "@/components/ui/states";
 import { Progress } from "@/components/ui/progress";
+import { useShell } from "@/components/shell/app-shell";
 import { useApi } from "@/lib/api";
 import { ago, cn, compact, money, pct } from "@/lib/utils";
 
 type Overview = {
-  brand: { name: string; is_demo: boolean } | null; llm: { off: boolean; openrouter: boolean; anthropic: boolean }; demo: { state: string; step: string } | null;
+  brand: { id: string; name: string; is_demo: boolean } | null; llm: { off: boolean; openrouter: boolean; anthropic: boolean }; demo: { state: string; step: string } | null;
   data: { ads: number; spend: number | null; ga4: number; gsc: number; model_status: string | null; model_acc: number | null; scored: number; snap: string | null };
   connections: { ready: number; total: number };
   campaigns: { id: string; name: string; status: string; start_date: string | null; end_date: string | null; budget: { total: number; currency: string }; mediums: number; objective: string; is_demo: boolean; building: boolean; agents_done: number; agents_failed: number; cost_usd: number | null; plan_items: number; plan_total: number | null; plan_leads: number | null; plan_cpl: number | null; sales_conversion_pct: number | null; plan_sales: number | null; plan_cpa: number | null }[];
@@ -21,6 +23,17 @@ export default function OverviewPage() {
   const [poll, setPoll] = React.useState(0);
   const state = useApi<Overview>("/api/overview", { poll: poll || undefined });
   React.useEffect(() => setPoll(state.data?.demo?.state === "running" || state.data?.campaigns.some((c) => c.building) ? 3000 : 0), [state.data]);
+  // The sidebar's brand list loads once. When this page sees a different brand (e.g. the demo brand
+  // finished loading in the background), refresh the sidebar — once per brand, so it can never loop.
+  const shell = useShell();
+  const router = useRouter();
+  const synced = React.useRef<string | null | undefined>(undefined);
+  const brandId = state.data ? state.data.brand?.id ?? null : undefined;
+  React.useEffect(() => {
+    if (brandId === undefined || brandId === shell.tenantId || synced.current === brandId) return;
+    synced.current = brandId;
+    router.refresh();
+  }, [brandId, shell.tenantId, router]);
   return (
     <Async state={state}>{(o) => {
       const c = o.campaigns[0];

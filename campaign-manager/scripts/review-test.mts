@@ -3,11 +3,12 @@
 import assert from "node:assert/strict";
 import { fixture } from "./_fixture.mts";
 import { tx } from "@/server/db";
-import { runAgent } from "@/server/agents/pipeline";
+import { reapStaleRuns, runAgent } from "@/server/agents/pipeline";
+import * as architect from "@/server/agents/architect";
 import { getCampaign } from "@/server/campaigns";
 import { planItems } from "@/server/plan";
 import { summarise } from "@/server/plan-edit";
-import { activeReview, applyShares, clearReviews, createReview, extractPatterns, listReviews, matches, tilt, type Verdict } from "@/server/review";
+import { activeReview, applyShares, clearReviews, createReview, decideReview, extractPatterns, listReviews, matches, tilt, type Verdict } from "@/server/review";
 import { seedDemo as seedAds } from "@/server/pastdata/demo";
 
 let n = 0;
@@ -71,12 +72,22 @@ const consistent = (items: typeof before, label: string) => {
     if (i.cpm) assert.equal(i.est_impressions, Math.round((i.budget / i.cpm) * 1000));
   }
 };
+const doc = async () => (await tx([f.tenantId], (q) => q.one<{ markdown: string }>(`select markdown from agent_runs where campaign_id = $1 and agent = 'architect'`, [c.id])))!.markdown;
+const planNow = async () => (await planItems(f.tenantId, f.campaignId)).map((i) => [i.id, i.campaign_name, i.budget]);
 const round = async (text: { remarks?: string; deviations?: string; must_adhere?: string }) => {
   await createReview(f.tenantId, c.id, { remarks: "", deviations: "", must_adhere: "", ...text }, { totals: s0 }, "test");
+  const [plan0, doc0] = [await planNow(), await doc()];
   assert.ok(await runAgent(f.tenantId, f.campaignId, "architect"), "architect ran");
-  const rows = await listReviews(f.tenantId, c.id);
+  let rows = await listReviews(f.tenantId, c.id);
+  assert.equal(rows[rows.length - 1].status, "proposed", "a review rebuild is a proposal first");
+  assert.deepEqual(await planNow(), plan0, "the plan is unchanged until the user applies the proposal");
+  assert.equal(await doc(), doc0, "the plan document is unchanged until applied");
+  assert.ok(await decideReview(f.tenantId, c.id, rows[rows.length - 1].id, true), "applied");
+  assert.equal(await decideReview(f.tenantId, c.id, rows[rows.length - 1].id, true), false, "a proposal is applied once");
+  rows = await listReviews(f.tenantId, c.id);
   const last = rows[rows.length - 1];
   assert.equal(last.status, "done");
+  assert.equal((last.result as { proposal?: unknown }).proposal, undefined, "the stored proposal is dropped once decided");
   return { items: await planItems(f.tenantId, f.campaignId), verdicts: (last.result as { requirements: Verdict[] }).requirements, result: last.result as { note: string; tilted: boolean; after: { plan_cpl: number; plan_cpa: number } } };
 };
 const v = (list: Verdict[], k: string) => list.find((x) => x.kind === k)!;
@@ -118,6 +129,57 @@ assert.equal(out.output.review.round, 2);
 assert.ok(Math.abs(out.output.totals.plan_cpa - cpl2 / 0.05) < 0.01);
 assert.match(out.markdown, /Client review — round 2/);
 ok("architect output and document carry the review verdicts, plan CPL and CPA");
+ok("each round: proposal first, plan and document untouched until applied, then applied in full");
+
+// The remarks reach the model whole and first, even when the rest of the context is far too long to send.
+const marker = "END-OF-REMARK-WAFERS-ONLY-IN-STOCKED-TOWNS";
+await createReview(f.tenantId, c.id, { remarks: "Shift weight to wafers in stocked towns only. ".repeat(60) + marker, deviations: "", must_adhere: "Remove Search." }, { totals: s0, mode: "rules" }, "test");
+const priorRows = await tx([f.tenantId], (q) => q.q<{ agent: string; output: Record<string, unknown>; markdown: string; mode: string | null }>(`select agent, output, markdown, mode from agent_runs where campaign_id = $1 and status = 'done'`, [c.id]));
+const prompts: string[] = [], logs: string[] = [];
+const [plan2, doc2] = [await planNow(), await doc()];
+const res = await architect.run({
+  tenantId: f.tenantId, campaign: c, prior: Object.fromEntries(priorRows.map((r) => [r.agent, { output: r.output, markdown: r.markdown, mode: r.mode }])),
+  documents: Array.from({ length: 30 }, (_, k) => ({ filename: `brief-${k}.pdf`, analysis: { summary: "brief", constraints: Array.from({ length: 30 }, () => "c".repeat(700)) }, excerpt: null })),
+  review: await activeReview(f.tenantId, c.id), log: (m) => logs.push(m),
+  py: async () => { throw new Error("not used"); },
+  llm: async (o) => { prompts.push(o.prompt); return null; },
+});
+assert.ok(prompts[0].startsWith('{"client_review"'), "the review is the first thing in the prompt");
+assert.ok(prompts[0].includes(marker), "the whole remark is sent, not cut at 700 characters");
+assert.ok(prompts[0].length <= 90000 + 20 && logs.some((m) => /shortened/.test(m)), "the rest was shortened instead, and the log says so");
+assert.equal(res.markdown, doc2, "the pipeline is handed back the current plan document");
+assert.equal(res.mode, "rules", "and its build mode");
+ok(`long context: review first and whole (prompt ${prompts[0].length} chars), the rest shortened and logged`);
+
+// Keep my original plan: nothing changes and the remarks stop applying.
+let rs = await listReviews(f.tenantId, c.id);
+assert.equal(rs[rs.length - 1].status, "proposed");
+assert.ok(await decideReview(f.tenantId, c.id, rs[rs.length - 1].id, false));
+rs = await listReviews(f.tenantId, c.id);
+assert.equal(rs[rs.length - 1].status, "discarded");
+assert.deepEqual(await planNow(), plan2, "discarding leaves the plan exactly as it was");
+const act = (await activeReview(f.tenantId, c.id))!;
+assert.ok(!act.pending && !act.text.includes(marker) && act.round === 2, "a discarded round is not in force");
+ok("keep original: plan untouched, discarded remarks no longer in force");
+
+// A normal rebuild afterwards writes the plan directly, with the applied rounds still in force.
+assert.ok(await runAgent(f.tenantId, f.campaignId, "architect"));
+const plan3 = await planItems(f.tenantId, f.campaignId);
+consistent(plan3, "rebuild after review");
+assert.ok(!plan3.some((i) => /ctv/i.test(i.medium)) && plan3.some((i) => /search/i.test(i.medium)), "round 1 applies; the discarded 'Remove Search' does not");
+rs = await listReviews(f.tenantId, c.id);
+assert.deepEqual(rs.map((r) => r.status), ["done", "done", "discarded"]);
+ok("a normal rebuild is not held as a proposal and keeps the applied rounds");
+
+// A rebuild cut short by a restart is not mistaken for a pending proposal later.
+await createReview(f.tenantId, c.id, { remarks: "x", deviations: "", must_adhere: "" }, { totals: s0 }, "test");
+await reapStaleRuns();
+rs = await listReviews(f.tenantId, c.id);
+assert.equal(rs[rs.length - 1].status, "error");
+assert.equal((await activeReview(f.tenantId, c.id))!.pending, false);
+const checks = await tx([f.tenantId], (q) => q.q<{ conname: string }>(`select conname from pg_constraint where conrelid = 'plan_reviews'::regclass and contype = 'c'`));
+assert.deepEqual(checks.map((x) => x.conname), ["plan_reviews_status_check"], "the status check was replaced, not doubled");
+ok("restart: an interrupted round is marked unfinished; the status check allows the new states");
 
 // CPA without a conversion % asks for it rather than guessing
 await clearReviews(f.tenantId, c.id);

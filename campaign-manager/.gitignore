@@ -40,3 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /data
+
+# Code Fixer: never track data, builds or environments
+/.next-prev/
+/.venv
+__pycache__/
+*.pyc
+/samples

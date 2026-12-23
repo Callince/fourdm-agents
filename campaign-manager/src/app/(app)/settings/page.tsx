@@ -58,6 +58,86 @@ function KeyCard({ k, onDone }: { k: Key; onDone: () => void }) {
   );
 }
 
+type WAcc = { id: string; label: string; hint: string | null; own: boolean; brand: string };
+
+/** Further Windsor.ai accounts, each with its own key. Every Connect card lists the accounts attached to any of them. */
+function WindsorAccounts({ mainConfigured }: { mainConfigured: boolean }) {
+  const state = useApi<{ accounts: WAcc[] }>("/api/settings/windsor");
+  const [label, setLabel] = React.useState("");
+  const [v, setV] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [tests, setTests] = React.useState<Record<string, { ok: boolean; message: string } | "running">>({});
+  async function add() {
+    setBusy(true);
+    try {
+      const r = await api.post<{ message: string }>("/api/settings/windsor", { label, value: v });
+      toast.success(r.message);
+      setLabel("");
+      setV("");
+      state.reload();
+    } catch (e) {
+      const err = e as ApiClientError;
+      toast.error(err.message, { description: err.hint });
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function check(id: string) {
+    setTests((t) => ({ ...t, [id]: "running" }));
+    try {
+      const r = await api.put<{ test: { ok: boolean; message: string } }>(`/api/settings/windsor?id=${id}`, {});
+      setTests((t) => ({ ...t, [id]: r.test }));
+    } catch (e) {
+      setTests((t) => ({ ...t, [id]: { ok: false, message: (e as ApiClientError).message } }));
+    }
+  }
+  async function remove(id: string) {
+    try {
+      await api.del(`/api/settings/windsor?id=${id}`);
+      toast.success("Removed. Accounts picked from it stop pulling until they are picked again from another Windsor.ai account.");
+      state.reload();
+    } catch (e) {
+      toast.error((e as ApiClientError).message);
+    }
+  }
+  return (
+    <Card className="mt-4"><CardContent className="space-y-4 p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-display font-bold">More Windsor.ai accounts</p>
+        {!!state.data?.accounts.length && <Badge variant="brand">{state.data.accounts.length + (mainConfigured ? 1 : 0)} accounts in use</Badge>}
+        <a href="https://onboard.windsor.ai/app/api-key" target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">Get a key <ExternalLink className="size-3" /></a>
+      </div>
+      <p className="text-sm text-muted-foreground">When some of a brand&apos;s ad accounts, GA4 properties, Search Console sites or pages are attached to a different Windsor.ai login, add that login&apos;s API key here. Every card on Connect then lists the accounts from all of them, and each account&apos;s data is read with the key of the Windsor.ai account it is attached to. The Windsor.ai key above is the main one.</p>
+      <Async state={state}>{(d) => d.accounts.length ? (
+        <ul className="divide-y rounded-xl border">
+          {d.accounts.map((a) => {
+            const t = tests[a.id];
+            return (
+              <li key={a.id} className="space-y-1 px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="min-w-0 truncate font-semibold">{a.label}</p>
+                  <Badge variant="success"><CheckCircle2 /> {a.own ? "Saved for this brand" : `Saved while on ${a.brand}`} {a.hint}</Badge>
+                  <div className="ml-auto flex gap-1">
+                    <Button size="sm" variant="outline" loading={t === "running"} onClick={() => check(a.id)}>Check</Button>
+                    {a.own && <Button size="sm" variant="ghost" onClick={() => remove(a.id)}>Remove</Button>}
+                  </div>
+                </div>
+                {t && t !== "running" && <p className={`flex items-center gap-2 text-sm ${t.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>{t.ok ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}{t.message}</p>}
+                {!a.own && <p className="text-xs text-muted-foreground">To remove it, switch to {a.brand} first.</p>}
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="text-sm text-muted-foreground">No other Windsor.ai account added yet.</p>}</Async>
+      <div className="flex flex-wrap gap-2">
+        <Input className="sm:max-w-[200px]" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name, e.g. Client B workspace" maxLength={60} aria-label="Name for this Windsor.ai account" />
+        <Input className="max-w-sm flex-1" type="password" autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} placeholder="Paste that Windsor.ai account's API key" aria-label="Windsor.ai API key" />
+        <Button onClick={add} loading={busy} disabled={v.trim().length < 16}>Check &amp; add</Button>
+      </div>
+    </CardContent></Card>
+  );
+}
+
 export default function SettingsPage() {
   const state = useApi<Data>("/api/settings");
   const cat = useApi<Cat>("/api/settings/catalog");
@@ -77,6 +157,7 @@ export default function SettingsPage() {
           <section>
             <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-bold"><KeyRound className="size-5 text-[var(--m-settings)]" /> Keys</h2>
             <div className="grid gap-4 lg:grid-cols-2">{d.keys.map((k) => <KeyCard key={k.kind} k={k} onDone={state.reload} />)}</div>
+            <WindsorAccounts mainConfigured={!!d.keys.find((k) => k.kind === "windsor")?.configured} />
           </section>
           <section>
             <Card><CardHeader><CardTitle className="flex items-center gap-2"><Cpu className="size-5 text-[var(--c3)]" /> Model per task</CardTitle>

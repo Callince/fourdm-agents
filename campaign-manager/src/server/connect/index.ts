@@ -1,9 +1,8 @@
 import { tx } from "../db";
-import { serviceKey } from "../llm";
 import { isNameless, windsorAccountNames } from "./windsor";
 import "server-only";
 import { CATALOG, REQUIRED_KEYS, catalogItem, type CatalogItem } from "./catalog";
-import { credentialStatus } from "./creds";
+import { MAIN_WINDSOR, credentialStatus, windsorKeys } from "./creds";
 import { redirectUri } from "./oauth";
 import { isDemoTenant, listConnections, storedCounts, type Connection } from "./store";
 
@@ -40,17 +39,22 @@ export function backfillAccountNames(tenantId: string): Promise<void> {
     const conns = await listConnections(tenantId);
     const todo = conns.filter((c) => c.route === "windsor" && (c.accounts ?? []).some(isNameless));
     if (!todo.length) return;
-    const key = await serviceKey(tenantId, "windsor");
-    if (!key) return;
+    const keys = await windsorKeys(tenantId);
+    if (!keys.length) return;
     for (const c of todo) {
       const item = catalogItem(c.key);
-      const groups = new Map<string, string[]>();
+      // Each name is asked of the Windsor.ai account the page was picked from.
+      const groups = new Map<string, { key: string; connector: string; ids: string[] }>();
       for (const a of c.accounts.filter(isNameless)) {
         const connector = a.connector ?? item?.windsor[0];
-        if (connector) groups.set(connector, [...(groups.get(connector) ?? []), a.id]);
+        const via = a.windsor ?? MAIN_WINDSOR;
+        const key = keys.find((k) => k.id === via)?.key;
+        if (!connector || !key) continue;
+        const g = groups.get(`${via}|${connector}`) ?? groups.set(`${via}|${connector}`, { key, connector, ids: [] }).get(`${via}|${connector}`)!;
+        g.ids.push(a.id);
       }
       const named = new Map<string, string>();
-      for (const [connector, ids] of groups) for (const [id, name] of await windsorAccountNames(key, connector, ids)) named.set(`${connector}|${id}`, name);
+      for (const { key, connector, ids } of groups.values()) for (const [id, name] of await windsorAccountNames(key, connector, ids)) named.set(`${connector}|${id}`, name);
       if (!named.size) continue;
       const next = c.accounts.map((a) => {
         const n = named.get(`${a.connector ?? item?.windsor[0]}|${a.id}`);

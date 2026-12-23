@@ -87,6 +87,7 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
       brief: briefBlock(c), stated_targets_found_in_code: stated, arithmetic: math, arithmetic_checks: checks,
       brand_summary: asStr(obj(ctx.prior.brand?.output).summary, 1500) || "not available",
       category: obj(ctx.prior.brand?.output).category ?? "not available",
+      brand_strategy: obj(ctx.prior.brand?.output).strategy ?? "not available",
       past_campaign_totals: past.has_data ? { window: past.window, totals: pastTotals, by_platform: asArr(past.by_platform).slice(0, 8) } : "no past campaign data connected",
       uploaded_documents: ctx.documents.map((d) => ({ file: d.filename, summary: asStr(obj(d.analysis).summary, 900), objectives: obj(d.analysis).objectives, constraints: obj(d.analysis).constraints })),
     }, 30000),

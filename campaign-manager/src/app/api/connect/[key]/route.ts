@@ -34,7 +34,7 @@ export const GET = tenantRoute<{ key: string }>(async ({ auth, req, params }) =>
 
 const Save = z.object({
   route: RouteZ,
-  accounts: z.array(z.object({ id: z.string().min(1).max(400), name: z.string().max(300).default(""), connector: z.string().max(60).optional() })).min(1, "Pick at least one account").max(25),
+  accounts: z.array(z.object({ id: z.string().min(1).max(400), name: z.string().max(300).default(""), connector: z.string().max(60).optional(), windsor: z.string().max(40).optional() })).min(1, "Pick at least one account").max(25),
 });
 
 /** Save the brand's selection, then prove it: a scoped pull of a small recent window. */

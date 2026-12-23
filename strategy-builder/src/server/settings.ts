@@ -5,6 +5,7 @@ import { putCredential } from "./vault";
 import { ANTHROPIC_MODELS, TASKS, cleanKey, pingModel, providerKey, resolveRoute, serviceKey, usableOpenRouterModel, workspaceCredential, type TaskKey } from "./llm";
 import { clearProviderStatusCache, providerDetail } from "./providers";
 import { cleanSecret, decodeBasic, dfsBasicToken } from "./providers/keys";
+import { testWindsorKey } from "./connect/windsor";
 
 /** A key the user pasted cannot be used — shown to them with what to do. */
 export class KeyError extends Error {
@@ -23,6 +24,7 @@ export const KEY_KINDS = [
   { kind: "anthropic", label: "Anthropic (Claude)", group: "models", fields: ["api_key"], used: "Brand strategy, narrative, creative ideas, brand winners and the overall strategy — and the stand-in when an OpenRouter call fails.", docs: "https://console.anthropic.com/settings/keys", placeholder: "sk-ant-…" },
   { kind: "openrouter", label: "OpenRouter", group: "models", fields: ["api_key"], used: "The models behind the research agents and the analytical strategy builders (see “Model per task” below).", docs: "https://openrouter.ai/keys", placeholder: "sk-or-v1-…" },
   { kind: "apify", label: "Apify", group: "tools", fields: ["api_token"], used: "The platform-specific crawlers: Instagram, Facebook, YouTube, LinkedIn, X, TikTok, ad libraries, marketplaces, reviews. Without it the social audit is empty.", docs: "https://console.apify.com/account/integrations", placeholder: "apify_api_…" },
+  { kind: "windsor", label: "Windsor.ai", group: "tools", fields: ["api_key"], used: "The brand's own accounts: GA4, Search Console, ad accounts and social pages are pulled before every build (see First-party data), and the brand's own Instagram, Facebook and YouTube are read from here before the public crawl. This is the main Windsor.ai account — add further Windsor.ai accounts on the First-party data page. Optional.", docs: "https://onboard.windsor.ai", placeholder: "Windsor.ai API key" },
   { kind: "dataforseo", label: "DataForSEO", group: "tools", fields: ["login", "api_key"], used: "Search demand history for the category tracker, keyword and ranking estimates for the SEO strategy — third-party estimates, labelled as such. Optional.", docs: "https://app.dataforseo.com/api-access", placeholder: "API password" },
 ] as const;
 export type KeyKind = (typeof KEY_KINDS)[number]["kind"];
@@ -84,6 +86,12 @@ export async function testKey(tenantId: string, kind: KeyKind): Promise<{ ok: bo
       const client = new Anthropic({ apiKey: key, maxRetries: 0, timeout: 15000 });
       const m = await client.models.retrieve("claude-opus-5-5");
       return { ok: true, message: `Key is valid · ${m.display_name} is available.` };
+    }
+    if (kind === "windsor") {
+      const key = await serviceKey(tenantId, "windsor");
+      if (!key) return { ok: false, message: "No Windsor.ai key saved." };
+      if (process.env.SB_PROVIDERS === "off") return { ok: false, message: "Not checked — data-tool calls are switched off on this server (SB_PROVIDERS=off)." };
+      return testWindsorKey(key);
     }
     if (kind === "dataforseo" || kind === "apify") {
       const d = await providerDetail(tenantId, kind, true);

@@ -172,7 +172,15 @@ def analyze(inp):
     for c in cols:
         if c not in df.columns:
             df[c] = None
-    df = df[cols].copy()
+    # One library entry can stand for several creative versions (Meta groups them: collation_count).
+    def _versions(a):
+        try:
+            return max(1, int(float(((a.get("raw") or {}) if isinstance(a, dict) else {}).get("versions") or 1)))
+        except Exception:
+            return 1
+    df["versions"] = [_versions(a) for a in ads] if len(ads) == len(df) else 1
+    df["own_page"] = [(((a.get("raw") or {}).get("page_role") or "") == "own page") if isinstance(a, dict) else False for a in ads] if len(ads) == len(df) else False
+    df = df[cols + ["versions", "own_page"]].copy()
     n_all = len(df)
     for c in ("competitor", "platform", "medium", "ad_id", "format", "headline", "body", "cta", "landing_url", "source"):
         df[c] = df[c].fillna("").astype(str)
@@ -261,6 +269,7 @@ def analyze(inp):
             "mediums": [("%s · %s" % (m["platform"], m["medium"])) for m in mediums], "medium_rows": mediums,
             "platforms": {PLATFORM_LABEL.get(k, k.title()): int(v) for k, v in sub["platform"].value_counts().items()},
             "ads_observed": int(len(sub)), "active_ads": int(sub["active"].fillna(False).astype(bool).sum()),
+            "creative_versions": int(sub["versions"].sum()), "own_page_ads": int(sub["own_page"].sum()),
             "ended_ads": int((sub["active"] == False).sum()), "undated_ads": int((~sub["dated"]).sum()),  # noqa: E712
             "share_of_observed": _r(len(sub) / n, 3),
             "formats": {k: int(v) for k, v in sub["format"].value_counts().items()},
@@ -510,7 +519,7 @@ def analyze(inp):
     return {
         "window": {"from": w_from.date().isoformat(), "to": w_to.date().isoformat(), "days": window_days, "months": _r(window_months, 1)},
         "currency": currency,
-        "totals": {"ads": n, "active": int(df["active"].fillna(False).astype(bool).sum()) if n else 0, "competitors_with_ads": int(df["competitor"].nunique()) if n else 0, "competitors": len(order),
+        "totals": {"ads": n, "creative_versions": int(df["versions"].sum()) if n else 0, "active": int(df["active"].fillna(False).astype(bool).sum()) if n else 0, "competitors_with_ads": int(df["competitor"].nunique()) if n else 0, "competitors": len(order),
                    "platforms": len(by_platform), "mediums": len(by_medium), "long_running": int(df["long_run"].sum()) if n else 0, "short_lived": int(df["short_run"].sum()) if n else 0,
                    "median_days": _r(df["days_total"].median()) if n else None, "undated": int((~df["dated"]).sum()) if n else 0, "outside_window": n_outside, "rows_received": n_all,
                    "est_spend": total, "est_monthly_spend": {"low": _r(total["low"] / window_months) if total["low"] is not None else None, "high": _r(total["high"] / window_months) if total["high"] is not None else None, "basis": total["basis"]}},

@@ -238,7 +238,7 @@ export async function answer(tenantId: string, messageId: string) {
       const fresh = await tx([tenantId], (q) => q.one<{ n: number }>(`select count(*)::int n from aiq_chunks where campaign_id = $1 and source = $2 and at > now() - interval '24 hours'`, [c.id, `scrape:${host}`]));
       if (fresh?.n) { log(`Live reading: ${s.label} was read in the last 24 hours — using that`); continue; }
       log(`Live reading: opening ${s.url} (Scrapy, then headless Chrome if the page is client-rendered)`);
-      const r = await runPy<{ pages: Record<string, unknown>[]; method: string; gaps: string[]; read_at: string }>("aiq_scrape", { urls: [s.url], label: s.label, max_pages: 5, budget_s: 45, apify_token: c.is_demo ? null : (await usableApify(tenantId, log)).token }, { timeoutMs: 150_000, onLog: log }).catch((e) => { log(`Could not read ${s.label}: ${(e as Error).message}`); return null; });
+      const r = await runPy<{ pages: Record<string, unknown>[]; method: string; gaps: string[]; read_at: string }>("aiq_scrape", { urls: [s.url], label: s.label, max_pages: 5, budget_s: 45, apify_token: c.is_demo ? null : (await usableApify(tenantId, log)).token }, { timeoutMs: 300_000, onLog: log }).catch((e) => { log(`Could not read ${s.label}: ${(e as Error).message}`); return null; });
       if (!r) continue;
       scrape = { ...(scrape ?? {}), [s.label]: r };
       log(r.pages.length ? `Live reading: ${r.pages.length} page(s) of ${s.label} read by ${r.method}` : `Live reading: nothing could be read from ${s.label} — ${r.gaps.join(" ")}`);

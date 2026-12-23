@@ -12,9 +12,9 @@ const DEPARTMENTS = [
 // apps on an existing database: tick its apps there. Apps in no department are admin-only (e.g. HireAI).
 const DEFAULT_ACCESS = {
   seo: ['seo-avatar', 'seo-team', 'seo-audit', 'seoplus', 'seoaudit', 'seo-campaign-manager', 'brand-measurement-manager', 'brain'],
-  ppc: ['performance-team', 'perfaudit', 'campaign-manager', 'audienceplus', 'brand-measurement-manager', 'brain'],
+  ppc: ['performance-team', 'perfaudit', 'campaign-manager', 'performance-audit-manager', 'audienceplus', 'brand-measurement-manager', 'brain'],
   dev: ['website-factory', 'webtester', 'aesthetic', 'brain'],
-  content: ['content-team', 'strategy-team', 'strategy-builder', 'narrative', 'narrative-modern', 'tvgrab', 'brain'],
+  content: ['content-team', 'strategy-team', 'strategy-builder', 'content-generation-manager', 'narrative', 'narrative-modern', 'tvgrab', 'brain'],
   social: ['social-team', 'social-team-open', 'social-team-final', 'influencerplus', 'rplus', 'qplus', 'narrative', 'narrative-modern', 'brain'],
   brand: ['brand-measurement-manager']
 };

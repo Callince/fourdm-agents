@@ -60,11 +60,12 @@ export async function runAgent(tenantId: string, campaignId: string, agent: Agen
      on conflict (campaign_id, agent) do update set status = 'running', started_at = now(), finished_at = null, error = null, log = '[]', provider = null, model = null, mode = null, tokens_in = 0, tokens_out = 0, cost_usd = null, ms = null`,
     [tenantId, campaignId, agent]));
   try {
-    const [campaign, prior, documents] = await Promise.all([
+    const [campaign, prior, documents, firstParty] = await Promise.all([
       getCampaign(tenantId, campaignId),
       loadPrior(tenantId, campaignId),
       tx([tenantId], (q) => q.q<{ filename: string; analysis: Record<string, unknown> | null; excerpt: string | null }>(
         `select filename, analysis, left(text_excerpt, 6000) excerpt from documents where campaign_id = $1 and kind = 'brief' order by created_at`, [campaignId])),
+      import("../connect").then((m) => m.firstPartyData(tenantId)).catch(() => ({ summaries: [], gaps: [] })),
     ]);
     if (!inScope(agent, campaign)) {
       push(`${AGENT_META[agent].label} is outside the scope selected in the brief — skipped.`);
@@ -72,7 +73,7 @@ export async function runAgent(tenantId: string, campaignId: string, agent: Agen
       return true;
     }
     const ctx: AgentCtx = {
-      tenantId, campaign, prior, documents, geo: geoOf(campaign), signal,
+      tenantId, campaign, prior, documents, firstParty, geo: geoOf(campaign), signal,
       log: push,
       // Steps that read the web wait for the network before they start, and are run again if the network fell away
       // while they were running (a crawl that "read nothing" because the Wi-Fi dropped is not a finding).
@@ -173,6 +174,15 @@ export async function startBuild(tenantId: string, campaignId: string, opts: { f
         if (r.resolved.length || r.not_found.length) console.log(`[builder] websites found for ${r.resolved.length} name(s), not found for ${r.not_found.length}`);
       } catch (e) {
         console.error("[builder] website look-up before the run:", (e as Error).message);
+      }
+      // The brand's own accounts (GA4, Search Console, ad accounts) are pulled first, so every agent of the run reads
+      // the same first-party figures. Only sources not pulled in the last 12 hours (or whose selection changed) are read.
+      try {
+        const { pullFirstParty } = await import("../connect");
+        const r = await pullFirstParty(tenantId, { onlyStale: true, log: (m) => console.log(`[builder] ${m}`) });
+        if (r.skipped) console.log(`[builder] ${r.skipped}`);
+      } catch (e) {
+        console.error("[builder] first-party pull before the run:", (e as Error).message);
       }
       const pending = new Set<AgentKey>(list);
       const finished = new Set<AgentKey>();

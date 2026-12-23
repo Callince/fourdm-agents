@@ -4,6 +4,7 @@ import { SOCIAL_PLATFORMS } from "@/lib/strategy";
 import { hostOf } from "../campaigns";
 import { pagespeed, ProviderUnavailable } from "../providers";
 import { handleOf, runJob, type Job, type JobResult, type Row } from "./apify";
+import { windsorOwned, windsorPlatforms } from "./windsor";
 
 /** A brand or a competitor to be read. */
 export type Entity = { name: string; url: string; socials: Partial<Record<SocialKey, string>>; marketplaces: string[]; is_brand: boolean; tier?: string; category?: string };
@@ -66,6 +67,18 @@ export async function gatherEntity(tenantId: string, e: Entity, level: Level, co
       const have = new Set(acc.posts.map((p) => String(p.url ?? p.id)));
       for (const it of r.items) if (!have.has(String(it.url ?? it.id))) acc.posts.push(it);
     };
+    // The brand's OWN account: Windsor.ai first (connected first-party data), the Apify crawler only as the fallback.
+    if (e.is_brand && windsorPlatforms(platform)) {
+      const w = await windsorOwned(tenantId, platform, e.name, handle, Math.max(level.posts, 12));
+      if (w.ok) {
+        acc.profile = w.profile; acc.posts = w.items; acc.note = `via Windsor.ai — ${w.account}`;
+        g.sources.push(`${e.name} · ${LABEL[platform]} (${w.items.length} posts) — route: Windsor.ai ${w.account}`);
+        log(`${e.name} · ${LABEL[platform]}: route Windsor.ai (${w.account}, ${w.items.length} posts)`);
+        g.accounts.push(acc);
+        return;
+      }
+      log(`${e.name} · ${LABEL[platform]}: route Apify (Windsor.ai fallback — ${w.reason})`);
+    }
     if (platform === "instagram") {
       const p = await run("instagram_profile", { handle });
       if (p.reason === "skip") return;

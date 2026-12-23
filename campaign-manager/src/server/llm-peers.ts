@@ -97,7 +97,7 @@ export function pickPeers(model: string, models: Peer[], o: { n?: number; json?:
   if (!me || !me.outPerM || !me.inPerM) return [];
   const now = o.now ?? Date.now();
   const scored = models
-    .filter((m) => m.id !== me.id && !m.gone && m.text && LABS.includes(lab(m.id)) && !NOT_GENERAL.test(m.id) && !m.id.startsWith("openrouter/"))
+    .filter((m) => m.id !== me.id && !m.gone && m.text && LABS.includes(lab(m.id)) && !m.id.includes(":") && !NOT_GENERAL.test(m.id) && !m.id.startsWith("openrouter/"))
     .filter((m) => m.outPerM && m.inPerM && m.outPerM / me.outPerM! >= 0.4 && m.outPerM / me.outPerM! <= 2.5 && m.inPerM / me.inPerM! >= 0.3 && m.inPerM / me.inPerM! <= 3)
     .filter((m) => !me.context || !m.context || m.context >= Math.min(me.context, 200_000) * 0.5)
     .filter((m) => !o.json || m.json)

@@ -6,7 +6,8 @@ import {
   DEFAULT_LEAD_EVENTS, foldGa4, foldGsc, googleHeadlineLookup, metaCreativeLookup, normalizeGa4, normalizeGenericAds, normalizeGoogleAds, normalizeGsc, normalizeMetaAds, normalizeSocial,
   type CreativeLookup, type HeadlineLookup,
 } from "./normalize";
-import { rawGa4, rawGa4LeadEvents, rawGsc, rawMetaAds, rawMetaCreatives, rawSocial, rawWindsorAds, W_GADS_ADGROUP, W_GADS_CAMPAIGN, W_GADS_HEADLINES, W_GENERIC_ADS } from "./sources";
+import { addRecon, addSpan, balanceAds, balanceGa4, balanceGsc, leadControlOf, missingSpans, overText, reconText, windowsOf, type Recon, type Spans } from "./reconcile";
+import { rawGa4, rawGa4Control, rawGa4LeadEvents, rawGsc, rawGscControl, rawMetaAds, rawMetaControl, rawMetaCreatives, rawSocial, rawWindsorAds, W_GADS_ADGROUP, W_GADS_CAMPAIGN, W_GADS_HEADLINES, W_GENERIC_ADS } from "./sources";
 import { analyzeTables, isDemoTenant, listConnections, mergeConfig, replaceAds, replaceGa4, replaceGsc, replaceSocial, type Connection, type Gap, type LastPull } from "./store";
 
 /**
@@ -23,6 +24,13 @@ import { analyzeTables, isDemoTenant, listConnections, mergeConfig, replaceAds, 
  *  - a chunk that fails for a passing reason (the source was slow, busy or unreachable) is kept as OWED on its
  *    connection (`gaps`). Owed chunks ride along with every later pull, and the scheduler starts a small pull by
  *    itself (api.ts → retryOwed) until none are left — so a bad hour at the source never leaves a hole for good.
+ *
+ * ACCURACY — two rules added 2026-11-28 after stored sums were found up to a fifth below the platforms' consoles:
+ *  - every period is also fetched as CONTROL totals at the grain the console uses, and whatever the detail rows are
+ *    short of them is stored as a labelled "not broken down" row (reconcile.ts), so sums equal the platform's;
+ *  - the date ranges fetched and reconciled are recorded per connection (`covered`). Any pull, of any size, also
+ *    fetches whatever part of the horizon (180 days of ads, 90 of GA4 / Search Console / social) is not covered —
+ *    so a period that failed, was never pulled, or was stored before reconciliation existed is filled in by itself.
  *
  * GA4 grain: `pullAll` stores DAILY rows (hour = null); `pullFirstParty` replaces the last 3 days
  * with HOURLY rows. Any given date therefore has exactly one grain, so sum() over ga4_rows is always
@@ -47,7 +55,12 @@ const GA4_CHUNK_CAP = 40_000; // rows stored per GA4 chunk before the long tail 
 const GSC_CHUNK_CAP = 25_000; // rows stored per Search Console chunk before the long tail is folded
 const GA4_CITY_LIMIT = 6_000; // rows/day above which `city` is left out of the request
 
-type Outcome = { ok: boolean; rows: number; from: string; to: string; notes: string[]; failures: string[] };
+type Outcome = { ok: boolean; rows: number; from: string; to: string; notes: string[]; failures: string[]; recon?: Recon };
+/** Raise this when the way rows are fetched or normalised changes: every brand's history is then read again, once. */
+export const DATA_VERSION = 2;
+export const HORIZON = { ads: 180, ga4: 90, gsc: 90, social: 90 } as const;
+const RECON_NAMES: Record<string, string> = { spend: "spend", impressions: "impressions", clicks: "link clicks", clicks_all: "clicks (all)", leads: "leads", conversions: "conversions", revenue: "revenue", video_views: "video views", sessions: "sessions", engaged_sessions: "engaged sessions", views: "views", key_events: "key events", purchases: "purchases" };
+const reconNote = (label: string, r: Recon) => { const t = reconText(r, RECON_NAMES); return t ? `Reconciled to ${label}'s own totals: the detail rows were short by ${t} — that remainder is stored as “not broken down” rows, so totals match the platform` : `Reconciled to ${label}'s own totals: the detail rows already add up to them`; };
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const why = (e: unknown) => (e instanceof ConnectError ? e.message : `unexpected error (${(e as Error).message?.slice(0, 120)})`);
 
@@ -59,24 +72,42 @@ const spanDays = (c: Span) => Math.round((Date.parse(c.to) - Date.parse(c.from))
  * is read again as two halves, down to single days, so one heavy fortnight cannot lose the whole period.
  * If even single days fail, splitting stops for the rest of this source — the upstream is down, not slow.
  */
-export type Ledger = { gaps: Map<string, Gap>; save: () => Promise<void> };
+export type Ledger = { gaps: Map<string, Gap>; covered: Map<string, Spans>; save: () => Promise<void> };
 const gapKey = (kind: string, c: Span) => `${kind}|${c.from}|${c.to}`;
 /** The periods owed on a connection (only as far back as the pull keeps data). */
 export function openLedger(tenantId: string, conn: Connection, keepDays = 400): Ledger {
   const oldest = iso(today() - keepDays * DAY);
   const gaps = new Map<string, Gap>((conn.config?.gaps ?? []).filter((x) => x && x.to >= oldest).map((x) => [gapKey(x.kind, x), x]));
-  return { gaps, save: () => mergeConfig(tenantId, conn.key, { gaps: [...gaps.values()].slice(0, 120) }).catch(() => {}) };
+  const c = conn.config?.covered;
+  const covered = new Map<string, Spans>(c && c.v === DATA_VERSION ? Object.entries(c.kinds ?? {}).map(([k, v]) => [k, (v ?? []).filter((x) => Array.isArray(x) && x.length === 2) as Spans]) : []);
+  return { gaps, covered, save: () => mergeConfig(tenantId, conn.key, { gaps: [...gaps.values()].slice(0, 120), covered: { v: DATA_VERSION, kinds: Object.fromEntries(covered) } }).catch(() => {}) };
 }
 /** Owed periods of one kind, as extra windows for the list (those a window of `base` already covers are left out). */
 const owedSpans = (base: Span[], led: Ledger | undefined, kind: string | undefined): Span[] =>
   !led || !kind ? [] : [...led.gaps.values()].filter((x) => x.kind === kind && !base.some((b) => b.from <= x.from && b.to >= x.to)).map((x) => ({ from: x.from, to: x.to }));
 
-export async function eachChunk(base: Span[], label: string, log: PullLog, fn: (c: Span) => Promise<number>, parallel = 1, led?: Ledger, kind?: string): Promise<{ rows: number; failures: string[] }> {
+/**
+ * `fill`: the horizon of this kind of data, and the window size to fetch it in. With a ledger, every part of the
+ * horizon that is neither covered nor in this run's own windows is added to the run.
+ */
+export async function eachChunk(base: Span[], label: string, log: PullLog, fn: (c: Span) => Promise<number>, parallel = 1, led?: Ledger, kind?: string, fill?: { days: number; size: number; end?: number }): Promise<{ rows: number; failures: string[] }> {
   let rows = 0, next = 0, done = 0, stop = false, split = true;
   const failures: string[] = [];
   const extra = owedSpans(base, led, kind);
   if (extra.length) log(`${label}: ${extra.length} period(s) that failed on an earlier pull are being fetched again`);
-  const list = [...base, ...extra];
+  let unfilled: Span[] = [];
+  if (led && kind && fill) {
+    const end = fill.end ?? today() - DAY;
+    let known: Spans = led.covered.get(kind) ?? [];
+    for (const b of [...base, ...extra]) known = addSpan(known, b.from, b.to);
+    unfilled = windowsOf(missingSpans(known, iso(end - (fill.days - 1) * DAY), iso(end)), fill.size);
+    if (unfilled.length) log(`${label}: ${unfilled.length} period(s) of the last ${fill.days} days are not stored yet, or were stored before totals were reconciled — fetching them too`);
+  }
+  const list = [...base, ...extra, ...unfilled];
+  const cover = (c: Span) => {
+    if (!led || !kind) return;
+    led.covered.set(kind, addSpan(led.covered.get(kind) ?? [], c.from, c.to));
+  };
   // Stored: nothing inside this window is owed any more.
   const paid = (c: Span) => {
     if (!led || !kind) return false;
@@ -92,7 +123,9 @@ export async function eachChunk(base: Span[], label: string, log: PullLog, fn: (
   const read = async (c: Span): Promise<{ n: number; clean: boolean }> => {
     try {
       const n = await fn(c);
-      if (paid(c)) await led!.save();
+      paid(c);
+      cover(c);
+      if (led && kind) await led.save();
       return { n, clean: true };
     } catch (e) {
       const days = spanDays(c);
@@ -148,7 +181,10 @@ async function pullAds(tenantId: string, conn: Connection, item: CatalogItem, ac
     try {
       log(`${item.label}: reading creative copy and ad set targeting…`);
       // Owed periods reach further back than this pull: read the creative copy for them too.
-      const back = [all.from, ...owedSpans([all], led, "ads:meta").map((x) => x.from)].sort()[0];
+      // …and so does the part of the horizon that is not covered yet.
+      const horizon = iso(today() - HORIZON.ads * DAY);
+      const uncovered = !!led && missingSpans(addSpan(led.covered.get("ads:meta") ?? [], all.from, all.to), horizon, all.to).length > 0;
+      const back = [all.from, ...(uncovered ? [horizon] : []), ...owedSpans([all], led, "ads:meta").map((x) => x.from)].sort()[0];
       const c = await rawMetaCreatives(access, conn.accounts, back, all.to);
       creatives = metaCreativeLookup(c.rows, sel);
       c.notes.forEach((x) => notes.add(x));
@@ -156,19 +192,34 @@ async function pullAds(tenantId: string, conn: Connection, item: CatalogItem, ac
       notes.add(`Creative copy and targeting could not be read (${why(e)}) — the narrative and audience columns are empty for this pull`);
     }
     const standard = new Set<string>();
+    const recon: Recon = {};
+    const unchecked = new Set<string>();
     let custom = 0;
     // Meta through Windsor is slow at ad × placement grain (measured: ~70 s for 2 days of a large account), so short chunks.
     const r = await eachChunk(chunks(days, 14), item.label, log, async (c) => {
-      const raw = await rawMetaAds(access, conn.accounts, c.from, c.to);
+      // The detail (ad × placement) and, alongside it, Meta's own campaign × day totals for the same days.
+      const [raw, ctl] = await Promise.all([
+        rawMetaAds(access, conn.accounts, c.from, c.to),
+        rawMetaControl(access, conn.accounts, c.from, c.to).catch((e) => { unchecked.add(why(e)); return null; }),
+      ]);
       raw.notes.forEach((x) => notes.add(x));
       const n = normalizeMetaAds(raw.rows, sel, creatives, standard);
       if (n.dropped) notes.add(`Rows for accounts this brand did not select were discarded`);
       custom = Math.max(custom, n.customLeadCampaigns);
-      await replaceAds(tenantId, conn.route, platform, c.from, c.to, n.rows);
-      return n.rows.length;
-    }, 3, led, "ads:meta");
+      let rows = n.rows;
+      if (ctl) {
+        const b = balanceAds(rows, normalizeMetaAds(ctl.rows, sel, new Map(), standard).rows, { medium: () => "Meta (placement not reported)" });
+        rows = b.rows;
+        addRecon(recon, b.recon);
+      }
+      await replaceAds(tenantId, conn.route, platform, c.from, c.to, rows);
+      return rows.length;
+    }, 3, led, "ads:meta", { days: Math.max(days, HORIZON.ads), size: 14 });
+    if (unchecked.size) notes.add(`Meta's own totals could not be read for part of the period (${[...unchecked][0]}) — those days are stored from the detail rows alone and may be short`);
+    else notes.add(reconNote("Meta", recon));
+    notes.add("Clicks are link clicks (what a CPC is quoted on); Ads Manager's “Clicks (all)” is stored alongside and shown in the data check");
     if (custom) notes.add(`${custom} leads-objective campaign(s) report no standard lead action; their custom pixel conversions are counted as leads`);
-    return { ok: !r.failures.length, rows: r.rows, ...all, notes: [...notes], failures: r.failures };
+    return { ok: !r.failures.length, rows: r.rows, ...all, notes: [...notes], failures: r.failures, recon };
   }
 
   if (item.key === "google_ads") {
@@ -179,6 +230,7 @@ async function pullAds(tenantId: string, conn: Connection, item: CatalogItem, ac
     } catch (e) {
       notes.add(`Ad headlines could not be read (${why(e)}) — the narrative column is empty for this pull`);
     }
+    const grecon: Recon = {};
     notes.add("Google Ads reports conversions, not leads: the leads column holds the account's conversions — check its conversion actions are lead actions");
     const r = await eachChunk(chunks(days, 31), item.label, log, async (c) => {
       const [a, b] = await Promise.all([
@@ -187,10 +239,14 @@ async function pullAds(tenantId: string, conn: Connection, item: CatalogItem, ac
       ]);
       [...a.notes, ...b.notes].forEach((x) => notes.add(x));
       const n = normalizeGoogleAds(a.rows, b.rows, sel, headlines);
-      await replaceAds(tenantId, conn.route, platform, c.from, c.to, n.rows);
-      return n.rows.length;
-    }, 1, led, "ads:google");
-    return { ok: !r.failures.length, rows: r.rows, ...all, notes: [...notes], failures: r.failures };
+      // The campaign-level rows are Google's own totals: whatever the ad groups do not add up to is kept per campaign and day.
+      const bal = balanceAds(n.rows, normalizeGoogleAds([], b.rows, sel).rows, { medium: (x) => x.medium });
+      addRecon(grecon, bal.recon);
+      await replaceAds(tenantId, conn.route, platform, c.from, c.to, bal.rows);
+      return bal.rows.length;
+    }, 1, led, "ads:google", { days: Math.max(days, HORIZON.ads), size: 31 });
+    notes.add(reconNote("Google Ads", grecon));
+    return { ok: !r.failures.length, rows: r.rows, ...all, notes: [...notes], failures: r.failures, recon: grecon };
   }
 
   notes.add(`${item.label} is pulled at campaign × day on Windsor's common fields; ad set, creative and placement are not read for this platform`);
@@ -200,7 +256,7 @@ async function pullAds(tenantId: string, conn: Connection, item: CatalogItem, ac
     const n = normalizeGenericAds(platform, item.label, raw.rows, sel);
     await replaceAds(tenantId, conn.route, platform, c.from, c.to, n.rows);
     return n.rows.length;
-  }, 1, led, `ads:${platform}`);
+  }, 1, led, `ads:${platform}`, { days: Math.max(days, HORIZON.ads), size: 31 });
   return { ok: !r.failures.length, rows: r.rows, ...all, notes: [...notes], failures: r.failures };
 }
 
@@ -225,6 +281,8 @@ async function pullGa4(tenantId: string, conn: Connection, item: CatalogItem, ac
     } else primed = { from: probeDay, rows: p.rows };
   }
 
+  const recon: Recon = {};
+  const unchecked = new Set<string>();
   // Hourly is for the live funnel, so it runs up to and including today (a partial day); daily stops at yesterday.
   const list = hourly ? chunks(days, 1, today()) : chunks(days, 7);
   const r = await eachChunk(list, `${item.label}${hourly ? " (hourly)" : ""}`, log, async (c) => {
@@ -238,12 +296,24 @@ async function pullGa4(tenantId: string, conn: Connection, item: CatalogItem, ac
       notes.add(`Lead events could not be read for part of the period (${why(e)}) — leads are missing there, not zero`);
     }
     const n = normalizeGa4(raw.rows, sel, { hourly, leadRows, leadEvents });
-    const f = foldGa4(n.rows, GA4_CHUNK_CAP);
+    let rows = n.rows;
+    if (!hourly) {
+      try {
+        const ctl = await rawGa4Control(access, conn.accounts, c.from, c.to, leadEvents);
+        const b = balanceGa4(rows, ctl.rows, sel, ctl.leadRows ? leadControlOf(ctl.leadRows, leadEvents) : null);
+        rows = b.rows;
+        addRecon(recon, b.recon);
+      } catch (e) {
+        unchecked.add(why(e));
+      }
+    }
+    const f = foldGa4(rows, GA4_CHUNK_CAP);
     if (f.folded.length) notes.add(`To keep the table loadable, ${[...new Set(f.folded)].join(" and ")} are grouped as "(other)"; totals are unchanged`);
     await replaceGa4(tenantId, conn.route, c.from, c.to, f.rows);
     return f.rows.length;
-  }, 1, hourly ? undefined : led, "ga4:daily");
-  return { ok: !r.failures.length, rows: r.rows, from: list[list.length - 1].from, to: list[0].to, notes: [...notes], failures: r.failures };
+  }, 1, hourly ? undefined : led, "ga4:daily", { days: Math.max(days, HORIZON.ga4), size: 7 });
+  if (!hourly) notes.add(unchecked.size ? `GA4's own daily totals could not be read for part of the period (${[...unchecked][0]}) — those days are stored from the detail rows alone and may be short` : reconNote("GA4", recon));
+  return { ok: !r.failures.length, rows: r.rows, from: list[list.length - 1].from, to: list[0].to, notes: [...notes], failures: r.failures, recon };
 }
 
 // ───────────── Search Console ─────────────
@@ -252,17 +322,30 @@ async function pullGsc(tenantId: string, conn: Connection, item: CatalogItem, ac
   const sel = conn.accounts.map((a) => a.id);
   const notes = new Set<string>();
   const all = chunks(days, 1e6)[0];
+  const recon: Recon = {};
+  const unchecked = new Set<string>();
   const r = await eachChunk(chunks(days, 7), item.label, log, async (c) => {
     const raw = await rawGsc(access, conn.accounts, c.from, c.to);
     raw.notes.forEach((x) => notes.add(x));
     const n = normalizeGsc(raw.rows, sel);
-    const f = foldGsc(n.rows, GSC_CHUNK_CAP);
+    let rows = n.rows;
+    try {
+      const b = balanceGsc(rows, (await rawGscControl(access, conn.accounts, c.from, c.to)).rows, sel);
+      rows = b.rows;
+      addRecon(recon, b.recon);
+    } catch (e) {
+      unchecked.add(why(e));
+    }
+    const f = foldGsc(rows, GSC_CHUNK_CAP);
     if (f.folded) notes.add(`Low-volume query × page rows beyond the top ${fmt(GSC_CHUNK_CAP)} a week are grouped per day as "(long tail)"; daily totals are unchanged`);
     await replaceGsc(tenantId, conn.route, c.from, c.to, f.rows);
     return f.rows.length;
-  }, 1, led, "gsc");
+  }, 1, led, "gsc", { days: Math.max(days, HORIZON.gsc), size: 7 });
   notes.add("Search Console publishes with a lag of about 3 days, so the newest days are empty");
-  return { ok: !r.failures.length, rows: r.rows, ...all, notes: [...notes], failures: r.failures };
+  notes.add(unchecked.size ? `Search Console's own daily totals could not be read for part of the period (${[...unchecked][0]}) — those days hold only the queries Google names and may be short` : `${reconNote("Search Console", recon)} (queries Google anonymises)`);
+  const gOver = overText(recon, RECON_NAMES);
+  if (gOver) notes.add(`The query × page rows add up to more than Search Console's own total (${gOver}) because Google counts an impression once for every page shown — the Search Console performance chart is the lower, site-level figure`);
+  return { ok: !r.failures.length, rows: r.rows, ...all, notes: [...notes], failures: r.failures, recon };
 }
 
 // ───────────── organic social ─────────────
@@ -279,7 +362,7 @@ async function pullSocial(tenantId: string, conn: Connection, item: CatalogItem,
       const n = normalizeSocial(platform, raw.rows, sel);
       await replaceSocial(tenantId, conn.route, platform, c.from, c.to, n.rows);
       return n.rows.length;
-    }, 1, led, `social:${platform}`);
+    }, 1, led, `social:${platform}`, { days: Math.max(days, HORIZON.social), size: 31 });
     rows += r.rows;
     failures.push(...r.failures);
   }
@@ -326,7 +409,11 @@ async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResu
       const message = [head, ...(owed ? [`${owed} period(s) are owed and are fetched again automatically until they arrive`] : []), ...o.notes].join(" · ");
       out.messages.push(message);
       const last: LastPull = { at: new Date().toISOString(), ok: o.ok, rows: o.rows, from: o.from, to: o.to, message };
-      if (plan.record) await mergeConfig(tenantId, conn.key, { last_pull: last, gaps: led ? [...led.gaps.values()].slice(0, 120) : (conn.config?.gaps ?? null) }).catch(() => {});
+      if (plan.record) await mergeConfig(tenantId, conn.key, {
+        last_pull: last, gaps: led ? [...led.gaps.values()].slice(0, 120) : (conn.config?.gaps ?? null),
+        ...(led ? { covered: { v: DATA_VERSION, kinds: Object.fromEntries(led.covered) } } : {}),
+        ...(o.recon && Object.keys(o.recon).length ? { recon: { at: last.at, from: [o.from, ...[...(led?.covered.values() ?? [])].flat().map((x) => x[0])].sort()[0], to: o.to, lines: o.recon } } : {}),
+      }).catch(() => {});
     }),
   );
   const order = CATALOG.map((c) => c.label);

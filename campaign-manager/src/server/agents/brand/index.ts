@@ -27,9 +27,35 @@ function emptyPack(reason: string): Rec {
   return { pages_crawled: 0, method: "none", pages: [], products: [], peers: [], text_pack: "", sources: [], site: {}, landing_page: { found: false, issues: [] }, coverage: { sources: [], gaps: [reason], notes: [] } };
 }
 
+/** An uploaded brief document that is itself a brand / strategy document (by its name, the type the reader gave it, or its brand guidance). */
+export function strategyDocument(docs: AgentCtx["documents"]) {
+  return docs.find((d) => {
+    const a = rec(d.analysis);
+    return /brand|strateg|positioning|guideline|playbook|communication/i.test(`${d.filename} ${str(a.doc_type)}`) || strs(a.brand_guidelines, 30).length >= 3;
+  }) ?? null;
+}
+
 export async function run(ctx: AgentCtx): Promise<AgentResult> {
   const c = ctx.campaign;
   const cur = c.budget?.currency || "INR";
+
+  // ── 0. the brand & strategy document — uploaded, or researched online to stand in for one ──
+  const stratDoc = strategyDocument(ctx.documents);
+  let research: Rec = { ran: false, gaps: [] };
+  if (stratDoc) ctx.log(`Brand & strategy document uploaded (${stratDoc.filename}) — the strategy is built on it; no online research needed`);
+  else {
+    ctx.log("No brand & strategy document uploaded — researching the brand online to build one");
+    try {
+      research = await ctx.py<Rec>("brand_research", { brand: c.brand, category: c.category, geography: c.geography, brand_url: c.brand_url, demo: c.is_demo }, 150_000);
+    } catch (e) {
+      ctx.log(`Online research failed: ${(e as Error).message}`);
+      research = { ran: false, gaps: [`Online research failed: ${(e as Error).message}`] };
+    }
+  }
+  const wiki = rec(research.wikipedia), news = recs(research.news), apps = recs(research.apps);
+  const researched = !!(wiki.title || news.length || apps.length);
+  const brandUrl = c.brand_url || str(research.official_site, 300);
+  if (!c.brand_url && brandUrl) ctx.log(`The brief has no brand URL — reading the official website listed on Wikipedia: ${brandUrl}`);
 
   // ── 1. read the site ──
   let pack: Rec;
@@ -37,9 +63,9 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     // Apify is the last resort for a site the own crawler and headless Chrome cannot read — checked up front so the log says if it is unavailable.
     const token = c.is_demo ? null : (await usableApify(ctx.tenantId, ctx.log)).token;
     pack = await ctx.py<Rec>("brand_crawl", {
-      brand: c.brand, brand_url: c.brand_url, landing_url: c.landing_url, demo: c.is_demo, apify_token: token,
+      brand: c.brand, brand_url: brandUrl, landing_url: c.landing_url, demo: c.is_demo, apify_token: token,
       peers: (c.competitors ?? []).filter((p) => p?.url).slice(0, 5), max_pages: 40, budget_s: 90,
-    }, 300_000);
+    }, 480_000); // own crawl and headless Chrome side by side (~2 min) + room for Apify's 3-minute read of a hard site; the crawl hands back what it read ~45s before this limit
   } catch (e) {
     ctx.log(`Site crawl failed: ${(e as Error).message}`);
     pack = emptyPack(`The site crawl failed: ${(e as Error).message}`);
@@ -151,29 +177,36 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     },
     landing_page: lp, products: prodOut,
     category_peers: peers.map((p) => ({ name: p.name, title: p.title, meta_description: p.meta_description, h1: p.h1, h2: p.h2, ctas: p.ctas, prices: recs(p.prices).map((x) => x.text), tags: p.tags, lead_forms: p.lead_forms })),
-    brief_documents: ctx.documents.slice(0, 4).map((d) => ({ file: d.filename, analysis: d.analysis ? JSON.stringify(d.analysis).slice(0, 1500) : str(d.excerpt, 1200) })),
+    brief_documents: ctx.documents.slice(0, 4).map((d) => ({ file: d.filename, analysis: d.analysis ? JSON.stringify(d.analysis).slice(0, d === stratDoc ? 6000 : 1500) : str(d.excerpt, d === stratDoc ? 6000 : 1200) })),
+    brand_strategy_document: stratDoc ? stratDoc.filename : "none uploaded",
+    online_research: researched ? {
+      wikipedia: wiki.title ? { title: wiki.title, lead: wiki.lead, facts: wiki.infobox } : "no article found",
+      recent_news_headlines: news.slice(0, 12).map((x) => ({ title: x.title, source: x.source, date: x.date })),
+      app_store: apps.map((a) => ({ name: a.name, seller: a.seller, rating: a.rating, ratings: a.ratings, description: a.description })),
+    } : "not available",
     is_demo: c.is_demo,
   };
   const copy = str(pack.text_pack, 30000);
   let j: Rec | null = null;
   let mode: "llm" | "rules" = "rules";
   let dropped = 0;
-  if (nPages) {
+  if (nPages || researched || stratDoc) {
     const res = await ctx.llm({
       json: true,
-      system: `You are a senior performance-marketing strategist writing the brand and category section of a paid-media plan. You have been handed a crawl of the brand's own website and a few lines on each category peer.\n${STRATEGIST_RULES}\n- For category dynamics and seasonality you may add what is general market knowledge about the category and geography, but each such item must have "basis":"general" and must not contain any number. Items taken from the supplied facts have "basis":"site" or "basis":"peers".`,
+      system: `You are a senior performance-marketing strategist writing the brand & strategy section of a paid-media plan. You have been handed a crawl of the brand's own website, a few lines on each category peer, ${stratDoc ? "the client's own brand & strategy document" : "what could be read about the brand online (Wikipedia, recent news headlines, App Store listings)"} and the campaign objective.\n${STRATEGIST_RULES}\n- For category dynamics and seasonality you may add what is general market knowledge about the category and geography, but each such item must have "basis":"general" and must not contain any number. Items taken from the supplied facts have "basis":"site" or "basis":"peers".`,
       prompt: `Write the brand understanding for ${c.brand} (${c.category || "category not stated"}; ${c.geography || "geography not stated"}).\nCampaign objective: ${c.objective || "not stated"}\n\nReturn JSON with exactly these keys:\n` +
         `{"summary": string (80–120 words: who the brand is, what it sells, to whom, and the one thing a media planner must know),\n "positioning": string (the brand's positioning in one or two sentences, grounded in its own headlines),\n` +
         ` "category": {"dynamics": [{"text": string, "basis": "site"|"peers"|"general"}] (4–6), "seasonality": [{"text": string, "basis": "site"|"general"}] (2–4), "purchase_cycle": string},\n` +
         ` "usps": string[] (4–7, each a claim the site itself makes, with its number if the site gives one),\n "audiences": [{"name": string, "description": string, "signals": string[] (targeting signals a media buyer can use; say which site fact supports the audience)}] (3–5),\n` +
-        ` "tone": string (how the brand speaks, with one quoted phrase from the copy),\n "performance_implications": string[] (5–8 concrete consequences for campaign set-up, each tied to a supplied fact),\n "gaps": string[] (what a planner still needs that this crawl cannot show)}\n\n` +
+        ` "tone": string (how the brand speaks, with one quoted phrase from the copy),\n "performance_implications": string[] (5–8 concrete consequences for campaign set-up, each tied to a supplied fact),\n "gaps": string[] (what a planner still needs that this crawl cannot show),\n` +
+        ` "strategy": {"situation": string (60–100 words: where the brand stands now, from the facts), "objective_link": string (how this campaign's objective is best won, one or two sentences), "pillars": string[] (3–4 message pillars, each a claim the facts support), "differentiation": string[] (2–4 ways to stand apart from the category peers), "priorities": string[] (4–6 things the plan must do to reach the objective), "watch_outs": string[] (2–4 risks the facts show, e.g. in the news or reviews)}}\n\n` +
         `FACTS (JSON):\n${JSON.stringify(facts)}\n\nSITE COPY (trimmed, most important pages first):\n${copy}`,
     });
     if (res && isRec(res.json)) {
       j = res.json;
       mode = "llm";
     } else if (res) ctx.log("The model's answer was not usable JSON — writing the document from the crawl facts.");
-  } else ctx.log("Nothing was read from the site, so no model is called — the document states what is missing.");
+  } else ctx.log("Nothing was read from the site or online and no strategy document was uploaded, so no model is called — the document states what is missing.");
 
   const fset = factSet({ facts, copy });
   const take = (v: unknown, n: number, len = 400) => {
@@ -214,6 +247,28 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
   const usps = j ? take(j.usps, 8, 240) : [];
   const implM = j ? take(j.performance_implications, 9, 400) : [];
   const gapsM = j ? strs(j.gaps, 8, 300) : [];
+  // The brand & strategy section: the model's, every figure checked against the facts — else assembled from the facts.
+  const st = rec(j?.strategy);
+  const mSituation = str(st.situation, 1200), mLink = str(st.objective_link, 600);
+  const sPillars = j ? take(st.pillars, 5, 300) : [], sDiff = j ? take(st.differentiation, 5, 300) : [], sPri = j ? take(st.priorities, 7, 300) : [], sWatch = j ? take(st.watch_outs, 5, 300) : [];
+  const stratModel = !!(mSituation && isGrounded(mSituation, fset));
+  const situationRules = [
+    wiki.title ? `Wikipedia (“${str(wiki.title, 120)}”): ${(str(wiki.lead, 2000).match(/^.{0,500}[.!?](?=\s|$)/)?.[0] ?? str(wiki.lead, 500) + "…")}` : "",
+    news.length ? `${news.length} recent news headline(s) name the brand; the latest: “${str(news[0].title, 180)}” (${str(news[0].source, 60)}${news[0].date ? `, ${str(news[0].date)}` : ""}).` : "",
+    apps.length ? `App Store: ${apps.slice(0, 2).map((a) => `${str(a.name, 80)}${num(a.rating) != null ? ` — rated ${num(a.rating)} from ${int(a.ratings)} ratings` : ""}`).join("; ")}.` : "",
+    stratDoc ? `The client's brand & strategy document (${stratDoc.filename}): ${str(rec(stratDoc.analysis).summary, 600) || "uploaded; no summary was extracted from it"}` : "",
+  ].filter(Boolean).join(" ") || "not available — nothing about the brand's current situation was found online, on the site or in an uploaded document.";
+  const strategy = {
+    based_on: stratDoc ? `the uploaded document ${stratDoc.filename}` : researched ? `online research${nPages ? " and the site crawl" : ""}` : nPages ? "the site crawl only (online research found nothing)" : "nothing — no source could be read",
+    written_by: stratModel ? "model reading, every figure checked against the facts" : "assembled from the facts, no model reading",
+    objective: c.objective || "not stated in the brief",
+    situation: stratModel ? mSituation : situationRules,
+    objective_link: mLink && isGrounded(mLink, fset) ? mLink : "Not assessed without a model reading — the Objective agent turns the objective into targets.",
+    pillars: sPillars.length ? sPillars : (usps.length ? usps : rulesUsps).slice(0, 3),
+    differentiation: sDiff,
+    priorities: sPri.length ? sPri : impl.slice(0, 4),
+    watch_outs: sWatch,
+  };
   if (dropped) ctx.log(`${dropped} model statement(s) carried a figure that is not in the crawl facts and were dropped`);
 
   const output = {
@@ -249,8 +304,18 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
       pages: pages.slice(0, 40).map((p) => ({ url: str(p.url, 300), kind: str(p.kind), title: str(p.title, 120), words: num(p.word_count) ?? 0, ctas: strs(p.ctas, 4, 50), forms: recs(p.forms).length, inlinks: num(p.inlinks) ?? 0 })),
     },
     performance_implications: [...new Set([...implM, ...impl])].slice(0, 12),
-    gaps: [...new Set([...gapsRules, ...gapsM, seasonality.length ? "" : "Category seasonality was not assessed in this step (no model reading) — the Budget agent applies the calendar."])].filter(Boolean).slice(0, 14),
-    sources: recs(pack.sources).slice(0, 40).map((s) => ({ url: str(s.url, 300), title: str(s.title, 140) })),
+    gaps: [...new Set([...gapsRules, ...strs(research.gaps, 10, 400), ...gapsM, seasonality.length ? "" : "Category seasonality was not assessed in this step (no model reading) — the Budget agent applies the calendar."])].filter(Boolean).slice(0, 18),
+    strategy,
+    research: {
+      ran: research.ran === true, skipped_because: stratDoc ? `a brand & strategy document was uploaded (${stratDoc.filename})` : null, official_site: str(research.official_site, 300) || null,
+      wikipedia: wiki.title ? { title: str(wiki.title, 200), url: str(wiki.url, 300), lead: str(wiki.lead, 1800), facts: Object.fromEntries(Object.entries(rec(wiki.infobox)).slice(0, 20).map(([k, v]) => [k, str(v, 240)])) } : null,
+      news: news.slice(0, 15).map((x) => ({ title: str(x.title, 240), source: str(x.source, 80), date: str(x.date, 10) || null, url: str(x.url, 500) })),
+      apps: apps.map((a) => ({ name: str(a.name, 120), seller: str(a.seller, 120), rating: num(a.rating), ratings: num(a.ratings), url: str(a.url, 300) })),
+      sources: recs(research.sources).map((s) => ({ name: str(s.name, 60), url: str(s.url, 500), method: str(s.method, 20), status: str(s.status, 20), items: num(s.items) ?? 0, note: str(s.note, 300) || null })),
+      gaps: strs(research.gaps, 10, 400), notes: strs(research.notes, 10, 300),
+    },
+    sources: [...recs(pack.sources).slice(0, 40).map((s) => ({ url: str(s.url, 300), title: str(s.title, 140) })),
+      ...(wiki.title ? [{ url: str(wiki.url, 300), title: `Wikipedia — ${str(wiki.title, 120)}` }] : []), ...news.slice(0, 8).map((x) => ({ url: str(x.url, 300), title: `${str(x.source, 60)}: ${str(x.title, 120)}` }))],
     coverage: { sources: recs(cov.sources), gaps: crawlGaps, notes: strs(cov.notes, 8, 300) },
     dropped_model_statements: dropped,
   };
@@ -260,9 +325,18 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
   const yes = (b: boolean, idl: string[]) => (b ? `Found${idl.length ? ` — ${idl.join(", ")}` : " (id not exposed)"}` : "Not found in page HTML");
   const md = [
     `# Brand & category — ${c.brand}`,
-    c.is_demo ? "> **Demo brand.** The site below is a bundled synthetic fixture, parsed by the same code that reads a live site. Peer facts are synthetic too." : "",
+    c.is_demo ? "> **Demo brand.** The site below is a bundled synthetic fixture, parsed by the same code that reads a live site. Peer facts and the online research (Wikipedia, news, App Store) are synthetic too." : "",
     mode === "rules" && nPages ? "> Written from the crawl facts alone — no model read the copy. Interpretive sections (positioning, audiences, tone) are therefore limited to what can be quoted or counted." : "",
     `## Summary\n${o.summary}`,
+    `## Brand & strategy for this campaign\n_Based on ${strategy.based_on}; ${strategy.written_by}._\n\n**Objective:** ${strategy.objective}\n\n### Where the brand stands\n${strategy.situation}\n\n### How the objective is won\n${strategy.objective_link}\n\n` +
+      `### Message pillars\n${bullets(strategy.pillars) || "not available"}\n\n### How to stand apart\n${bullets(strategy.differentiation) || (stratModel ? "Nothing in the facts sets the brand apart from the peers read." : "Not assessed without a model reading.")}\n\n` +
+      `### What the plan must do\n${bullets(strategy.priorities) || "not available"}\n\n### Watch-outs\n${bullets(strategy.watch_outs) || (stratModel ? "None found in the facts." : "Not assessed without a model reading.")}`,
+    stratDoc ? "" : `## What the wider web says\n` + (o.research.ran ? [
+      o.research.wikipedia ? `**Wikipedia — [${o.research.wikipedia.title}](${o.research.wikipedia.url})**\n\n${o.research.wikipedia.lead}\n\n` + mdTable(["Fact", "Value"], Object.entries(o.research.wikipedia.facts).slice(0, 12)) : `No Wikipedia article about ${c.brand} was found.`,
+      o.research.news.length ? `**Recent news headlines naming ${c.brand}**\n\n` + mdTable(["Date", "Source", "Headline"], o.research.news.map((x) => [x.date, x.source, x.url ? `[${x.title}](${x.url})` : x.title])) : `No recent news headline names ${c.brand}.`,
+      o.research.apps.length ? `**App Store**\n\n` + mdTable(["App", "Publisher", "Rating", "Ratings"], o.research.apps.map((a) => [a.name, a.seller, a.rating, a.ratings == null ? null : int(a.ratings)])) : "",
+      `**Sources tried** (Scrapy, robots.txt obeyed; Selenium for a page that refused the crawler)\n\n` + mdTable(["Source", "Read by", "Result"], o.research.sources.map((s) => [s.name, s.method, s.status === "read" ? `${s.items} ${s.name === "Wikipedia" ? "fact(s) from its info box" : s.name === "App Store" ? "listing(s)" : "headline(s)"}${s.note ? ` — ${s.note}` : ""}` : `not read — ${s.note || "no reason recorded"}`])),
+    ].filter(Boolean).join("\n\n") : bullets(o.research.gaps) || "Online research did not run."),
     `## At a glance\n` + mdTable(["", ""], [
       ["Website", o.site.url || "—"], ["Pages read", `${nPages} (${o.site.method})`], ["Category", o.category.name], ["Geography", c.geography || "—"],
       ["Products found", String(o.products.length)], ["Product price band", band ? `${cash(band.min, str(band.currency) || cur, false)} – ${cash(band.max, str(band.currency) || cur, false)} (${str(band.basis)})` : "—"],

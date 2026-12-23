@@ -103,6 +103,7 @@ export const bullets = (items: string[]) => items.map((i) => `- ${i}`).join("\n"
 /** House rules prepended to every system prompt. */
 export const STYLE =
   "Use ONLY the figures and facts supplied in the input — never invent a number, a follower count, an engagement rate, a market size, a growth rate, a date, an award, a quote or a competitor claim. " +
-  "Where something is needed and is not in the input, write [data needed — <the source that would supply it>]. Quote supplied numbers exactly and say what they are (crawl, platform data read through Apify, search-demand estimate, news count). " +
+  "Where something is needed and is not in the input, write [data needed — <the source that would supply it>]. Quote supplied numbers exactly and say what they are (crawl, platform data read through Apify, search-demand estimate, news count, or the brand's own first-party data — GA4, Search Console, ad accounts). " +
+  "Where first-party data is supplied, ground the diagnosis and the targets in it: it is what the brand's audience and media actually did, measured, not estimated. " +
   "Third-party search volumes and trend projections are estimates — call them estimates. Be specific to these brands, this category, this geography and this period; no generic marketing advice, no filler. " +
   "Write like an experienced human strategist speaking to a client: plain, direct sentences, varied rhythm, concrete nouns and verbs. Do not use the words or phrases: delve, leverage, landscape, tapestry, elevate, unlock, seamless, robust, game-changer, in today's world, it's not just X it's Y. No em-dash pairs, no rule-of-three lists for effect. British/Indian English.";

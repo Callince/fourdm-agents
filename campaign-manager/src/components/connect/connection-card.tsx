@@ -207,6 +207,7 @@ function Picker({ item, route, brand, initial, onSaved, onCancel, creds, reloadK
         return (
           <div key={l.connector}>
             {listings.length > 1 && <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{l.label}</p>}
+            {l.warnings?.map((w) => <p key={w} className="mb-2 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400"><CircleAlert className="mt-px size-3.5 shrink-0" /> {w}</p>)}
             {!l.connected ? (
               <div className="rounded-xl border border-dashed p-4">
                 <p className="text-sm font-semibold">{route === "windsor" ? `${l.label} isn't attached to Windsor.ai yet` : `Nothing visible for ${l.label}`}</p>
@@ -238,9 +239,10 @@ function Picker({ item, route, brand, initial, onSaved, onCancel, creds, reloadK
                           <Checkbox checked={on} onCheckedChange={(v) => setSel((m) => { const n = new Map(m); if (v) n.set(k, a); else n.delete(k); return n; })} aria-label={`Select ${a.name}`} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-semibold">{a.name && a.name !== a.id ? a.name : `Unnamed ${item.accountNoun} ${a.id}`}</span>
-                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{a.name && a.name !== a.id ? a.id : "Name not available — the login behind this route has no access to read it, so its data can't be pulled either"}</span>
+                            <span className="block truncate font-mono text-[11px] text-muted-foreground">{a.name && a.name !== a.id ? a.id : "Name not available — the login behind this route has no access to read it, so its data can't be pulled either"}{a.via && <span className="font-sans sm:hidden"> · {a.via}</span>}</span>
                           </span>
                           {looksLike(a, brand) && <Badge variant="info"><Sparkles /> Looks like {brand}</Badge>}
+                          {a.via && <Badge variant="muted" className="hidden max-w-[40%] truncate sm:inline-flex" title={`Attached in Windsor.ai account “${a.via}”`}>{a.via}</Badge>}
                         </label>
                       </li>
                     );

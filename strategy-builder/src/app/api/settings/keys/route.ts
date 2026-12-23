@@ -3,7 +3,7 @@ import { body, tenantRoute, unprocessable } from "@/server/http";
 import { audit } from "@/server/audit";
 import { KeyError, forgetKey, saveKey, testKey } from "@/server/settings";
 
-const Kind = z.enum(["openrouter", "anthropic", "dataforseo", "apify"]);
+const Kind = z.enum(["openrouter", "anthropic", "dataforseo", "apify", "windsor"]);
 
 /** Save a key for this brand (sealed in the vault), then check it authenticates. A blank value just re-tests. */
 export const PUT = tenantRoute(async ({ auth, req }) => {

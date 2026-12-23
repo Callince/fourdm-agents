@@ -1,4 +1,6 @@
 import "server-only";
+import { ModelBudgetReached, assertModelBudget, recordModelUsage } from "@fourdm/core/gateway";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -283,6 +285,11 @@ export async function runLLM(opts: {
 }): Promise<LLMResult> {
   assertNoRawRows(opts.prompt + (opts.cache ?? ""));
   if (process.env.SB_LLM === "off") throw new LLMUnavailable("openrouter", "Model calls are switched off (SB_LLM=off)", "Unset SB_LLM to use models.");
+  // The factory's one spending limit (DigitalWorkFactory step 0.7): refused here once this month's limit is reached.
+  await assertModelBudget("strategy").catch((e) => {
+    if (e instanceof ModelBudgetReached) throw new LLMUnavailable("openrouter", e.message, "An agency admin can raise the limit on the Brand Record page.");
+    throw e;
+  });
   let route = await resolveRoute(opts.tenantId, opts.task, opts.override);
   let key = await providerKey(opts.tenantId, route.provider);
   if (!key && route.provider === "openrouter") {
@@ -396,6 +403,7 @@ export async function runLLM(opts: {
         opts.tenantId, opts.campaignId ?? null, opts.task, raw.provider, raw.model, raw.tokensIn, raw.tokensOut, raw.costUsd, raw.ms,
       ]),
     ).catch(() => {});
+    await recordModelUsage({ app: "strategy", appTenantId: opts.tenantId, task: opts.task, provider: raw.provider, model: raw.model, tokensIn: raw.tokensIn, tokensOut: raw.tokensOut, costUsd: raw.costUsd, ms: raw.ms });
     const { truncated, ...rest } = raw;
     // The cost reported for a call is what every attempt cost together — a reply that was cut off was still paid for.
     spent += raw.costUsd ?? 0;
@@ -421,7 +429,53 @@ export async function runLLM(opts: {
   throw first ?? new Error("The model call failed");
 }
 
+/** Cache-read price as a share of the input price (Opus 5.5 / Sonnet 5.5: 0.05, Fable 5.2: 0.025, others 0.1). */
+const cacheReadShare = (m: string) => (/^claude-(opus|sonnet)-5-5/.test(m) ? 0.05 : /^claude-fable-5-2/.test(m) ? 0.025 : 0.1);
+/**
+ * How long the shared dossier is kept in the cache. The Opus steps run one after another with long generations in
+ * between (brand strategy → narrative → creative → winners → overall), so they start more than five minutes apart and
+ * a five-minute entry would be written again by every one of them; an hour-long entry is written once (at 2× instead
+ * of 1.25×) and read by the rest. The other models' calls on the dossier start within minutes of each other.
+ */
+const cacheTtl = (m: string): "1h" | "5m" => (m.startsWith("claude-opus") ? "1h" : "5m");
+/**
+ * Calls that share a cacheable block and start together (the strategy builders that run side by side) would each pay
+ * to write the same cache entry: an entry can be read only once the first response has begun. The first such call
+ * goes ahead; the others wait until its reply starts (a few seconds), then read the block from the cache.
+ */
+const primers = ((globalThis as unknown as { __sbPrimers?: Map<string, Promise<void>> }).__sbPrimers ??= new Map<string, Promise<void>>());
+
 async function callAnthropic(key: string, route: Route, system: string, prompt: string, cache?: string): Promise<Raw> {
+  const ttl = cacheTtl(route.model);
+  let primed = () => {};
+  if (cache) {
+    const pkey = `${route.model}|${route.effort ?? "medium"}|${crypto.createHash("sha1").update(cache).digest("hex")}`;
+    const ahead = primers.get(pkey);
+    if (ahead) {
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([ahead, new Promise<void>((r) => { timer = setTimeout(r, 90_000); })]);
+      clearTimeout(timer);
+    } else {
+      let done = false;
+      primers.set(pkey, new Promise<void>((r) => {
+        primed = () => {
+          if (done) return;
+          done = true;
+          r();
+          // Once the entry has (or has not) been written there is nothing to wait for; forget it well before it expires.
+          setTimeout(() => primers.delete(pkey), 4 * 60_000).unref();
+        };
+      }));
+    }
+  }
+  try {
+    return await callAnthropicOnce(key, route, system, prompt, cache, ttl, () => primed());
+  } finally {
+    primed();
+  }
+}
+
+async function callAnthropicOnce(key: string, route: Route, system: string, prompt: string, cache: string | undefined, ttl: "1h" | "5m", onStart: () => void): Promise<Raw> {
   const t0 = Date.now();
   // A call may run long (a full strategy document), but it must never hang: the whole call is capped, and a stream
   // that goes silent — no thinking, no text — for three minutes is ended so the next attempt can start.
@@ -436,7 +490,7 @@ async function callAnthropic(key: string, route: Route, system: string, prompt: 
         model: route.model,
         max_tokens: Math.max(route.maxTokens, 4000),
         // The shared block goes first and is marked cacheable: later calls with the same block read it at a tenth of the price.
-        system: cache ? [{ type: "text", text: cache, cache_control: { type: "ephemeral" } }, { type: "text", text: system }] : system,
+        system: cache ? [{ type: "text", text: cache, cache_control: { type: "ephemeral", ttl } }, { type: "text", text: system }] : system,
         messages: [{ role: "user", content: prompt }],
         output_config: { effort: route.effort ?? "medium" },
         // A safety-classifier decline re-runs on a fallback model inside the same call (not offered on Haiku).
@@ -444,7 +498,7 @@ async function callAnthropic(key: string, route: Route, system: string, prompt: 
       } as Parameters<typeof client.beta.messages.stream>[0])
 ;
     let lastEvent = Date.now();
-    stream.on("streamEvent", () => { lastEvent = Date.now(); });
+    stream.on("streamEvent", () => { lastEvent = Date.now(); onStart(); });
     const watch = setInterval(() => { if (Date.now() - lastEvent > 180_000) stream.abort(); }, 10_000);
     try {
       msg = await stream.finalMessage();
@@ -473,7 +527,7 @@ async function callAnthropic(key: string, route: Route, system: string, prompt: 
     model: msg.model,
     tokensIn: tin,
     tokensOut: tout,
-    costUsd: price ? ((msg.usage.input_tokens + read * 0.1 + wrote * 1.25) * price.inPerM + tout * price.outPerM) / 1e6 : null,
+    costUsd: price ? ((msg.usage.input_tokens + read * cacheReadShare(price.id) + wrote * (ttl === "1h" ? 2 : 1.25)) * price.inPerM + tout * price.outPerM) / 1e6 : null,
     cachedIn: read,
     ms: Date.now() - t0,
   };

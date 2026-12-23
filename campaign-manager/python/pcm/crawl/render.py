@@ -5,9 +5,12 @@ Every failure mode is a returned reason, never an exception that kills the crawl
 driver unavailable, page timeout, bot wall.
 """
 import os
+import threading
 import time
 
 from pcm.util import log
+
+_live = set()  # browsers render_site has open, so a step at its time limit can close them (close_all)
 
 CHROME_PATHS = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -70,19 +73,43 @@ def robots_allows(url, user_agent="*"):
         return True
 
 
-def render_site(urls, max_pages=8, budget_s=60, label="site"):
+def _quit(driver):
+    try:
+        driver.quit()
+    except Exception:
+        pass
+
+
+def close_all(wait_s=10):
+    """Close every browser render_site has open — the step is at its time limit. Never waits more than wait_s per browser:
+    a browser that does not quit in that time has its driver process killed."""
+    for d in list(_live):
+        t = threading.Thread(target=_quit, args=(d,), daemon=True)
+        t.start()
+        t.join(wait_s)
+        if t.is_alive():
+            try:
+                d.service.process.kill()
+            except Exception:
+                pass
+
+
+def render_site(urls, max_pages=8, budget_s=60, label="site", stop=None):
     """Open the seed URLs in a real browser, then the highest-value internal links found on them.
+    `stop` (epoch seconds): no page is started after it, whatever the budget.
     → {"pages": [parsed…], "error": reason|None, "notes": [...]}"""
     from pcm.crawl.parse import parse_page, looks_blocked, norm_url, page_kind, KIND_PRIORITY, SKIP_EXT
 
     driver, err = open_driver()
     if not driver:
         return {"pages": [], "error": err, "notes": []}
+    _live.add(driver)
     t0 = time.time()  # the budget starts once the browser is up (a cold driver start can take a minute)
+    late = lambda: stop is not None and time.time() >= stop  # noqa: E731
     # fetch the URL exactly as given (a trailing slash matters to relative assets); de-duplicate on the normalised form
     pages, notes, seen, queue = [], [], set(), [(0, 0, u) for u in urls if u]
     try:
-        while queue and len(pages) < max_pages and (time.time() - t0 < budget_s or not seen):
+        while queue and len(pages) < max_pages and (time.time() - t0 < budget_s or not seen) and not late():
             queue.sort()
             _, depth, u = queue.pop(0)
             key = norm_url(u) or u
@@ -92,6 +119,8 @@ def render_site(urls, max_pages=8, budget_s=60, label="site"):
             if not robots_allows(u):
                 notes.append("robots.txt disallows %s — not opened" % u)
                 continue
+            if late():
+                break
             try:
                 driver.get(u)
                 time.sleep(1.8)
@@ -116,8 +145,8 @@ def render_site(urls, max_pages=8, budget_s=60, label="site"):
                     if (norm_url(lu) or lu) not in seen and not SKIP_EXT.search(lu):
                         queue.append((KIND_PRIORITY.get(page_kind(lu, l.get("text") or ""), 3) + 1, depth + 1, lu))
     finally:
-        try:
-            driver.quit()
-        except Exception:
-            pass
+        _live.discard(driver)
+        _quit(driver)
+    if late() and queue and len(pages) < max_pages:
+        notes.append("%s: the browser stopped at this step's time limit with %d page(s) read" % (label, len(pages)))
     return {"pages": pages, "error": None if pages else "the browser opened but no page could be read", "notes": notes}

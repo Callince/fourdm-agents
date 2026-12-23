@@ -3,9 +3,9 @@ import { catalogItem, type CatalogItem } from "./catalog";
 import { resolveAccess, type Access } from "./creds";
 import { ConnectError, ga4Daily, ga4EventList, gscDaily } from "./google";
 import { isoDate } from "./normalize";
-import { rawGa4, rawGsc, rawMetaAds, rawSocial, rawWindsorAds, windsorFail, W_GA4_EVENTS_LIGHT, W_GENERIC_ADS } from "./sources";
+import { rawGa4, rawGsc, rawMetaAds, rawSocial, rawWindsorAds, windsorFail, windsorScoped, W_GA4_EVENTS_LIGHT, W_GENERIC_ADS } from "./sources";
 import { getConnection, isDemoTenant, setStatus, type Account, type CheckResult, type Connection } from "./store";
-import { scopeRows, windsorGet } from "./windsor";
+import { scopeRows } from "./windsor";
 
 /**
  * The access check. A connection is only "ready" when a scoped pull of a small recent window
@@ -70,7 +70,7 @@ async function probe(item: CatalogItem, access: Access, accounts: Account[], fro
     if (access.route === "windsor") {
       rows = scopeRows((await rawGa4(access, accounts, from, to, { light: true })).rows, sel).rows;
       // Event names over the same window — lets the brand say which events are leads. Not fatal if it fails.
-      const e = await windsorGet(access.key, "googleanalytics4", W_GA4_EVENTS_LIGHT, { from, to, accounts: sel, timeoutMs: 120_000 });
+      const e = await windsorScoped(access, "googleanalytics4", W_GA4_EVENTS_LIGHT, accounts, { from, to, timeoutMs: 120_000 });
       if (e.ok) events = scopeRows(e.rows, sel).rows;
     } else {
       rows = [];
@@ -114,8 +114,8 @@ async function probe(item: CatalogItem, access: Access, accounts: Account[], fro
   }
   // Sources the builder does not read yet: prove the workspace can reach the selected account.
   if (access.route !== "windsor") throw new ConnectError(`${item.label} is only available through Windsor.ai`);
-  const r = await windsorGet(access.key, item.windsor[0], ["account_id", "account_name", "date"], { from, to, accounts: sel, timeoutMs: 120_000 });
-  if (!r.ok) windsorFail(r, item.windsor[0], item.label);
+  const r = await windsorScoped(access, item.windsor[0], ["account_id", "account_name", "date"], accounts, { from, to, timeoutMs: 120_000 });
+  if (!r.ok) windsorFail(r, item.windsor[0], item.label, r.via);
   // Row account ids on some connectors differ from the selectable id (YouTube: channel id vs login id — measured),
   // so rows are counted as returned; the request itself was scoped to the selected account server-side.
   return { rows: r.rows, sample: null, summary: "account reachable" };

@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { CircleCheck, ExternalLink, KeyRound, LogIn, ShieldCheck, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/api";
@@ -63,6 +64,12 @@ export function WindsorKey({ creds, onChange, disabled }: { creds: Creds; onChan
                   : "Using the agency's shared Windsor.ai key. A workspace holds every client's accounts — you pick only this brand's, and only those are ever pulled."
                 : "One key reaches Meta, Google Analytics, Search Console and 30+ other sources. Paste it once and pick this brand's accounts on each card."}
             </p>
+            {w.configured && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {w.accounts > 1 ? <>Reading <span className="font-semibold text-foreground tabular">{w.accounts}</span> Windsor.ai accounts — every card lists the accounts attached to any of them. </> : "Some accounts attached to a different Windsor.ai login? "}
+                <Link href="/settings" className="font-semibold text-primary hover:underline">{w.accounts > 1 ? "Manage them in Settings" : "Add that Windsor.ai account in Settings"}</Link>.
+              </p>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">

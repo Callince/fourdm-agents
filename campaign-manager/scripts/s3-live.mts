@@ -18,7 +18,7 @@ if (!key) {
   console.log("No Windsor key configured — nothing to do.");
   process.exit(0);
 }
-const access: Access = { route: "windsor", key };
+const access: Access = { route: "windsor", keys: [{ id: "main", label: "Main Windsor.ai account", key }] };
 const match = (process.env.S3_LIVE_MATCH ?? "").toLowerCase();
 const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const t0 = () => Date.now();

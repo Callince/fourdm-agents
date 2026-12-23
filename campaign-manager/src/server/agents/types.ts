@@ -5,7 +5,7 @@ export type AgentKey = "brand" | "past" | "objective" | "competitors" | "budget"
 export const AGENT_ORDER: AgentKey[] = ["brand", "past", "objective", "competitors", "budget", "algorithms", "benchmarks", "architect", "firstparty"];
 
 export const AGENT_META: Record<AgentKey, { label: string; blurb: string; engine: string; task: TaskKey }> = {
-  brand: { label: "Brand & category", blurb: "Crawls the brand's site and category, and writes the brand document the plan is built on.", engine: "Scrapy + Selenium + Apify → OpenRouter", task: "brand" },
+  brand: { label: "Brand & category", blurb: "Crawls the brand's site and category — and, when no brand & strategy document is uploaded, researches the brand online — then writes the brand & strategy document the plan is built on.", engine: "Scrapy + Selenium + Apify → OpenRouter", task: "brand" },
   past: { label: "Past campaigns", blurb: "Every connected account's history, computed in pandas: what worked, what didn't, what to keep and drop.", engine: "pandas → Anthropic", task: "past" },
   objective: { label: "Objective", blurb: "Turns the stated objective into measurable targets for this period.", engine: "Anthropic", task: "objective" },
   competitors: { label: "Competitors", blurb: "Six months of competitor advertising across the mediums, observed where public and estimated where not.", engine: "Scrapy + Selenium + Apify + pandas → OpenRouter", task: "competitors" },

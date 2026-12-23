@@ -85,8 +85,17 @@ def competitor_scan(inp):
     months = int(inp.get("months") or 6)
     today = datetime.date.today()
     since = (today - datetime.timedelta(days=int(round(months * 30.44)))).isoformat()
-    window = {"from": since, "to": today.isoformat()}
+    until = today.isoformat()
+    # The brief's own campaign period, when it has one that has started: competitors are read for exactly those dates.
+    if re.match(r"\d{4}-\d{2}-\d{2}$", str(inp.get("from") or "")) and str(inp["from"]) <= until:
+        since = str(inp["from"])
+        if re.match(r"\d{4}-\d{2}-\d{2}$", str(inp.get("to") or "")) and since <= str(inp["to"]) < until:
+            until = str(inp["to"])
+        months = max(1, int(round((datetime.date.fromisoformat(until) - datetime.date.fromisoformat(since)).days / 30.44)))
+    window = {"from": since, "to": until}
     coverage = {"sources": [], "gaps": []}
+    if until < today.isoformat():
+        coverage["gaps"].append("The period read (%s to %s) is in the past. For ordinary commercial advertisers outside the EU the Meta Ad Library generally lists only ads that are still running, so Meta ads that ran in the period and have since ended may be missing — the Meta counts are a floor for the period." % (since, until))
     if not comps:
         coverage["gaps"].append("The brief names no competitors — nothing was scanned.")
         return {"competitors": [], "ads": [], "coverage": coverage, "window": window}
@@ -112,7 +121,7 @@ def competitor_scan(inp):
 
     token = inp.get("apify_token") or None
     country = S.country_code(inp.get("geography"))
-    max_ads = int(inp.get("max_ads") or 150)
+    max_ads = int(inp.get("max_ads") or 500)
     use_selenium = inp.get("selenium", True)
     if not country:
         coverage["gaps"].append("Could not map the brief's geography to a country — ad libraries were searched across all countries, so some ads may be from other markets.")
@@ -145,39 +154,53 @@ def competitor_scan(inp):
             coverage["gaps"].append(msg)
 
     if token:
-        log("Reading Meta Ad Library and Google Ads Transparency Center through Apify for %d competitors (last %d months)" % (len(comps), months))
+        from pcm.crawl.apify import MAX_PARALLEL, seconds_left
+        log("Reading Meta Ad Library and Google Ads Transparency Center through Apify for %d competitors (last %d months, up to %d Apify runs at a time)" % (len(comps), months, MAX_PARALLEL))
 
-        def apify_job(c):
+        by_name = dict(zip([c["name"] for c in comps], th))
+
+        def meta_job(c):
             try:
-                rows, msg = S.meta_via_apify(token, c["name"], country, since, max_ads)
+                # The competitor's own Facebook Page is found on its website, so wait (briefly) for that crawl.
+                by_name[c["name"]].join(timeout=75)
+                site = (sites.get(c["name"]) or (None, None))[0]
+                pages = S.facebook_pages((site or {}).get("pages"), c["name"], [c.get("facebook")] if c.get("facebook") else None)
+                rows, msg, st = S.meta_via_apify(token, c["name"], country, since, max_ads, pages, until)
                 with lock:
                     ads.extend(rows)
+                    coverage.setdefault("meta", {})[c["name"]] = st
                 note(c["name"], "Meta Ad Library", "apify:" + S.META_ACTOR, len(rows), msg)
-                log("%s: Meta Ad Library → %d ads" % (c["name"], len(rows)))
+                log("%s: Meta Ad Library → %d ads (%s)" % (c["name"], len(rows), msg[:160]))
+                if st.get("capped"):
+                    gap("%s: more Meta ads exist than the %d-a-page limit of this scan — counts for it are a floor, not the total." % (c["name"], max_ads))
+                if not pages:
+                    gap("%s: its own Facebook Page was not identified, so Meta ads were found by keyword only — add the Page URL to the brief for a complete read." % c["name"])
                 if not rows:
                     gap("%s: Meta Ad Library returned no ads from a page with that name in the last %d months." % (c["name"], months))
             except Exception as e:
                 gap("%s: Meta Ad Library not read — %s." % (c["name"], e))
+
+        def google_job(c):
             dom = S.domain_of(c.get("url") or "")
             if not dom:
-                gap("%s: Google Ads Transparency not searched — no website domain in the brief." % c["name"])
-                return
+                gap("%s: no website domain in the brief — Google ads were searched by advertiser name only." % c["name"])
             try:
-                rows, msg = S.google_via_apify(token, c["name"], dom, country, since, today.isoformat(), max_ads)
+                rows, msg = S.google_via_apify(token, c["name"], dom, country, since, until, max_ads)
                 with lock:
                     ads.extend(rows)
                 note(c["name"], "Google Ads Transparency Center", "apify:" + S.GOOGLE_ACTOR, len(rows), msg)
                 log("%s: Google Ads Transparency → %d creatives" % (c["name"], len(rows)))
                 if not rows:
-                    gap("%s: Google Ads Transparency Center lists no creatives for %s in the last %d months." % (c["name"], dom, months))
+                    gap("%s: Google Ads Transparency Center lists no creatives for %s in the last %d months." % (c["name"], dom or c["name"], months))
             except Exception as e:
                 gap("%s: Google Ads Transparency Center not read — %s." % (c["name"], e))
-        jobs = [threading.Thread(target=apify_job, args=(c,), daemon=True) for c in comps]
-        for i in range(0, len(jobs), 3):  # at most 3 competitors at a time
-            for t in jobs[i:i + 3]:
-                t.start()
-            for t in jobs[i:i + 3]:
-                t.join(timeout=560)
+        # Every read starts now; pcm.crawl.apify lets only MAX_PARALLEL Apify runs go at once and none past this step's time limit.
+        jobs = [threading.Thread(target=f, args=(c,), daemon=True) for c in comps for f in (meta_job, google_job)]
+        for t in jobs:
+            t.start()
+        for t in jobs:
+            left = seconds_left()
+            t.join(timeout=max(1, left - 30) if left is not None else 2 * S._run_s(max_ads) * 2 + 300)
     elif use_selenium:
         log("No Apify token — trying the public ad libraries in headless Chrome (best effort; these pages resist automation)")
         from pcm.crawl.render import open_driver

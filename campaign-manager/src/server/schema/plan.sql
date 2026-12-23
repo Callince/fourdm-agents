@@ -15,13 +15,16 @@ create table if not exists plan_reviews (
   remarks text not null default '',
   deviations text not null default '',
   must_adhere text not null default '',
-  status text not null default 'running' check (status in ('running','done','error')),
-  before jsonb,                                   -- the plan's totals when the review was written
+  status text not null default 'running' check (status in ('running','proposed','done','discarded','error')),
+  before jsonb,                                   -- the plan's totals (and build mode) when the review was written
   result jsonb,                                   -- {requirements:[verdicts], after:{totals}, mode, model, notes[]}
   created_by text,
   created_at timestamptz not null default now(),
   finished_at timestamptz
 );
+-- A rebuild is first a proposal ('proposed'); the user applies it ('done') or keeps the plan they had ('discarded').
+alter table plan_reviews drop constraint if exists plan_reviews_status_check;
+alter table plan_reviews add constraint plan_reviews_status_check check (status in ('running','proposed','done','discarded','error'));
 create index if not exists plan_reviews_campaign on plan_reviews (campaign_id, round);
 alter table plan_reviews enable row level security;
 alter table plan_reviews force row level security;

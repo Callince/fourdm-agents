@@ -55,6 +55,12 @@ function sharedCred(name) {
 
 const apifyToken = () => getSetting('apify_token') || sharedCred('apify_token') || process.env.APIFY_TOKEN || '';
 const windsorKey = () => getSetting('windsor_api_key') || sharedCred('windsor_api_key') || process.env.WINDSOR_API_KEY || '';
+
+// Windsor.ai — per-connector, per-brand client (agents/windsor.js). Logs [route] lines.
+const W = require('./windsor')(windsorKey, undefined, {
+  get: k => getSetting(k),
+  set: (k, v) => require('../db').setSetting(k, v)
+});
 /* DataForSEO credentials.
    Three input shapes are accepted, so a paste from any part of their dashboard
    works: the login name and API key in their own boxes, "login:key" pasted into
@@ -319,15 +325,13 @@ async function keywordVolumes(seeds, location, limit = 20) {
 }
 
 // ---- Windsor.ai --------------------------------------------------------------
-async function windsorFetch(fields, datePreset = 'last_28d') {
-  const key = windsorKey();
-  if (!key) return null;
-  const r = await httpJSON({
-    hostname: 'connectors.windsor.ai',
-    path: `/all?api_key=${encodeURIComponent(key)}&date_preset=${datePreset}&fields=${encodeURIComponent(fields)}`,
-    method: 'GET'
-  }, null, 60000);
-  return (r && r.data) || null;
+async function windsorFetch(fields, datePreset = 'last_28d', opts = {}) {
+  // Per-connector endpoint only (never the workspace-wide /all, which mixed
+  // every client's accounts into one total). Defaults to Search Console.
+  if (typeof fields === 'string') fields = fields.split(',');
+  const r = await W.request(opts.datasource || 'searchconsole', fields.filter(f => !['datasource', 'source', 'date'].includes(f)), { preset: datePreset, accounts: opts.accounts, timeoutMs: opts.timeoutMs || 120000 });
+  if (!r.ok) throw new Error(r.error || r.code);
+  return r.rows;
 }
 function windsorSummary(rows) {
   if (!rows || !rows.length) return null;
@@ -537,9 +541,11 @@ async function gatherContext(project, progress = () => {}) {
   if (hasWindsor()) {
     try {
       progress(27, 'Reading connected analytics…');
-      const rows = await windsorFetch('source,sessions,clicks,impressions,spend');
-      const s = windsorSummary(rows);
-      if (s) { parts.push(s); sources.push('Windsor.ai — connected accounts'); }
+      // Brand-scoped: only this brand's own accounts (pinned or matched), read per
+      // connector with select_accounts — never the whole workspace's totals.
+      const b = await W.block(project, 'last_28d');
+      if (b.text) { parts.push(b.text); sources.push(`Windsor.ai — ${b.matchedAccounts.join(', ')}`); }
+      else sources.push(`Windsor.ai: no connected account matches ${project.brand}:\n${b.routesText}`);
     } catch { /* proceed */ }
   }
 
@@ -549,6 +555,8 @@ async function gatherContext(project, progress = () => {}) {
 }
 
 module.exports = {
+  windsorSetPins: (b, m) => W.setPins(b, m),
+  windsorAccounts: (o) => W.accounts(o), windsorBlock: (p, preset) => W.block(p, preset),
   hasApify, hasDFS, hasWindsor, hasAhrefs, configured, gatherContext,
   hasQuora: () => quora.hasAccess(), quoraStatus: () => quora.status(),
   dfsLogin, dfsPost, testDFS, testApify, ahrefsLogin: ahrefs.login, ahrefsPassword: ahrefs.password, testAhrefs: ahrefs.test,

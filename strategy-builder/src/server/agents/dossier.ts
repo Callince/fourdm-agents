@@ -4,14 +4,17 @@ import { marketBrief, scanBrief, socialBrief } from "./kit";
 import type { BrandPack } from "./brand";
 import type { BrandAudit } from "./audit";
 import type { Rival } from "./competitors";
+import type { FirstPartySummary } from "../connect/catalog";
 
 /**
- * The research dossier: everything the research agents measured, in one block every strategy builder reads.
+ * The research dossier: everything the research agents measured, plus the brand's own first-party data pulled before
+ * the run, in one block every strategy builder reads.
  * It is built only from stored agent outputs (no clock, no random order), so it is byte-identical for every builder
  * of a run — which is what lets the model provider cache it: the first builder pays for it, the rest read it cheaply.
  */
-export function buildDossier(ctx: AgentCtx): { text: string; brands: BrandPack[]; audits: BrandAudit[]; rivals: Rival[]; has: { brand: boolean; audit: boolean; competitors: boolean; category: boolean } } {
+export function buildDossier(ctx: AgentCtx): { text: string; brands: BrandPack[]; audits: BrandAudit[]; rivals: Rival[]; firstParty: FirstPartySummary[]; has: { brand: boolean; audit: boolean; competitors: boolean; category: boolean; firstParty: boolean } } {
   const c = ctx.campaign;
+  const fp = ctx.firstParty?.summaries ?? [], fpGaps = ctx.firstParty?.gaps ?? [];
   const brands = asArr(ctx.prior.brand?.output?.brands) as BrandPack[];
   const audits = asArr(ctx.prior.audit?.output?.brands) as BrandAudit[];
   const comp = obj(ctx.prior.competitors?.output);
@@ -47,7 +50,13 @@ export function buildDossier(ctx: AgentCtx): { text: string; brands: BrandPack[]
       share_of_news_voice: asArr(news.brand_voice).map(obj).map((v) => ({ brand: v.brand, articles_12m: v.articles_12m, share: v.share_of_voice })), recent_headlines: asArr(news.headlines).slice(0, 20).map((h) => `${asStr(obj(h).date)} · ${asStr(obj(h).source)} · ${asStr(obj(h).title, 160)}`),
       word_cloud: asArr(cat.cloud).slice(0, 45).map((w) => asStr(obj(w).text)),
     } : "the category was not tracked",
+    // The brand's own accounts, pulled through Windsor.ai before the run: measured, not estimated.
+    first_party_data: fp.length ? {
+      basis: "Measured by the brand's own connected accounts (read through Windsor.ai). Recent totals cover the last 90 days; months run back about a year, the newest month partial.",
+      sources: fp.map((s) => ({ source: s.label, accounts: s.accounts, pulled_on: s.pulled_at.slice(0, 10), recent_period: s.recent_period, recent_totals: s.recent, by_month: s.months, breakdowns: s.tables.map((t) => ({ title: t.title, columns: t.columns, rows: t.rows })), notes: s.notes })),
+      not_usable: fpGaps.length ? fpGaps : undefined,
+    } : fpGaps.length ? { not_usable: fpGaps } : "no first-party account (GA4, Search Console, ad accounts, social pages) is connected for this brand",
   };
-  return { text: `RESEARCH DOSSIER — measured facts and readings from the research agents. This is the only source of facts.\n${clip(d, 150_000, 40)}`, brands, audits, rivals,
-    has: { brand: brands.length > 0, audit: audits.length > 0, competitors: rivals.length > 0, category: Object.keys(cat).length > 0 } };
+  return { text: `RESEARCH DOSSIER — measured facts and readings from the research agents and the brand's own connected accounts. This is the only source of facts.\n${clip(d, 150_000, 40)}`, brands, audits, rivals, firstParty: fp,
+    has: { brand: brands.length > 0, audit: audits.length > 0, competitors: rivals.length > 0, category: Object.keys(cat).length > 0, firstParty: fp.length > 0 } };
 }

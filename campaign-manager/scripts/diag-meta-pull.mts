@@ -6,7 +6,7 @@ import path from "node:path";
 import { rawMetaAds, rawMetaCreatives, rawWindsorAds, W_META_ADS } from "@/server/connect/sources";
 
 const key = String(JSON.parse(fs.readFileSync(path.join(os.homedir(), ".config/fourdm/connectors.json"), "utf8")).windsor_api_key ?? "").trim();
-const access = { route: "windsor" as const, key };
+const access = { route: "windsor" as const, keys: [{ id: "main", label: "Main Windsor.ai account", key }] };
 const acct = [{ id: process.argv[2], name: process.argv[2] }];
 const tests = process.argv.slice(3);
 const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);

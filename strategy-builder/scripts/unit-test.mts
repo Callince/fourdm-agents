@@ -59,7 +59,8 @@ globalThis.fetch = (async (_u: unknown, init?: { body?: string }) => {
   const size = JSON.stringify(body.messages).length;
   sent.push(size);
   if (mode === "long" && size > 50_000) return new Response(JSON.stringify({ error: { message: "This endpoint's maximum context length is 1000 tokens" } }), { status: 400 });
-  if (mode === "cut" && body.max_tokens < 9_000) return new Response(JSON.stringify({ choices: [{ message: { content: "half a rep" }, finish_reason: "length" }], usage: {} }), { status: 200 });
+  // 12,000 sits between the first request for this task (its 3,000 plus the 8,000 reasoning room) and the retry with more room
+  if (mode === "cut" && body.max_tokens < 12_000) return new Response(JSON.stringify({ choices: [{ message: { content: "half a rep" }, finish_reason: "length" }], usage: {} }), { status: 200 });
   return new Response(JSON.stringify({ choices: [{ message: { content: "fine" }, finish_reason: "stop" }], model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200 });
 }) as typeof fetch;
 try {

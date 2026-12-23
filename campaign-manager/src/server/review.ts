@@ -1,5 +1,6 @@
 import "server-only";
 import { tx } from "./db";
+import { writePlanItems } from "./plan";
 import { parseAmount } from "@/lib/amount";
 
 /**
@@ -22,7 +23,8 @@ export type Requirement = {
 export type VerdictStatus = "met" | "nearest" | "not_achievable" | "addressed" | "needs_input" | "recorded";
 export type Verdict = { text: string; kind: ReqKind; status: VerdictStatus; target: string | null; achieved: string | null; best_possible: string | null; explanation: string; checked_by: "code" | "model" | "none" };
 export type ReviewRound = { round: number; remarks: string; deviations: string; must_adhere: string };
-export type ReviewCtx = { id: string; round: number; rounds: ReviewRound[]; text: string; previous: unknown };
+/** pending: this build is the rebuild for the newest round — its plan is a proposal, not yet the plan. */
+export type ReviewCtx = { id: string; round: number; rounds: ReviewRound[]; text: string; previous: unknown; pending: boolean };
 export type Line = { platform: string; medium: string; campaign_type: string; campaign_name: string; funnel_stage: string; is_retargeting: boolean };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -243,14 +245,20 @@ type Row = ReviewRound & { id: string; status: string; before: unknown; result: 
 export const listReviews = (tenantId: string, campaignId: string) =>
   tx([tenantId], (q) => q.q<Row>(`select id, round, remarks, deviations, must_adhere, status, before, result, created_by, created_at, finished_at from plan_reviews where campaign_id = $1 order by round`, [campaignId]));
 
-/** Every round's remarks stay in force until the user clears them — a later rebuild must not undo an earlier requirement. */
+/**
+ * Every round the user applied stays in force until they clear them — a later rebuild must not undo an earlier
+ * requirement. The round being rebuilt right now is added on top; a proposal not applied (or discarded) is not.
+ */
 export async function activeReview(tenantId: string, campaignId: string): Promise<ReviewCtx | null> {
-  const rows = await listReviews(tenantId, campaignId);
+  const all = await listReviews(tenantId, campaignId);
+  const latest = all[all.length - 1];
+  const pending = latest?.status === "running";
+  const rows = all.filter((r) => r.status === "done" || (pending && r === latest));
   if (!rows.length) return null;
   const last = rows[rows.length - 1];
   const part = (label: string, v: string) => (v.trim() ? `${label}:\n${v.trim()}` : "");
   const text = rows.map((r) => [part("Remarks", r.remarks), part("Where the plan deviated from the requirement", r.deviations), part("What the plan must adhere to", r.must_adhere)].filter(Boolean).join("\n")).filter(Boolean).join("\n");
-  return { id: last.id, round: last.round, rounds: rows.map(({ round, remarks, deviations, must_adhere }) => ({ round, remarks, deviations, must_adhere })), text, previous: last.before };
+  return { id: last.id, round: last.round, rounds: rows.map(({ round, remarks, deviations, must_adhere }) => ({ round, remarks, deviations, must_adhere })), text, previous: last.before, pending };
 }
 
 export async function createReview(tenantId: string, campaignId: string, input: { remarks: string; deviations: string; must_adhere: string }, before: unknown, by: string | null) {
@@ -266,6 +274,26 @@ export async function createReview(tenantId: string, campaignId: string, input: 
 
 export const finishReview = (tenantId: string, id: string, result: unknown) =>
   tx([tenantId], (q) => q.q(`update plan_reviews set status = 'done', result = $2::jsonb, finished_at = now() where id = $1`, [id, JSON.stringify(result)]));
+
+/** The rebuild for a round: its verdicts and the whole rebuilt plan, held until the user applies or discards it. */
+export const proposeReview = (tenantId: string, id: string, result: unknown) =>
+  tx([tenantId], (q) => q.q(`update plan_reviews set status = 'proposed', result = $2::jsonb, finished_at = now() where id = $1`, [id, JSON.stringify(result)]));
+
+/** The user's answer to a proposal: apply it (it becomes the plan and its remarks stay in force) or keep the plan they had. */
+export async function decideReview(tenantId: string, campaignId: string, id: string, apply: boolean) {
+  return tx([tenantId], async (q) => {
+    const r = await q.one<{ result: { proposal?: { items: unknown[]; output: unknown; markdown: string; mode: string } } | null }>(
+      `select result from plan_reviews where id = $1 and campaign_id = $2 and status = 'proposed'`, [id, campaignId]);
+    const p = r?.result?.proposal;
+    if (!p) return false;
+    if (apply) {
+      await writePlanItems(q, tenantId, campaignId, p.items);
+      await q.q(`update agent_runs set output = $2::jsonb, markdown = $3, mode = $4, finished_at = now() where campaign_id = $1 and agent = 'architect'`, [campaignId, JSON.stringify(p.output), p.markdown, p.mode]);
+    }
+    await q.q(`update plan_reviews set status = $2, result = result - 'proposal', finished_at = now() where id = $1`, [id, apply ? "done" : "discarded"]);
+    return true;
+  });
+}
 
 export const failReviews = (tenantId: string, campaignId: string) =>
   tx([tenantId], (q) => q.q(`update plan_reviews set status = 'error', finished_at = now() where campaign_id = $1 and status = 'running'`, [campaignId]));

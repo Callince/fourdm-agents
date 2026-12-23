@@ -10,7 +10,7 @@ import { Ring } from "@/components/connect/bits";
 import type { Overview } from "@/server/connect";
 
 const creds = (windsor: boolean): Overview["credentials"] => ({
-  windsor: { configured: windsor, source: windsor ? "shared" : null },
+  windsor: { configured: windsor, source: windsor ? "shared" : null, accounts: windsor ? 1 : 0 },
   direct: { meta: { saved: false, label: null }, google: { saved: true, email: "reader@p.iam.gserviceaccount.com", project: "p" } },
   oauth: { google: { app: true, connected: false, account: null, scopes: "", expiresAt: null }, meta: { app: false, connected: false, account: null, scopes: "", expiresAt: null } },
 });

@@ -48,10 +48,18 @@ ok(bo.site.landing_page.form_fields === 8 && bo.site.landing_page.h1.includes("t
 ok(bo.products.length === 2 && bo.products[0].price === 134999, "brand: products with prices");
 ok(bo.usps.length >= 4 && bo.audiences.length >= 3 && bo.audiences.every((a: any) => a.name && Array.isArray(a.signals)), "brand: usps + audiences");
 ok(bo.site.conversion_paths.length >= 4 && bo.site.conversion_paths.every((p: unknown) => typeof p === "string"), "brand: conversion paths");
-ok(bo.sources.length === 9 && bo.sources[0].url && bo.performance_implications.length >= 5, "brand: sources + implications");
+ok(bo.sources.filter((s: any) => s.url.includes("voltramotors.example")).length === 9 && bo.sources[0].url && bo.performance_implications.length >= 5, "brand: sources + implications");
 ok(bo.category.peers.length === 4 && bo.category.peers.every((p: any) => p.source === "demo"), "brand: peers flagged demo");
 ok(wc(b.markdown) >= 600 && wc(b.markdown) <= 2200 && b.markdown.includes("| Tag | Status |") && b.markdown.includes("Demo brand"), `brand markdown (${wc(b.markdown)} words)`);
 ok(b.log.some((l) => /Demo brand: reading the bundled synthetic site/.test(l.msg)), "brand: log says fixture was used");
+
+// ── brand & strategy: no strategy document uploaded → the brand is researched online (synthetic pages for the demo) ──
+ok(b.log.some((l) => /No brand & strategy document uploaded/.test(l.msg)), "brand: log says why it researched");
+ok(bo.research.ran === true && bo.research.wikipedia?.title === "Voltra Motors" && bo.research.news.length === 3 && bo.research.apps.length === 1, `brand: online research ran (${JSON.stringify(bo.research.gaps)})`);
+ok(bo.research.sources.length === 3 && bo.research.sources.every((s: any) => s.method === "fixture" && s.status === "read"), "brand: research sources listed with how they were read");
+keys(bo.strategy, ["based_on", "objective", "situation", "objective_link", "pillars", "differentiation", "priorities", "watch_outs"], "brand.strategy");
+ok(/online research/.test(bo.strategy.based_on) && /Wikipedia/.test(bo.strategy.situation) && bo.strategy.pillars.length >= 1 && bo.strategy.priorities.length >= 1, "brand: strategy assembled from the facts without a model");
+ok(b.markdown.includes("## Brand & strategy for this campaign") && b.markdown.includes("## What the wider web says") && b.markdown.includes("Demo Auto Daily"), "brand markdown: strategy + research sections");
 
 // ── competitors, pass 1: no own ad history → costs are category assumptions, labelled as such ──
 let c = await run("competitors");
@@ -108,6 +116,7 @@ const r2 = await tx([f.tenantId], (q) => q.one<{ output: Record<string, any>; ma
 ok(r2!.output.competitors.length === 0 && r2!.output.final_table.length === 0 && r2!.output.coverage.gaps.length >= 1 && /No competitor ads were observed/.test(r2!.markdown), "empty brief → empty, stated, nothing filled");
 const leak = await tx([f.tenantId], (q) => q.one<{ n: number }>(`select count(*)::int n from competitor_ads where campaign_id = $1`, [real!.id]));
 ok(leak!.n === 0, "no demo row leaked into the real campaign");
+process.env.PCM_RESEARCH = "off"; // a real brand would be researched on the live web — not in a test
 ok(await runAgent(f.tenantId, real!.id, "brand"), "brand agent survives a brief with no URL");
 const r3 = await tx([f.tenantId], (q) => q.one<{ output: Record<string, any> }>(`select output from agent_runs where campaign_id = $1 and agent = 'brand'`, [real!.id]));
 ok(r3!.output.site.pages_crawled === 0 && r3!.output.products.length === 0 && r3!.output.gaps.some((g: string) => /could not be read|no brand URL/i.test(g)), "no URL → nothing invented");

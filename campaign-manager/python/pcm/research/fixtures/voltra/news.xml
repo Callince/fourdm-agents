@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC FIXTURE for the demo brand "Voltra Motors" — not real news. Read by pcm.research through the live RSS parser. -->
+<rss version="2.0"><channel><title>"Voltra Motors" - Google News</title>
+<item><title>Voltra Motors opens showrooms in Pune and Kochi - Demo Auto Daily</title><link>https://news.example/voltra-pune-kochi</link><pubDate>Mon, 12 Oct 2026 06:30:00 GMT</pubDate><source url="https://news.example">Demo Auto Daily</source></item>
+<item><title>Voltra S2 review: range claims tested on city roads - Demo EV Weekly</title><link>https://news.example/voltra-s2-review</link><pubDate>Thu, 24 Sep 2026 09:00:00 GMT</pubDate><source url="https://news.example">Demo EV Weekly</source></item>
+<item><title>Voltra Motors to offer festive finance schemes on S1 - Demo Business Line</title><link>https://news.example/voltra-festive-finance</link><pubDate>Tue, 08 Sep 2026 04:15:00 GMT</pubDate><source url="https://news.example">Demo Business Line</source></item>
+<item><title>Electric scooter sales rise in South India - Demo Auto Daily</title><link>https://news.example/ev-sales-south</link><pubDate>Fri, 04 Sep 2026 07:00:00 GMT</pubDate><source url="https://news.example">Demo Auto Daily</source></item>
+<item><title>Voltra S2 review: range claims tested on city roads - Demo EV Weekly</title><link>https://news.example/voltra-s2-review-dup</link><pubDate>Thu, 24 Sep 2026 09:00:00 GMT</pubDate><source url="https://news.example">Demo EV Weekly</source></item>
+</channel></rss>

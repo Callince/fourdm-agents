@@ -132,7 +132,7 @@ ok("a failure that a shorter period cannot fix is not split");
   type G = { kind: string; from: string; to: string; why: string; tries: number };
   const gaps = new Map<string, G>();
   let saves = 0;
-  const led = { gaps, save: async () => void saves++ };
+  const led = { gaps, covered: new Map<string, [string, string][]>(), save: async () => void saves++ };
   const down = new Set(["2026-11-10", "2026-11-11"]);
   const days = (c: { from: string; to: string }) => { const o: string[] = []; for (let t = Date.parse(c.from); t <= Date.parse(c.to); t += 864e5) o.push(new Date(t).toISOString().slice(0, 10)); return o; };
   const fn = async (c: { from: string; to: string }) => { if (days(c).some((d) => down.has(d))) throw shorter(); return days(c).length; };

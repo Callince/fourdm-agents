@@ -1,6 +1,7 @@
 import "server-only";
 import { sysOne } from "../db";
 import { providerKey, serviceKey } from "../llm";
+import { testWindsorKey } from "../connect/windsor";
 
 /**
  * The only file of the Code Fixer that differs between applications: what this app is called, how its
@@ -22,8 +23,8 @@ export const APP = {
 
 export type ProviderKey = { id: "anthropic" | "openrouter" | "apify" | "windsor" | "dataforseo" | "ahrefs"; label: string; key: string | null; billing: string; keys: string; used: string };
 
-/** This app does not connect to Windsor.ai, so there is no Windsor key check. */
-export const testWindsor: ((key: string) => Promise<{ ok: boolean; message: string }>) | null = null;
+/** Windsor.ai reads the brand's own accounts (First-party data page); its key check is the free account probe. */
+export const testWindsor: ((key: string) => Promise<{ ok: boolean; message: string }>) | null = testWindsorKey;
 
 const anyTenant = async (tenantId: string | null) => tenantId ?? (await sysOne<{ id: string }>(`select id from tenants order by is_demo, created_at limit 1`))?.id ?? null;
 
@@ -42,6 +43,7 @@ export async function providerKeys(tenantId: string | null): Promise<ProviderKey
     { id: "openrouter", label: "OpenRouter", key: await k(() => providerKey(t!, "openrouter")), billing: "https://openrouter.ai/settings/credits", keys: "https://openrouter.ai/keys", used: "Every builder agent whose model is set to an OpenRouter model" },
     { id: "dataforseo", label: "DataForSEO", key: await k(() => serviceKey(t!, "dataforseo")), billing: "https://app.dataforseo.com/billing", keys: "https://app.dataforseo.com/api-access", used: "Search demand, rankings and competitor visibility for the audit and competitor agents" },
     { id: "ahrefs", label: "Ahrefs", key: await k(() => serviceKey(t!, "ahrefs")), billing: "https://app.ahrefs.com/account/limits-and-usage", keys: "https://app.ahrefs.com/account/api-keys", used: "Link profiles and authority, when Ahrefs is switched on" },
+    { id: "windsor", label: "Windsor.ai", key: await k(() => serviceKey(t!, "windsor")), billing: "https://onboard.windsor.ai", keys: "https://onboard.windsor.ai", used: "Pulling the brand's own GA4, Search Console and ad accounts before each build, and its own social accounts" },
     { id: "apify", label: "Apify", key: await k(() => serviceKey(t!, "apify")), billing: "https://console.apify.com/billing", keys: "https://console.apify.com/account/integrations", used: "Reading brand and competitor sites and social profiles" },
   ];
 }

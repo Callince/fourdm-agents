@@ -28,7 +28,7 @@ export const GET = authed(async ({ auth }) => {
               (select max(at) from funnel_snapshots where tenant_id = $1) snap`, [t])),
     connectionSummary(t).catch(() => []),
     llmStatus(t),
-    sysOne<{ name: string; is_demo: boolean }>(`select name, is_demo from tenants where id = $1`, [t]),
+    sysOne<{ id: string; name: string; is_demo: boolean }>(`select id, name, is_demo from tenants where id = $1`, [t]),
   ]);
   const by = new Map(runs.map((r) => [r.campaign_id, r]));
   return {

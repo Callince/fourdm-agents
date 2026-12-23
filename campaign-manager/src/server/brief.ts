@@ -26,6 +26,17 @@ export const BriefInput = z.object({
 });
 export type BriefInput = z.infer<typeof BriefInput>;
 
+/** What the Budget and Cost-benchmark agents cannot work without (the same checks as python/pcm/budget/plan.py). */
+export function briefGaps(c: Pick<Campaign, "start_date" | "end_date" | "budget" | "mediums">): string[] {
+  const months = c.budget?.monthly ?? [];
+  const gaps: string[] = [];
+  if ((!c.start_date || !c.end_date) && !months.length) gaps.push("the campaign start and end dates");
+  else if (c.start_date && c.end_date && c.end_date < c.start_date) gaps.push("an end date after the start date");
+  if (!((c.budget?.total ?? 0) > 0) && !months.some((m) => m.amount > 0)) gaps.push("a budget figure");
+  if (!(c.mediums ?? []).some((m) => m.platform?.trim())) gaps.push("at least one platform / medium");
+  return gaps;
+}
+
 const http = (u?: string | null) => (u ? (/^https?:\/\//i.test(u) ? u : `https://${u}`) : "");
 
 /** Competitors may be typed as a name or a URL — keep both forms usable. */

@@ -5,7 +5,8 @@ import type { AdRow, Ga4Row, GscRow, SocialRow } from "./normalize";
 
 /** Database side of the Connect slice: the `connections` rows and the window-replacing writers. */
 
-export type Account = { id: string; name: string; connector?: string };
+/** `windsor`: which Windsor.ai account (creds.ts → windsorKeys) the account is read through; absent = the main key. */
+export type Account = { id: string; name: string; connector?: string; windsor?: string };
 export type CheckResult = {
   at: string; ok: boolean; rows: number; from: string; to: string; message: string;
   /** A few of the brand's own rows / totals, to show what came back. */
@@ -20,7 +21,13 @@ export type CheckResult = {
 export type LastPull = { at: string; ok: boolean; rows: number; from: string; to: string; message: string };
 /** A part of a pull that failed for a passing reason and is owed: it is fetched again, by itself, until it succeeds. */
 export type Gap = { kind: string; from: string; to: string; why: string; tries: number };
-export type ConnConfig = { lead_events?: string[]; last_pull?: LastPull; gaps?: Gap[] | null };
+/**
+ * `covered`: per kind of data, the date ranges that have been fetched AND reconciled against the platform's totals
+ * at data version `v`. Anything inside the pull's horizon that is not covered is fetched by the next pull of any
+ * size, so a hole can never stay. Raising DATA_VERSION (pull.ts) makes every brand's history be read again once.
+ */
+export type Covered = { v: number; kinds: Record<string, [string, string][]> };
+export type ConnConfig = { lead_events?: string[]; last_pull?: LastPull; gaps?: Gap[] | null; covered?: Covered | null; recon?: { at: string; from: string; to: string; lines: Record<string, { platform: number; detail: number; added: number; over: number }> } | null };
 export type Connection = {
   key: string; route: Route; accounts: Account[]; status: "pending" | "checking" | "ready" | "error"; check_result: CheckResult | null; config: ConnConfig; updated_at: string;
 };
@@ -32,7 +39,7 @@ export const getConnection = (tenantId: string, key: string) => tx([tenantId], (
 
 /** Save the brand's selection. Any change of route or accounts resets the check — it must be proven again. */
 export async function saveConnection(tenantId: string, key: string, route: Route, accounts: Account[]): Promise<Connection> {
-  const clean = [...new Map(accounts.map((a) => [`${a.connector ?? ""}|${a.id}`, { id: String(a.id).trim(), name: String(a.name ?? a.id).trim().slice(0, 200), ...(a.connector ? { connector: a.connector } : {}) }])).values()].filter((a) => a.id);
+  const clean = [...new Map(accounts.map((a) => [`${a.connector ?? ""}|${a.id}`, { id: String(a.id).trim(), name: String(a.name ?? a.id).trim().slice(0, 200), ...(a.connector ? { connector: a.connector } : {}), ...(a.windsor ? { windsor: String(a.windsor).slice(0, 40) } : {}) }])).values()].filter((a) => a.id);
   const row = await tx([tenantId], (q) =>
     q.one<Connection>(
       `insert into connections (tenant_id, key, route, accounts, status, check_result, updated_at) values ($1,$2,$3,$4,'pending',null,now())
@@ -116,10 +123,10 @@ export async function replaceAds(tenantId: string, source: Route, platform: stri
     await q.q(`delete from ad_rows where tenant_id = $1 and platform = $2 and source in ${OURS} and date between $3 and $4`, [tenantId, platform, part.from, part.to]);
     await insertChunks(
       q,
-      `insert into ad_rows (tenant_id, source, platform, medium, account_id, campaign, campaign_objective, adset, audience, ad, narrative, date, spend, impressions, reach, clicks, leads, conversions, revenue, video_views)
-       select $1::uuid, $2, platform, medium, account_id, campaign, campaign_objective, adset, audience, ad, narrative, date, spend, impressions, reach, clicks, leads, conversions, revenue, video_views
+      `insert into ad_rows (tenant_id, source, platform, medium, account_id, campaign, campaign_objective, adset, audience, ad, narrative, date, spend, impressions, reach, clicks, clicks_all, leads, conversions, revenue, video_views)
+       select $1::uuid, $2, platform, medium, account_id, campaign, campaign_objective, adset, audience, ad, narrative, date, spend, impressions, reach, clicks, coalesce(clicks_all, clicks), leads, conversions, revenue, video_views
          from jsonb_to_recordset($3::jsonb) as x(platform text, medium text, account_id text, campaign text, campaign_objective text, adset text, audience text, ad text, narrative text, date date,
-           spend float8, impressions float8, reach float8, clicks float8, leads float8, conversions float8, revenue float8, video_views float8)`,
+           spend float8, impressions float8, reach float8, clicks float8, clicks_all float8, leads float8, conversions float8, revenue float8, video_views float8)`,
       [tenantId, source],
       part.rows,
     );

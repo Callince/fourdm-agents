@@ -80,9 +80,12 @@ export function startScheduler() {
     void (async () => {
       try {
         const { dailyPulls, reapInterruptedPulls } = await import("./connect/api");
+        void import("./connect/coverage").then((m) => m.writeCoverage());
         const cut = await reapInterruptedPulls();
         const r = await dailyPulls();
         if (cut.length || r.started) record("data pull at boot", true, `${cut.length} interrupted pull(s) closed, ${r.started} brand(s) refreshed`);
+        const o = await (await import("./connect/api")).retryOwed();
+        if (o.started) record("owed periods at boot", true, `${o.started} brand(s) read again`);
       } catch (e) {
         record("data pull at boot", false, (e as Error).message);
       }

@@ -6,6 +6,7 @@ import { asArr, asStr, fitMarkdown, obj, periodFacts, STYLE } from "../shared";
 import { kpi, nf, socialBlocks, techBlocks } from "../kit";
 import { scoreBlocks, type Scored } from "../metrics";
 import { buildDossier } from "../dossier";
+import { summaryBlocks } from "../../connect/summary";
 import { DISCIPLINES, type Discipline } from "./config";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -101,6 +102,10 @@ function dataBlocks(d: Discipline, ctx: AgentCtx, ds: ReturnType<typeof buildDos
     const rows = Object.entries(dist).map(([k, v]) => [k, asArr(v).slice(0, 8).join(", ")] as (string | number | null)[]).filter((r) => r[1]);
     if (rows.length) out.push({ type: "table", title: "Words only each brand uses", note: "Terms most characteristic of each site's copy against the other sites read.", columns: ["Brand", "Distinctive terms"], rows });
   }
+  if (d.key === "s_seo" || d.key === "s_social") for (const s of ds.firstParty.filter((x) => (d.key === "s_seo" ? x.kind === "search" || x.kind === "analytics" : x.kind === "social"))) {
+    const [kpis, ...rest] = summaryBlocks(s);
+    out.push({ type: "note", tone: "info", text: `${s.label} — the brand's own data (${s.accounts.join(", ")}), pulled ${s.pulled_at.slice(0, 10)}.` }, kpis, ...rest.filter((b) => b.type === "chart"), ...rest.filter((b) => b.type === "table").slice(1, 3));
+  }
   if (d.key === "s_pr") {
     const v = asArr(obj(ctx.prior.category?.output?.news).brand_voice).map(obj).filter((x) => Number(x.articles_12m) > 0);
     if (v.length) out.push({ type: "chart", title: "Share of news voice — last 12 months", spec: { type: "hbar", data: v.map((x) => ({ name: asStr(x.brand), articles: Number(x.articles_12m) })), x: "name", series: [{ key: "articles", label: "Articles" }] } });
@@ -119,6 +124,7 @@ async function runDiscipline(d: Discipline, ctx: AgentCtx): Promise<AgentResult>
   const active = [...new Set(ds.brands.flatMap((b) => b.social.accounts.map((a) => a.platform)))];
   const pointers = await pointersFor(d.pointers.discipline, { assets: d.pointers.assets, platforms: active.map((p) => (p === "x" ? "x" : p)), max: d.pointers.max }).catch(() => ({ text: "", count: 0, platforms: [] as string[] }));
   ctx.log(`Research dossier: ${nf(Math.round(ds.text.length / 4))} tokens (shared by every strategy builder, cached after the first). Algorithm pointers for ${d.title.toLowerCase()}: ${pointers.count} from the database.`);
+  ctx.log(ds.firstParty.length ? `First-party data in the dossier: ${ds.firstParty.map((s) => `${s.label} (pulled ${s.pulled_at.slice(0, 10)})`).join(", ")}.` : "No first-party data in the dossier — connect GA4, Search Console or ad accounts on the First-party data page to include it.");
   const earlier = earlierDocs(ctx, d.reads, d.key === "s_winner" ? 5500 : 9000);
   const blocks = dataBlocks(d, ctx, ds);
   const head = `# ${d.title} — ${c.brand}\n\n`;
@@ -154,7 +160,7 @@ async function runDiscipline(d: Discipline, ctx: AgentCtx): Promise<AgentResult>
   if (actions.length) display.push({ type: "table", title: "Action plan", columns: ["#", "Brand", "Action", "Owner", "When", "KPI", "Target", "Priority"], rows: actions.map((a) => [a.id, a.brand, a.title, a.owner, a.when, a.kpi, a.target, a.priority]) });
   if (missing.length) display.push({ type: "note", tone: "warn", text: `These required sections are missing from the document: ${missing.join("; ")}. Run this agent again to rewrite it.` });
   return { output: { discipline: d.key, title: d.title, sections: secs, missing, actions, words: words(md), pointers_applied: pointers.count, display,
-    coverage: { sources: ["Research dossier (brand understanding, audit, competitive track, category tracker)", `Algorithm knowledge base: ${pointers.count} pointers`], gaps: [...(ds.has.audit ? [] : ["The brand audit was not available."]), ...(ds.has.competitors ? [] : ["No competitor data was available."]), ...(ds.has.category ? [] : ["The category tracker was not available."])] } },
+    coverage: { sources: ["Research dossier (brand understanding, audit, competitive track, category tracker)", ...(ds.firstParty.length ? [`First-party data: ${ds.firstParty.map((s) => s.label).join(", ")}`] : []), `Algorithm knowledge base: ${pointers.count} pointers`], gaps: [...(ds.has.audit ? [] : ["The brand audit was not available."]), ...(ds.has.competitors ? [] : ["No competitor data was available."]), ...(ds.has.category ? [] : ["The category tracker was not available."])] } },
     markdown: head + md + "\n", mode: "llm" };
 }
 

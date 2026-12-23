@@ -28,7 +28,7 @@ export function isoDate(v: unknown): string | null {
 
 export type AdRow = {
   platform: string; medium: string; account_id: string; campaign: string; campaign_objective: string; adset: string; audience: string; ad: string;
-  narrative: string; date: string; spend: number; impressions: number; reach: number; clicks: number; leads: number; conversions: number; revenue: number; video_views: number;
+  narrative: string; date: string; spend: number; impressions: number; reach: number; clicks: number; /** Every click the platform counts (Meta "Clicks (all)"); `clicks` is link clicks. */ clicks_all: number; leads: number; conversions: number; revenue: number; video_views: number;
 };
 export type Ga4Row = {
   property_id: string; date: string; hour: number | null; channel: string; source_medium: string; campaign: string; landing_page: string; device: string; city: string;
@@ -38,7 +38,7 @@ export type GscRow = { site: string; date: string; query: string; page: string; 
 export type SocialRow = { platform: string; account_id: string; account_name: string; date: string; reach: number | null; impressions: number | null; engagements: number | null; followers: number | null; new_followers: number | null; profile_views: number | null };
 export type Normalised<T> = { rows: T[]; dropped: number; skipped: number };
 
-const ADDITIVE_AD = ["spend", "impressions", "reach", "clicks", "leads", "conversions", "revenue", "video_views"] as const;
+const ADDITIVE_AD = ["spend", "impressions", "reach", "clicks", "clicks_all", "leads", "conversions", "revenue", "video_views"] as const;
 
 function scope<T extends Raw>(rows: T[], accounts: string[]) {
   const want = new Set(accounts.map(normAccount));
@@ -197,6 +197,7 @@ export function normalizeMetaAds(rows: Raw[], accounts: string[], creatives: Cre
       // Link clicks are what a CPC is quoted on; "clicks (all)" also counts likes and expands. When the
       // response has no link_clicks field at all (a source that doesn't expose it) all clicks are used.
       clicks: "link_clicks" in r ? n(r.link_clicks) : n(r.clicks),
+      clicks_all: n(r.clicks),
       leads,
       conversions: leads + purchases,
       revenue: n(r.action_values_purchase ?? r.action_values_omni_purchase),
@@ -271,7 +272,7 @@ export function normalizeGoogleAds(adGroupRows: Raw[], campaignRows: Raw[], acco
     out.push({
       platform: "google_ads", medium: googleMedium(channelOf.get(ck)), account_id: s(r.account_id, 80), campaign: s(r.campaign) || "(no campaign name)",
       campaign_objective: "", adset, audience: "", ad: s(r.ad_name), narrative: adset ? (headlines.get(`${ck}\u0001${adset}`) ?? "") : "", date,
-      spend: n(r.spend ?? r.cost), impressions: n(r.impressions), reach: 0, clicks: n(r.clicks), leads: conv, conversions: conv,
+      spend: n(r.spend ?? r.cost), impressions: n(r.impressions), reach: 0, clicks: n(r.clicks), clicks_all: n(r.clicks), leads: conv, conversions: conv,
       revenue: n(r.conversion_value ?? r.conversions_value), video_views: n(r.video_views),
     });
   };
@@ -295,7 +296,7 @@ export function normalizeGenericAds(platform: string, label: string, rows: Raw[]
     out.push({
       platform, medium: label, account_id: s(r.account_id, 80), campaign: s(r.campaign) || "(no campaign name)", campaign_objective: s(r.objective ?? r.campaign_objective, 80),
       adset: s(r.adset_name ?? r.ad_group_name ?? r.adgroup_name), audience: "", ad: s(r.ad_name), narrative: "", date,
-      spend: n(r.spend), impressions: n(r.impressions), reach: n(r.reach), clicks: n(r.clicks), leads: has(r, "leads") ? n(r.leads) : conv, conversions: conv, revenue: n(r.conversion_value ?? r.revenue), video_views: n(r.video_views),
+      spend: n(r.spend), impressions: n(r.impressions), reach: n(r.reach), clicks: n(r.clicks), clicks_all: n(r.clicks), leads: has(r, "leads") ? n(r.leads) : conv, conversions: conv, revenue: n(r.conversion_value ?? r.revenue), video_views: n(r.video_views),
     });
   }
   return { rows: sumAds(out), dropped, skipped };

@@ -80,6 +80,7 @@ export function startPull(tenantId: string, days?: number, trigger: PullTrigger 
       awake?.kill();
       job.finishedAt = new Date().toISOString();
       await record(tenantId, job);
+      void import("./coverage").then((m) => m.writeCoverage());
       waits.delete(tenantId);
       const next = again.get(tenantId);
       again.delete(tenantId);
@@ -148,15 +149,20 @@ export async function retryOwed(): Promise<{ brands: number; started: number }> 
   for (const t of tenants) {
     try {
       if (jobs.get(t.id)?.state === "running") continue;
-      const owed = (await pullable(t.id)).flatMap((c) => c.config?.gaps ?? []);
-      if (!owed.length) continue;
+      const conns = await pullable(t.id);
+      const owed = conns.flatMap((c) => c.config?.gaps ?? []);
+      // Stored before the current way of fetching and reconciling (pull.ts DATA_VERSION): read the history again now,
+      // not at the next daily pull.
+      const { DATA_VERSION } = await import("./pull");
+      const stale = conns.filter((c) => c.config?.last_pull?.at && c.config?.covered?.v !== DATA_VERSION).length;
+      if (!owed.length && !stale) continue;
       brands++;
-      const tries = Math.max(...owed.map((x) => x.tries || 1));
+      const tries = Math.max(1, ...owed.map((x) => x.tries || 1));
       const waitMs = Math.min(30 * 2 ** (tries - 1), 360) * 60e3;
       const last = Math.max(keep.lastRetry.get(t.id) ?? 0, +new Date(jobs.get(t.id)?.finishedAt ?? 0) || 0);
       if (Date.now() - last < waitMs) continue;
       keep.lastRetry.set(t.id, Date.now());
-      console.log(`[pull daily] ${owed.length} owed period(s) for brand ${t.id.slice(0, 8)} — fetching them again`);
+      console.log(owed.length ? `[pull daily] ${owed.length} owed period(s) for brand ${t.id.slice(0, 8)} — fetching them again` : `[pull daily] brand ${t.id.slice(0, 8)}: ${stale} source(s) were stored before platform totals were reconciled — reading their history again`);
       startPull(t.id, 1, "daily");
       started++;
       await waitForPull(t.id, 30 * 60e3);
@@ -174,26 +180,29 @@ export async function retryOwed(): Promise<{ brands: number; started: number }> 
  * (the lane in steady.ts is already holding the calls), and the moment it answers again owed periods are retried.
  */
 export async function windsorHeartbeat(): Promise<{ keys: number; ok: number }> {
-  const { serviceKey } = await import("../llm");
+  const { windsorKeys } = await import("./creds");
   const { testWindsorKey } = await import("./windsor");
   const { recordError } = await import("../fixer/store");
   const tenants = await sys<{ id: string }>(`select id from tenants where not is_demo`);
   const seen = new Set<string>();
   let ok = 0, back = false;
+  // Every Windsor.ai account in use (the main key and those added in Settings), each asked once.
   for (const t of tenants) {
     const uses = (await pullable(t.id).catch(() => [])).some((c) => c.route === "windsor");
-    const key = uses ? await serviceKey(t.id, "windsor").catch(() => null) : null;
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    const r = await testWindsorKey(key);
-    const now = r.ok ? "ok" : /rejected/i.test(r.message) ? "rejected" : "unreachable";
-    const was = keep.windsor.get(key);
-    keep.windsor.set(key, now);
-    if (now === "ok") ok++;
-    if (now === was) continue;
-    if (now === "ok" && was) { back = true; console.log("[connect] Windsor.ai answers again"); }
-    if (now === "rejected") recordError({ source: "data", where: "Windsor.ai connection check", message: "Windsor.ai rejected the API key — no account data can be pulled until a current key is saved (invalid api key)", stack: null });
-    if (now === "unreachable") console.log(`[connect] Windsor.ai is not answering (${r.message}) — pulls wait for it and failed periods are kept as owed`);
+    for (const { key, label, id } of uses ? await windsorKeys(t.id).catch(() => []) : []) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const r = await testWindsorKey(key);
+      const now = r.ok ? "ok" : /rejected/i.test(r.message) ? "rejected" : "unreachable";
+      const was = keep.windsor.get(key);
+      keep.windsor.set(key, now);
+      if (now === "ok") ok++;
+      if (now === was) continue;
+      if (now === "ok" && was) { back = true; console.log("[connect] Windsor.ai answers again"); }
+      const which = id === "main" ? "the API key" : `the API key of the Windsor.ai account “${label}” (Settings)`;
+      if (now === "rejected") recordError({ source: "data", where: "Windsor.ai connection check", message: `Windsor.ai rejected ${which} — no account data can be pulled through it until a current key is saved (invalid api key)`, stack: null });
+      if (now === "unreachable") console.log(`[connect] Windsor.ai is not answering (${r.message}) — pulls wait for it and failed periods are kept as owed`);
+    }
   }
   if (back) for (const t of tenants) keep.lastRetry.delete(t.id);
   return { keys: seen.size, ok };

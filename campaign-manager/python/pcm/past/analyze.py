@@ -13,7 +13,7 @@ Rules that matter:
 from pcm.util import log
 
 DIMS = ["platform", "medium", "campaign", "campaign_objective", "adset", "audience", "ad", "narrative"]
-SUMS = ["spend", "impressions", "reach", "clicks", "leads", "conversions", "revenue", "video_views"]
+SUMS = ["spend", "impressions", "reach", "clicks", "clicks_all", "leads", "conversions", "revenue", "video_views"]
 
 RULES = {
     "min_spend_share": 0.01,      # an entity needs at least 1% of account spend …
@@ -296,6 +296,8 @@ def analyze(payload):
     tot = _agg(df, [], outcome).iloc[0]
     total_spend = float(tot["spend"])
     totals = {k: (None if tot[k] != tot[k] else float(tot[k])) for k in METRICS}
+    # "clicks" are link clicks; clicks_all is every click the platform counts (Meta "Clicks (all)").
+    totals["clicks_all"] = float(max(df["clicks_all"].sum(), df["clicks"].sum()))
     totals["outcomes"], totals["cost_per_outcome"] = float(tot["outcomes"]), (None if tot["cpo"] != tot["cpo"] else float(tot["cpo"]))
 
     # ── campaign level ──

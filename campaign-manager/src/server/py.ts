@@ -24,10 +24,13 @@ export class PyError extends Error {}
 
 export function runPy<T = unknown>(command: string, input: unknown, opts: { timeoutMs?: number; onLog?: (line: string) => void } = {}): Promise<T> {
   return new Promise((resolve, reject) => {
+    // PCM_DEADLINE: when this process will be killed (epoch seconds). Long paid calls (Apify) fit inside it and hand
+    // back what they collected, instead of being killed with everything they had read.
+    const deadline = Math.floor((Date.now() + (opts.timeoutMs ?? 300_000)) / 1000);
     const child = spawn(pythonBin(), ["-m", "pcm", command], {
       cwd: PY_DIR,
       // PYTHONUTF8: on Windows Python reads piped stdin as cp1252, so ₹, —, ” arrive garbled (and lxml then refuses them).
-      env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", PYTHONWARNINGS: "ignore", PYTHONUTF8: "1" },
+      env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1", PYTHONWARNINGS: "ignore", PYTHONUTF8: "1", PCM_DEADLINE: String(deadline) },
       stdio: ["pipe", "pipe", "pipe"],
     });
     const out: Buffer[] = [];

@@ -41,3 +41,10 @@ yarn-error.log*
 next-env.d.ts
 /data
 /_unused_from_seo_copy
+
+# Code Fixer: never track data, builds or environments
+/.next-prev/
+/.venv
+__pycache__/
+*.pyc
+/samples

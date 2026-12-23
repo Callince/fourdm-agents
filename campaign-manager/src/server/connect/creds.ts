@@ -1,7 +1,8 @@
 import "server-only";
-import { tx } from "../db";
+import crypto from "node:crypto";
+import { sys, tx } from "../db";
 import { getCredential, putCredential } from "../vault";
-import { serviceKey } from "../llm";
+import { cleanKey, serviceKey } from "../llm";
 import { catalogItem, type CatalogItem, type Provider, type Route } from "./catalog";
 import { ConnectError, parseServiceAccountKey, serviceAccountToken, type ServiceAccountKey } from "./google";
 import { metaWhoAmI } from "./meta";
@@ -16,8 +17,71 @@ import { testWindsorKey } from "./windsor";
 
 export const KIND = { windsor: "windsor", meta: "meta_direct", google: "google_sa" } as const;
 
-/** What a data call needs to reach the source on a given route. */
-export type Access = { route: "windsor"; key: string } | { route: "direct" | "oauth"; provider: Provider; token: string; serviceEmail?: string };
+/** What a data call needs to reach the source on a given route. Windsor: every Windsor.ai account the brand can use. */
+export type Access = { route: "windsor"; keys: WindsorKey[] } | { route: "direct" | "oauth"; provider: Provider; token: string; serviceEmail?: string };
+
+// ───────────── several Windsor.ai accounts ─────────────
+// The main key is the one under Settings → Keys (kind "windsor", with its brand → workspace → shared → env lookup).
+// Each further Windsor.ai account is its own credential, kind "windsor:<id>", label in `meta`. Like every key they serve
+// the whole agency: one added while working on any brand is used by all of its brands. A selected account remembers
+// the id of the Windsor.ai account it was picked from (store.ts Account.windsor) and is only ever read with that key.
+
+export const MAIN_WINDSOR = "main";
+const EXTRA = "windsor:";
+export type WindsorKey = { id: string; label: string; key: string };
+
+type ExtraRow = { tenant_id: string; kind: string; brand: string; meta: { label?: string } | null; hint: string | null };
+const extraRows = (tenantId: string) =>
+  sys<ExtraRow>(
+    `select c.tenant_id, c.kind, t.name brand, c.meta, c.hint from credentials c join tenants t on t.id = c.tenant_id
+      where c.kind like 'windsor:%' and t.agency_id = (select agency_id from tenants where id = $1) order by c.created_at, c.kind`, [tenantId]).catch(() => [] as ExtraRow[]);
+const labelOf = (r: ExtraRow) => String(r.meta?.label ?? "").trim() || `Windsor.ai account ${r.kind.slice(EXTRA.length)}`;
+
+/** Every Windsor.ai key the brand can use: the main one first, then the added accounts in the order they were added. */
+export async function windsorKeys(tenantId: string): Promise<WindsorKey[]> {
+  const out: WindsorKey[] = [];
+  const main = await serviceKey(tenantId, "windsor");
+  if (main) out.push({ id: MAIN_WINDSOR, label: "Main Windsor.ai account", key: main });
+  for (const r of await extraRows(tenantId)) {
+    const c = await tx([r.tenant_id], (q) => getCredential(q, r.tenant_id, r.kind)).catch(() => null);
+    const key = cleanKey("windsor", c?.secret?.api_key);
+    if (key) out.push({ id: r.kind.slice(EXTRA.length), label: labelOf(r), key });
+  }
+  return out;
+}
+
+/** The added Windsor.ai accounts, for Settings. Contains no secret. */
+export async function windsorAccountList(tenantId: string) {
+  return (await extraRows(tenantId)).map((r) => ({ id: r.kind.slice(EXTRA.length), label: labelOf(r), hint: r.hint, own: r.tenant_id === tenantId, brand: r.brand }));
+}
+
+/** Add another Windsor.ai account. The key is checked with Windsor first; nothing is stored if it is refused. */
+export async function addWindsorAccount(tenantId: string, label: string, apiKey: string): Promise<{ ok: boolean; message: string }> {
+  const key = cleanKey("windsor", apiKey);
+  if (key.length < 16) throw new ConnectError("That doesn't look like a Windsor.ai API key", "Copy it from windsor.ai → Account → API key, signed in as the Windsor.ai account you want to add.");
+  const have = await windsorKeys(tenantId);
+  const same = have.find((k) => k.key === key);
+  if (same) throw new ConnectError(`This key is already in use as “${same.label}”`, "Each Windsor.ai account has its own key — sign in to the other Windsor.ai account and copy its key.");
+  const t = await testWindsorKey(key);
+  if (!t.ok) throw new ConnectError(t.message, "Copy the key again from windsor.ai → Account → API key. Nothing was saved.");
+  const name = label.trim().slice(0, 60) || `Windsor.ai account ${have.length + 1}`;
+  await tx([tenantId], (q) => putCredential(q, tenantId, `${EXTRA}${crypto.randomBytes(4).toString("hex")}`, { api_key: key }, { label: name }));
+  return { ok: true, message: `${t.message} “${name}” is added — its accounts now appear on every Connect card.` };
+}
+
+/** Check an added Windsor.ai account's key again. */
+export async function testWindsorAccount(tenantId: string, id: string): Promise<{ ok: boolean; message: string }> {
+  const k = (await windsorKeys(tenantId)).find((x) => x.id === id && id !== MAIN_WINDSOR);
+  if (!k) throw new ConnectError("That Windsor.ai account is not in Settings any more");
+  return testWindsorKey(k.key);
+}
+
+/** Remove an added Windsor.ai account — only from the brand it was added on (as with every other key). */
+export async function removeWindsorAccount(tenantId: string, id: string): Promise<boolean> {
+  if (!/^[a-f0-9]{8}$/.test(id)) return false;
+  const gone = await tx([tenantId], (q) => q.q(`delete from credentials where tenant_id = $1 and kind = $2 returning kind`, [tenantId, `${EXTRA}${id}`]));
+  return gone.length > 0;
+}
 
 async function cred(tenantId: string, kind: string) {
   return tx([tenantId], (q) => getCredential(q, tenantId, kind)).catch(() => null);
@@ -26,9 +90,9 @@ async function cred(tenantId: string, kind: string) {
 export async function resolveAccess(tenantId: string, item: CatalogItem, route: Route): Promise<Access> {
   if (!item.routes.includes(route)) throw new ConnectError(`${item.label} can't be connected through that route`, `Available: ${item.routes.join(", ") || "none"}.`);
   if (route === "windsor") {
-    const key = await serviceKey(tenantId, "windsor");
-    if (!key) throw new ConnectError("No Windsor.ai API key is saved", "Paste the key from windsor.ai → Account → API key at the top of this page.");
-    return { route, key };
+    const keys = await windsorKeys(tenantId);
+    if (!keys.length) throw new ConnectError("No Windsor.ai API key is saved", "Paste the key from windsor.ai → Account → API key at the top of this page.");
+    return { route, keys };
   }
   const provider = item.provider!;
   if (route === "oauth") return { route, provider, token: await oauthAccessToken(tenantId, provider) };
@@ -81,11 +145,12 @@ export async function removeCredential(tenantId: string, kind: (typeof KIND)[key
 
 /** Non-secret status for the page. */
 export async function credentialStatus(tenantId: string) {
-  const [own, effective, meta, google, og, om] = await Promise.all([
-    cred(tenantId, KIND.windsor), serviceKey(tenantId, "windsor"), cred(tenantId, KIND.meta), cred(tenantId, KIND.google), oauthStatus(tenantId, "google"), oauthStatus(tenantId, "meta"),
+  const [own, effective, meta, google, og, om, extra] = await Promise.all([
+    cred(tenantId, KIND.windsor), serviceKey(tenantId, "windsor"), cred(tenantId, KIND.meta), cred(tenantId, KIND.google), oauthStatus(tenantId, "google"), oauthStatus(tenantId, "meta"), extraRows(tenantId),
   ]);
   return {
-    windsor: { configured: !!effective, source: own?.secret?.api_key ? ("brand" as const) : effective ? ("shared" as const) : null },
+    // `accounts`: how many Windsor.ai accounts are read (the main key plus those added in Settings).
+    windsor: { configured: !!effective || extra.length > 0, source: own?.secret?.api_key ? ("brand" as const) : effective ? ("shared" as const) : null, accounts: (effective ? 1 : 0) + extra.length },
     direct: {
       meta: { saved: !!meta?.secret?.access_token, label: (meta?.meta?.name as string | undefined) ?? null },
       // The service-account address is not a secret: it is exactly what the user must add in GA4 / Search Console.

@@ -257,6 +257,16 @@ function agentEstimate(a) {
 
 // ---- API routes ---------------------------------------------------------------
 const routes = {
+  // Windsor.ai accounts per connector (GSC sites, GA4 properties, pages, IG, YouTube,
+  // ad accounts) so a brand's ids are picked from Windsor, not from separate Google logins.
+  // ?brand=&url= adds a suggestion and the brand's current pins; ?force=1 re-lists.
+  'GET /api/windsor/accounts': async (req, _id, q) => data.windsorAccounts({ force: q && q.get('force') === '1', brand: (q && q.get('brand')) || '', url: (q && q.get('url')) || '' }),
+  // Pin a brand's Windsor accounts: { brand, accounts: { searchconsole: ['https://x.com/'], googleanalytics4: ['123'] } }
+  'POST /api/windsor/pins': async (req) => {
+    const b = await readBody(req);
+    if (!b || !b.brand) return { ok: false, error: 'brand is required' };
+    return { ok: true, brand: b.brand, pinned: data.windsorSetPins(b.brand, b.accounts || {}) };
+  },
   'GET /api/health': async () => ({
     ok: true,
     openrouter: llm.hasOpenRouter() ? 'connected' : 'no key',

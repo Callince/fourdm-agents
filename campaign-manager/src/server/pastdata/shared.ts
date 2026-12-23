@@ -38,7 +38,7 @@ export function mdTable(head: string[], rows: (string | number | null | undefine
 }
 export const bullets = (items: string[]) => items.map((i) => `- ${i}`).join("\n");
 
-const COLS = ["platform", "medium", "campaign", "campaign_objective", "adset", "audience", "ad", "narrative", "date", "spend", "impressions", "reach", "clicks", "leads", "conversions", "revenue", "video_views"] as const;
+const COLS = ["platform", "medium", "campaign", "campaign_objective", "adset", "audience", "ad", "narrative", "date", "spend", "impressions", "reach", "clicks", "clicks_all", "leads", "conversions", "revenue", "video_views"] as const;
 
 /**
  * The brand's stored ad history as a columnar payload for pandas. Summed in SQL to one line per
@@ -51,7 +51,7 @@ export async function readAdRows(tenantId: string, isDemo: boolean): Promise<{ c
     const sources = await q.q<{ source: string; rows: number }>(`select source, count(*)::int rows from ad_rows where tenant_id = $1 ${filter} group by 1 order by 2 desc`, [tenantId]);
     const rows = await q.q<Record<(typeof COLS)[number], unknown>>(
       `select platform, medium, campaign, campaign_objective, adset, audience, ad, narrative, to_char(date,'YYYY-MM-DD') date,
-              sum(spend)::float8 spend, sum(impressions)::float8 impressions, sum(reach)::float8 reach, sum(clicks)::float8 clicks, sum(leads)::float8 leads,
+              sum(spend)::float8 spend, sum(impressions)::float8 impressions, sum(reach)::float8 reach, sum(clicks)::float8 clicks, sum(greatest(clicks_all, clicks))::float8 clicks_all, sum(leads)::float8 leads,
               sum(conversions)::float8 conversions, sum(revenue)::float8 revenue, sum(video_views)::float8 video_views
        from ad_rows where tenant_id = $1 ${filter} and date >= current_date - interval '24 months'
        group by 1,2,3,4,5,6,7,8,9`, [tenantId]);

@@ -136,4 +136,5 @@ export async function reapStaleRuns() {
   const { sys } = await import("../db");
   await sys(`update agent_runs set status = 'error', error = 'Interrupted by a server restart — run it again.', finished_at = now() where status in ('running','queued')`).catch(() => {});
   await sys(`update campaigns set status = 'connected' where status = 'building'`).catch(() => {});
+  await sys(`update plan_reviews set status = 'error', finished_at = now() where status = 'running'`).catch(() => {});
 }

@@ -207,38 +207,189 @@ def _is_advertiser(row_page_name, competitor):
     return any(t in pn for t in _name_tokens(competitor))
 
 
-def meta_via_apify(token, competitor, country, since, limit=150):
-    """→ (rows, note). Keyword search returns other advertisers' ads too; only pages whose name
-    carries the competitor's name are kept (the number dropped is reported)."""
+def focus_terms(competitor, page_name):
+    """A competitor can be a MODEL, not an advertiser ("TVS Ronin", "Honda 350"): its ads run from the maker's page
+    beside every other model. The words of the competitor's name that the advertiser's own name does not carry are the
+    model words — an ad from that advertiser is only this competitor's if it mentions them.
+    "Royal Enfield" on the page "Royal Enfield" → nothing to check; "TVS Ronin" on "TVS Motor Company" → ["ronin"]."""
+    pn = re.sub(r"[^a-z0-9]+", " ", (page_name or "").lower())
+    toks = _name_tokens(competitor)
+    missing = [t for t in toks if t not in pn.replace(" ", "") and t not in pn.split()]
+    # None of the name is in the advertiser's name: the page is simply called something else — not a model of it.
+    return missing if len(missing) < len(toks) else []
+
+
+def mentions(row, terms):
+    """Does the ad's own copy, call to action or landing address carry every model word?"""
+    if not terms:
+        return True
+    text = re.sub(r"[^a-z0-9]+", "", " ".join(str(row.get(k) or "") for k in ("headline", "body", "cta", "landing_url")).lower())
+    return all(t in text for t in terms)
+
+
+def facebook_pages(site_pages, competitor, extra=None, limit=3):
+    """The competitor's own Facebook Page URL(s): given in the brief, or linked from its website (most-linked first).
+    A Page URL lets the Ad Library be read for that advertiser itself instead of by keyword."""
+    seen, out = {}, []
+    for u in (extra or []):
+        if u:
+            out.append(str(u).strip().rstrip("/"))
+    for p in site_pages or []:
+        u = ((p.get("social") or {}).get("facebook") or "").split("?")[0].rstrip("/")
+        m = re.match(r"https?://(?:www\.|m\.)?facebook\.com/(.+)$", u, re.I)
+        if not m:
+            continue
+        path = m.group(1)
+        if re.match(r"(sharer|share|dialog|plugins|tr|groups|events|hashtag|watch|login|help|policies|business|ads)(/|$|\.)", path, re.I):
+            continue
+        key = path.lower()
+        seen[key] = (seen.get(key, (0, u))[0] + 1, "https://www.facebook.com/" + path)
+    for _, u in sorted(seen.values(), key=lambda x: -x[0]):
+        if u.lower() not in [o.lower() for o in out]:
+            out.append(u)
+    return out[:limit]
+
+
+def _run_s(limit):
+    return int(min(1500, 240 + 0.9 * int(limit)))
+
+
+def meta_page_total(token, page_url):
+    """Meta's own count of ads for a Page (one cheap call). None when it cannot be read."""
     from pcm.crawl.apify import run_actor
-    items = run_actor(token, META_ACTOR, {
-        "startUrls": [{"url": meta_library_url(competitor, country, since)}],
-        "resultsLimit": int(limit),
-        "activeStatus": "",
-        "onlyAdsNewerThan": since,
-        "isDetailsPerAd": False,
-        "includeAboutPage": False,
-    }, timeout_s=240, max_items=limit)
-    rows, dropped = [], 0
+    try:
+        items = run_actor(token, META_ACTOR, {"startUrls": [{"url": page_url}], "onlyTotal": True}, timeout_s=180, max_items=5)
+    except Exception:
+        return None
     for it in items:
-        if it.get("error") or not (_g(it, "ad_archive_id", "adArchiveID") or _g(it, "snapshot")):
-            continue
-        r = normalise_meta(it, competitor, "apify:" + META_ACTOR)
-        if not _is_advertiser(r["raw"].get("page_name"), competitor):
-            dropped += 1
-            continue
-        rows.append(r)
-    note = "%d ads from pages named like “%s”%s" % (len(rows), competitor, ("; %d ads from other advertisers matching the keyword were discarded" % dropped) if dropped else "")
-    return rows, note
+        for k, v in it.items():
+            if re.search(r"total|count", k, re.I) and isinstance(v, (int, float)) and not isinstance(v, bool):
+                return int(v)
+    return None
 
 
-def google_via_apify(token, competitor, domain, country, since, until, limit=150):
+def meta_via_apify(token, competitor, country, since, limit=500, pages=None, until=None):
+    """→ (rows, note, stats).
+
+    1. The competitor's own Page(s), read as that advertiser: every ad active in the window, up to `limit` a page.
+    2. A keyword search for the name, for ads run by OTHER pages that carry it (dealers, regional and product pages);
+       only pages whose name carries the competitor's name are kept.
+    Each row says which of the two it came from (raw.page_role). An ad seen by both is kept once."""
     from pcm.crawl.apify import run_actor
-    inp = {"domains": [domain], "resultsLimit": int(limit), "startDate": since, "endDate": until, "skipDetails": False, "shouldDownloadAssets": False, "shouldDownloadPreviews": False, "ocr": False}
-    inp["region"] = country or "ANYWHERE"
-    items = run_actor(token, GOOGLE_ACTOR, inp, timeout_s=240, max_items=limit)
-    rows = [normalise_google(it, competitor, "apify:" + GOOGLE_ACTOR) for it in items if _g(it, "creative_id", "advertiser_id")]
-    return rows, "%d creatives shown for %s" % (len(rows), domain)
+    rows, seen, parts = [], set(), []
+    stats = {"pages": [], "own_page_ads": 0, "other_page_ads": 0, "keyword_discarded": 0, "library_total": None, "capped": False}
+    # A period that ended in the past: only ads that were active on or before its last day.
+    older = {"onlyAdsOlderThan": until} if until and until < datetime.date.today().isoformat() else {}
+
+    def take(items, role, need_name):
+        kept = dropped = 0
+        for it in items:
+            if it.get("error") or not (_g(it, "ad_archive_id", "adArchiveID") or _g(it, "snapshot")):
+                continue
+            r = normalise_meta(it, competitor, "apify:" + META_ACTOR)
+            if need_name and not _is_advertiser(r["raw"].get("page_name"), competitor):
+                dropped += 1
+                continue
+            terms = focus_terms(competitor, r["raw"].get("page_name"))
+            if terms:
+                stats["model_terms"] = sorted(set(stats.get("model_terms", []) + terms))
+                if not mentions(r, terms):
+                    stats["maker_other_ads"] = stats.get("maker_other_ads", 0) + 1
+                    continue
+            if r["ad_id"] and r["ad_id"] in seen:
+                continue
+            seen.add(r["ad_id"])
+            r["raw"]["page_role"] = role
+            rows.append(r)
+            kept += 1
+        return kept, dropped
+
+    for page in (pages or [])[:3]:
+        total = meta_page_total(token, page)
+        try:
+            items = run_actor(token, META_ACTOR, {"startUrls": [{"url": page}], "resultsLimit": int(limit), "activeStatus": "", "onlyAdsNewerThan": since,
+                                                  "isDetailsPerAd": False, "includeAboutPage": False, **older}, timeout_s=_run_s(limit), max_items=limit)
+        except Exception as e:  # one Page not read must not throw away the others
+            parts.append("its own Page %s was not read (%s)" % (page.replace("https://www.", ""), e))
+            continue
+        kept, _ = take(items, "own page", False)
+        stats["pages"].append({"page": page, "ads": kept, "read": len(items), "library_total": total})
+        stats["own_page_ads"] += kept
+        if total is not None:
+            stats["library_total"] = (stats["library_total"] or 0) + total
+        if len(items) >= int(limit):
+            stats["capped"] = True
+        parts.append("%d ads read from its own Page %s%s" % (kept, page.replace("https://www.", ""), (" (the library counts %d ads on it now)" % total) if total is not None else ""))
+
+    kw = max(100, int(limit) // 2) if pages else int(limit)
+    try:
+        items = run_actor(token, META_ACTOR, {"startUrls": [{"url": meta_library_url(competitor, country, None)}], "resultsLimit": kw, "activeStatus": "", "onlyAdsNewerThan": since,
+                                              "isDetailsPerAd": False, "includeAboutPage": False, **older}, timeout_s=_run_s(kw), max_items=kw)
+        kept, dropped = take(items, "other page carrying the name", True)
+        stats["other_page_ads"], stats["keyword_discarded"] = kept, dropped
+        parts.append("%d more from other pages named like “%s” (keyword search%s)" % (kept, competitor, ("; %d ads from unrelated advertisers discarded" % dropped) if dropped else ""))
+    except Exception as e:
+        if not rows:
+            raise
+        parts.append("the keyword search for other pages failed (%s)" % e)
+    if stats.get("model_terms"):
+        parts.append("“%s” is a model of a larger advertiser: only ads whose copy or landing page mentions %s are counted — %d other ads by the same advertiser were read and left out (an ad that shows the model without naming it is missed)"
+                     % (competitor, " + ".join("“%s”" % t for t in stats["model_terms"]), stats.get("maker_other_ads", 0)))
+    if not pages:
+        parts.append("its own Facebook Page was not identified (no Page link on its website) — add the Page URL to the competitor in the brief for a complete read")
+    if stats["capped"]:
+        parts.append("the read stopped at the limit of %d ads a page — the true number is higher" % int(limit))
+    return rows, "; ".join(parts), stats
+
+
+def google_via_apify(token, competitor, domain, country, since, until, limit=500):
+    """→ (rows, note). Two searches, merged: ads that send people to the competitor's domain, and ads by advertiser
+    accounts named like the competitor (which catches app, YouTube and other-domain campaigns)."""
+    from pcm.crawl.apify import run_actor
+    base = {"resultsLimit": int(limit), "startDate": since, "endDate": until, "skipDetails": False, "shouldDownloadAssets": False, "shouldDownloadPreviews": False, "ocr": False,
+            "region": country or "ANYWHERE"}
+    rows, seen, parts = [], set(), []
+    model, other = set(), [0]
+
+    def take(items, need_name):
+        kept = 0
+        for it in items:
+            if not _g(it, "creative_id", "advertiser_id"):
+                continue
+            r = normalise_google(it, competitor, "apify:" + GOOGLE_ACTOR)
+            if need_name and not _is_advertiser(r["raw"].get("advertiser"), competitor):
+                continue
+            terms = focus_terms(competitor, r["raw"].get("advertiser"))
+            if terms:
+                model.update(terms)
+                if not mentions(r, terms):
+                    other[0] += 1
+                    continue
+            if r["ad_id"] and r["ad_id"] in seen:
+                continue
+            seen.add(r["ad_id"])
+            rows.append(r)
+            kept += 1
+        return kept
+
+    if domain:
+        try:
+            k = take(run_actor(token, GOOGLE_ACTOR, dict(base, domains=[domain]), timeout_s=_run_s(limit), max_items=limit), False)
+            parts.append("%d creatives shown for %s" % (k, domain))
+        except Exception as e:  # the advertiser-name search below still runs
+            parts.append("the search for %s failed (%s)" % (domain, e))
+    try:
+        k = take(run_actor(token, GOOGLE_ACTOR, dict(base, queries=[competitor], maxAdvertisersPerQuery=3), timeout_s=_run_s(limit), max_items=limit), True)
+        parts.append("%d more from advertiser accounts named like “%s”" % (k, competitor))
+    except Exception as e:
+        if not rows:
+            raise
+        parts.append("the advertiser-name search failed (%s)" % e)
+    if model:
+        parts.append("only creatives whose text or landing page mentions %s are counted — %d other creatives by the same advertiser were read and left out" % (" + ".join("“%s”" % t for t in sorted(model)), other[0]))
+    if len(rows) + other[0] >= int(limit):
+        parts.append("the read stopped at the limit of %d creatives a search — the true number is higher" % int(limit))
+    return rows, "; ".join(parts)
 
 
 # ── Selenium best effort (no token). Both sites are JS apps that change often and rate-limit
@@ -285,7 +436,7 @@ def parse_meta_library_text(text, competitor, source="meta_ad_library"):
     return rows
 
 
-def meta_via_selenium(driver, competitor, country, since, max_scrolls=8):
+def meta_via_selenium(driver, competitor, country, since, max_scrolls=40):
     url = meta_library_url(competitor, country, since)
     try:
         driver.get(url)

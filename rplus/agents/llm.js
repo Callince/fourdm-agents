@@ -187,7 +187,9 @@ function rawAnthropic(model, system, msgs, maxTokens = 8000, extra = {}, opts = 
   if (cancel.aborted()) { lastError = 'Stopped by user'; return Promise.resolve(null); }
   const key = anthropicKey();
   if (!key) { lastError = 'No Anthropic API key configured'; return Promise.resolve(null); }
-  const body = JSON.stringify({ model, max_tokens: maxTokens, system, messages: msgs, ...extra, stream: true });
+  // Top-level automatic prompt caching: the system prompt + brief are re-sent on every continuation
+  // (complete / continueFrom), so later calls read them from cache at a tenth of the input price.
+  const body = JSON.stringify({ model, max_tokens: maxTokens, system, messages: msgs, ...extra, cache_control: { type: 'ephemeral' }, stream: true });
   const headers = {
     'x-api-key': key,
     'anthropic-version': '2023-06-01',
@@ -240,7 +242,8 @@ function rawAnthropic(model, system, msgs, maxTokens = 8000, extra = {}, opts = 
               text += j.delta.text;
               if (opts.onDelta) opts.onDelta(text.length);
             } else if (j.type === 'message_start' && j.message?.usage) {
-              addUsage(j.message.usage.input_tokens, j.message.usage.output_tokens);
+              const u = j.message.usage;
+              addUsage((u.input_tokens || 0) + Math.round(1.25 * (u.cache_creation_input_tokens || 0) + 0.1 * (u.cache_read_input_tokens || 0)), u.output_tokens);
             } else if (j.type === 'message_delta') {
               if (j.delta?.stop_reason) stop = j.delta.stop_reason;
               if (j.usage) addUsage(0, j.usage.output_tokens);

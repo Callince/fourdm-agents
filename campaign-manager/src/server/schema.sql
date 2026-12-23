@@ -138,6 +138,9 @@ create table if not exists ad_rows (
   video_views float8 not null default 0,
   pulled_at timestamptz not null default now()
 );
+-- Every click the platform counts (Meta "Clicks (all)"); `clicks` holds link clicks. Added 2026-11-28.
+alter table ad_rows add column if not exists clicks_all float8 not null default 0;
+
 create index if not exists ad_rows_tenant_date on ad_rows (tenant_id, date);
 create index if not exists ad_rows_tenant_platform on ad_rows (tenant_id, platform, campaign);
 

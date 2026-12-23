@@ -2,6 +2,7 @@ import type { Campaign } from "../campaigns";
 import type { Geo } from "../geo";
 import type { LLMResult, TaskKey } from "../llm";
 import type { Block, DisciplineKey } from "@/lib/strategy";
+import type { FirstPartySummary } from "../connect/catalog";
 
 export const AGENT_ORDER = [
   "brand", "algorithms", "audit", "competitors", "category",
@@ -87,6 +88,8 @@ export type AgentCtx = {
   prior: Prior;
   /** Analyses of the brief documents the user uploaded. */
   documents: { filename: string; analysis: Record<string, unknown> | null; excerpt: string | null }[];
+  /** The brand's own connected accounts (GA4, Search Console, ad accounts), pulled before the run; gaps say what is connected but not usable. */
+  firstParty?: { summaries: FirstPartySummary[]; gaps: string[] };
   /** Append a line to the live work log shown in the builder. */
   log: (msg: string) => void;
   /** Run a Python command (python/sb). stderr lines go to the work log. */

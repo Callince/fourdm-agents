@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node ../fourdm-core/install.mjs",
+    "predev": "node ../fourdm-core/install.mjs",
+    "prebuild": "node ../fourdm-core/install.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.127.0",

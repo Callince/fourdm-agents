@@ -17,7 +17,7 @@ const FALLBACK = {
   'deepseek/deepseek-v4-pro': { context: 1048576, maxOutput: 384000 },
   'minimax/minimax-m3':       { context: 1048576, maxOutput: 512000 },
   'z-ai/glm-5.3':             { context: 1310720, maxOutput: 131072 },
-  'qwen/qwen3.8-max':         { context: 1000000, maxOutput: 131072 },
+  'qwen/qwen3.8-max-0902':    { context: 1000000, maxOutput: 131072 },
   'moonshotai/kimi-k3':       { context: 1048576, maxOutput: 943718 },
   'claude-opus-5':            { context: 1000000, maxOutput: 128000 }
 };

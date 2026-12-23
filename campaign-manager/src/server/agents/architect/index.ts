@@ -1,6 +1,7 @@
 import { tx } from "../../db";
 import type { AgentCtx, AgentResult } from "../types";
-import { applyShares, extractPatterns, finishReview, matches, mergeRequirements, modelRequirements, requiredLeads, tilt, verify, type Requirement } from "../../review";
+import { applyShares, extractPatterns, finishReview, matches, mergeRequirements, modelRequirements, proposeReview, requiredLeads, tilt, verify, type Requirement } from "../../review";
+import { writePlanItems } from "../../plan";
 import { STYLE, asArr, asNum, asStr, briefBlock, bullets, clip, mdTable, money, obj, strList } from "../shared";
 
 const STAGES = ["Awareness", "Consideration", "Conversion", "Retention"] as const;
@@ -92,6 +93,27 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
   const leadBench = benchList.filter((b) => b.cpl && b.cpl > 0).sort((a, b) => a.cpl! - b.cpl!);
   if (review) ctx.log(`Rebuilding against the client's review (round ${review.round}) — same inputs, same calculations, requirements applied on top`);
 
+  // The review goes first and whole: the rest of the context is what gets shortened when it is too long.
+  const reviewBlock = review ? JSON.stringify({ client_review: {
+    round: review.round, remarks_by_round: review.rounds, previous_plan: review.previous,
+    limits: { budget: total, sales_conversion_pct_of_leads: conv ?? "not entered by the client", lowest_cost_per_lead_benchmark: leadBench[0] ? { platform: leadBench[0].platform, medium: leadBench[0].medium, cpl: leadBench[0].cpl } : "not available",
+      most_leads_possible_if_all_budget_went_to_it: leadBench[0] ? Math.floor(total / leadBench[0].cpl!) : "not available", note: "No plan on this budget can project more leads, or a lower plan CPL, than these." },
+  } }) : "";
+  const context = clip({
+    brief: briefBlock(c),
+    objective: objective.restated ? { restated: objective.restated, type: objective.type, primary_kpi: objective.primary_kpi, targets: objective.targets, arithmetic_checks: objective.checks, feasibility: objective.feasibility, funnel_requirements: objective.funnel_requirements, phases: obj(objective.period_reading).phases, guidance: objective.guidance_for_other_agents } : "not available",
+    brand: brand.summary ? { summary: brand.summary, strategy: brand.strategy, positioning: brand.positioning, usps: brand.usps, products: brand.products, audiences: brand.audiences, tone: brand.tone, tracking: obj(brand.site).tracking, landing_page: obj(brand.site).landing_page, performance_implications: brand.performance_implications } : "not available",
+    past_campaigns: past.has_data ? { window: past.window, totals: past.totals, by_platform: past.by_platform, by_medium: past.by_medium, campaigns: asArr(past.campaigns).slice(0, 25), narratives: asArr(past.narratives).slice(0, 15), continue: past.continue, drop: past.drop, learnings: past.learnings, optimisations: past.optimisations, audiences_saved: past.audiences_saved } : "no past campaign data connected",
+    competitors: comp.competitors ? { competitors: asArr(comp.competitors).slice(0, 8).map((x) => { const o = obj(x); return { name: o.name, mediums: o.mediums, narratives: o.narratives, takeaways: o.takeaways }; }), by_medium: comp.by_medium, learnings: comp.learnings, note: "competitor spend/cost figures are estimates" } : "not available",
+    budget_agent: budgetPlatforms.length ? { by_platform: budget.by_platform, by_month: budget.by_month, seasonality: budget.seasonality, assumptions: budget.assumptions } : "not available",
+    platform_directives: asArr(algo.platforms).map((x) => { const o = obj(x); return { platform: o.platform, medium: o.medium, budget_rules: o.budget_rules, structure: o.structure, directives: o.directives }; }),
+    cross_platform: algo.cross_platform,
+    cost_benchmarks: benchList.length ? { benchmarks: asArr(bench.benchmarks), least_cost_path: bench.least_cost_path, optimisations: bench.optimisations, forecast: bench.forecast } : "not available",
+    first_party_audiences: fp.has_data ? { buckets: asArr(fp.buckets).slice(0, 12), activation: asArr(fp.activation).slice(0, 8) } : "not available yet",
+    uploaded_documents: ctx.documents.map((d) => ({ file: d.filename, summary: asStr(obj(d.analysis).summary, 700), constraints: obj(d.analysis).constraints, brand_guidelines: obj(d.analysis).brand_guidelines })),
+  }, Math.max(30000, 90000 - reviewBlock.length), 30);
+  if (context.endsWith("…(truncated)")) ctx.log(`The planning context was too long and was shortened at the end${review ? " — the client's review was sent in full ahead of it" : ""}`);
+
   const r = await ctx.llm({
     json: true,
     system:
@@ -112,24 +134,7 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
       '"funnel_outcome":string,"audience":string,"targeting":string,"geo":string,"narrative":string,"formats":string,"bidding":string,"budget_share":number,"kpi":string,"kpi_target":string,"objective":string (this line\'s contribution to the campaign objective),"is_retargeting":boolean,"rationale":string}],' +
       '"audience_flow":string[] (step by step: how a person moves from first exposure to conversion across these lines),"saved_audiences":string[] (existing audiences to reuse and how),"retargeting_plan":string[],' +
       '"measurement":string[],"launch_sequence":string[] (what goes live when, inside the period),"left_out":string[],"assumptions":string[],"risks":string[]}',
-    prompt: clip({
-      brief: briefBlock(c),
-      objective: objective.restated ? { restated: objective.restated, type: objective.type, primary_kpi: objective.primary_kpi, targets: objective.targets, arithmetic_checks: objective.checks, feasibility: objective.feasibility, funnel_requirements: objective.funnel_requirements, phases: obj(objective.period_reading).phases, guidance: objective.guidance_for_other_agents } : "not available",
-      brand: brand.summary ? { summary: brand.summary, positioning: brand.positioning, usps: brand.usps, products: brand.products, audiences: brand.audiences, tone: brand.tone, tracking: obj(brand.site).tracking, landing_page: obj(brand.site).landing_page, performance_implications: brand.performance_implications } : "not available",
-      past_campaigns: past.has_data ? { window: past.window, totals: past.totals, by_platform: past.by_platform, by_medium: past.by_medium, campaigns: asArr(past.campaigns).slice(0, 25), narratives: asArr(past.narratives).slice(0, 15), continue: past.continue, drop: past.drop, learnings: past.learnings, optimisations: past.optimisations, audiences_saved: past.audiences_saved } : "no past campaign data connected",
-      competitors: comp.competitors ? { competitors: asArr(comp.competitors).slice(0, 8).map((x) => { const o = obj(x); return { name: o.name, mediums: o.mediums, narratives: o.narratives, takeaways: o.takeaways }; }), by_medium: comp.by_medium, learnings: comp.learnings, note: "competitor spend/cost figures are estimates" } : "not available",
-      budget_agent: budgetPlatforms.length ? { by_platform: budget.by_platform, by_month: budget.by_month, seasonality: budget.seasonality, assumptions: budget.assumptions } : "not available",
-      platform_directives: asArr(algo.platforms).map((x) => { const o = obj(x); return { platform: o.platform, medium: o.medium, budget_rules: o.budget_rules, structure: o.structure, directives: o.directives }; }),
-      cross_platform: algo.cross_platform,
-      cost_benchmarks: benchList.length ? { benchmarks: asArr(bench.benchmarks), least_cost_path: bench.least_cost_path, optimisations: bench.optimisations, forecast: bench.forecast } : "not available",
-      first_party_audiences: fp.has_data ? { buckets: asArr(fp.buckets).slice(0, 12), activation: asArr(fp.activation).slice(0, 8) } : "not available yet",
-      ...(review ? { client_review: {
-        round: review.round, remarks_by_round: review.rounds, previous_plan: review.previous,
-        limits: { budget: total, sales_conversion_pct_of_leads: conv ?? "not entered by the client", lowest_cost_per_lead_benchmark: leadBench[0] ? { platform: leadBench[0].platform, medium: leadBench[0].medium, cpl: leadBench[0].cpl } : "not available",
-          most_leads_possible_if_all_budget_went_to_it: leadBench[0] ? Math.floor(total / leadBench[0].cpl!) : "not available", note: "No plan on this budget can project more leads, or a lower plan CPL, than these." },
-      } } : {}),
-      uploaded_documents: ctx.documents.map((d) => ({ file: d.filename, summary: asStr(obj(d.analysis).summary, 700), constraints: obj(d.analysis).constraints, brand_guidelines: obj(d.analysis).brand_guidelines })),
-    }, 90000, 30),
+    prompt: reviewBlock ? `${reviewBlock}\n${context}` : context,
   });
 
   const j = obj(r?.json);
@@ -259,19 +264,10 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     };
   }).sort((a, b) => STAGES.indexOf(a.funnel_stage) - STAGES.indexOf(b.funnel_stage) || b.budget - a.budget);
 
-  await tx([ctx.tenantId], async (q) => {
-    await q.q(`delete from plan_items where campaign_id = $1`, [c.id]);
-    if (items.length)
-      await q.q(
-        `insert into plan_items (tenant_id, campaign_id, sort, platform, medium, campaign_name, campaign_type, funnel_stage, funnel_outcome, audience, targeting, geo, narrative, formats, bidding, budget, share, monthly, kpi, kpi_target, objective,
-                                 est_impressions, est_clicks, est_leads, cpm, cpc, cpl, is_retargeting, rationale)
-         select $1::uuid, $2::uuid, x.sort, x.platform, x.medium, x.campaign_name, x.campaign_type, x.funnel_stage, x.funnel_outcome, x.audience, x.targeting, x.geo, x.narrative, x.formats, x.bidding, x.budget, x.share, x.monthly, x.kpi, x.kpi_target, x.objective,
-                x.est_impressions, x.est_clicks, x.est_leads, x.cpm, x.cpc, x.cpl, x.is_retargeting, x.rationale
-           from jsonb_to_recordset($3::jsonb) as x(sort int, platform text, medium text, campaign_name text, campaign_type text, funnel_stage text, funnel_outcome text, audience text, targeting text, geo text, narrative text, formats text, bidding text,
-                budget float8, share float8, monthly jsonb, kpi text, kpi_target text, objective text, est_impressions float8, est_clicks float8, est_leads float8, cpm float8, cpc float8, cpl float8, is_retargeting boolean, rationale text)`,
-        [ctx.tenantId, c.id, JSON.stringify(items.map((it, i) => ({ ...it, sort: i, rationale: `${it.rationale}${it.in_selection ? "" : " [Added by the architect — not among the mediums selected in the brief.]"}` })))]);
-  });
-  ctx.log(`Saved ${items.length} line items totalling ${money(items.reduce((s, i) => s + i.budget, 0), cur)}`);
+  const rows = items.map((it, i) => ({ ...it, sort: i, rationale: `${it.rationale}${it.in_selection ? "" : " [Added by the architect — not among the mediums selected in the brief.]"}` }));
+  // A rebuild for a new review round is only a proposal: the plan stays as it is until the user applies it.
+  if (!review?.pending) await tx([ctx.tenantId], (q) => writePlanItems(q, ctx.tenantId, c.id, rows));
+  ctx.log(`${review?.pending ? "Proposed" : "Saved"} ${items.length} line items totalling ${money(items.reduce((s, i) => s + i.budget, 0), cur)}`);
 
   // ── Roll-ups (code) ──
   const sum = (f: (i: LineItem) => number | null) => items.reduce((s, i) => s + (f(i) ?? 0), 0);
@@ -296,7 +292,7 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     counts: { met: verdicts.filter((v) => v.status === "met" || v.status === "addressed").length, nearest: verdicts.filter((v) => v.status === "nearest").length, not_achievable: verdicts.filter((v) => v.status === "not_achievable").length, open: verdicts.filter((v) => v.status === "needs_input" || v.status === "recorded").length },
     note: usedModel ? "" : "No model was available, so only the requirements that can be read as numbers or rules (CPL, CPA, leads, sales, budget shares, removals) were applied. Remarks about audiences, messaging or structure are recorded and will be acted on when the plan is rebuilt with a model key.",
   } : null;
-  if (review && reviewOut) await finishReview(ctx.tenantId, review.id, reviewOut);
+  if (review && reviewOut && !review.pending) await finishReview(ctx.tenantId, review.id, reviewOut);
   const vsBudget = budgetPlatforms.map((b) => ({ platform: b.platform, budget_agent: b.amount, plan: sum((i) => (platformKey(i.platform) === platformKey(b.platform) ? i.budget : 0)) })).filter((x) => Math.abs(x.plan - x.budget_agent) > Math.max(1000, x.budget_agent * 0.02));
 
   const output = {
@@ -329,5 +325,13 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     output.risks.length ? `## Risks\n${bullets(output.risks)}` : "",
     missing.length ? `> Built without the ${missing.join(", ")} agent output${missing.length > 1 ? "s" : ""} — re-run the architect once ${missing.length > 1 ? "they have" : "it has"} finished for a fuller plan.` : "",
   ].filter(Boolean).join("\n\n");
-  return { output, markdown: md, mode: usedModel ? "llm" : "rules" };
+  const mode = usedModel ? "llm" : "rules";
+  if (review?.pending && reviewOut) {
+    await proposeReview(ctx.tenantId, review.id, { ...reviewOut, by_platform: byPlatform, proposal: { items: rows, output, markdown: md, mode } });
+    ctx.log("Review: the rebuilt plan is waiting for your decision — the current plan is unchanged until you apply it");
+    // Hand back the plan document as it was, so the pipeline keeps it.
+    const kept = await tx([ctx.tenantId], (q) => q.one<{ output: Record<string, unknown> | null; markdown: string | null }>(`select output, markdown from agent_runs where campaign_id = $1 and agent = 'architect'`, [c.id]));
+    return { output: kept?.output ?? {}, markdown: kept?.markdown ?? "", mode: obj(review.previous).mode === "rules" ? "rules" : "llm" };
+  }
+  return { output, markdown: md, mode };
 }

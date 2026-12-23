@@ -97,7 +97,7 @@ async function collect(q: Q, c: Campaign): Promise<Chunk[]> {
   }
 
   const reviews = await q.q<{ round: number; remarks: string; deviations: string; must_adhere: string; result: { requirements?: { text: string; status: string; target: string | null; achieved: string | null; explanation: string }[] } | null }>(
-    `select round, remarks, deviations, must_adhere, result from plan_reviews where campaign_id = $1 order by round`, [c.id]);
+    `select round, remarks, deviations, must_adhere, result from plan_reviews where campaign_id = $1 and status = 'done' order by round`, [c.id]);
   for (const r of reviews)
     add("review", `Client review of the plan — round ${r.round}: remarks, requirements and what the rebuild achieved`,
       [`Remarks: ${r.remarks}`, `Deviations noted: ${r.deviations}`, `Must adhere to: ${r.must_adhere}`, ...(r.result?.requirements ?? []).map((v) => `Requirement "${v.text}" — ${v.status.replace("_", " ")}${v.target ? `; asked ${v.target}` : ""}${v.achieved ? `; plan now ${v.achieved}` : ""}. ${v.explanation}`)].join("\n"));

@@ -23,6 +23,13 @@ const HEDGE = /estimat|assum|\brange|proxy|not public|not available|between|\d[\
 /** A model line may talk about money only as an estimate; and may repeat only figures it was given. */
 const honest = (t: string, facts: Set<string>) => isGrounded(t, facts) && (!MONEY_WORD.test(t) || !/\d/.test(t) || HEDGE.test(t));
 
+/**
+ * Ads read per competitor, per source search. The public libraries hold hundreds of ads for an active advertiser,
+ * and the readers charge per ad (Meta about $0.005, Google about $0.002), so this is the ceiling of what one scan
+ * can cost: roughly $4 a competitor at 500. Set PCM_COMPETITOR_MAX_ADS to change it.
+ */
+const MAX_ADS = Math.min(3000, Math.max(50, Number(process.env.PCM_COMPETITOR_MAX_ADS) || 500));
+
 export async function run(ctx: AgentCtx): Promise<AgentResult> {
   const c = ctx.campaign;
   const cur = c.budget?.currency || "INR";
@@ -36,7 +43,7 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     const token = ap.token;
     apifyProblem = ap.problem;
     if (token) ctx.log("Ad libraries will be read through Apify actors (Meta Ad Library, Google Ads Transparency Center)");
-    scan = await ctx.py<Rec>("competitor_scan", { competitors: comps, geography: c.geography, months: 6, demo: c.is_demo, apify_token: token, max_pages: 10, max_ads: 150 }, 900_000);
+    scan = await ctx.py<Rec>("competitor_scan", { competitors: comps, geography: c.geography, months: 6, from: c.start_date ? String(c.start_date).slice(0, 10) : null, to: c.end_date ? String(c.end_date).slice(0, 10) : null, demo: c.is_demo, apify_token: token, max_pages: 10, max_ads: MAX_ADS }, 3_600_000);
   } catch (e) {
     ctx.log(`Competitor scan failed: ${(e as Error).message}`);
     scan = { competitors: comps.map((x) => ({ name: x.name, url: x.url, site: { pages_crawled: 0 } })), ads: [], coverage: { sources: [], gaps: [`The competitor scan failed: ${(e as Error).message}`] } };
@@ -131,7 +138,7 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     const m = mTake.get(str(r.name).toLowerCase()) ?? [];
     const ms = rec(r.est_monthly_spend);
     return {
-      name: str(r.name), url: str(r.url, 300), mediums: strs(r.mediums, 12, 80), ads_observed: num(r.ads_observed) ?? 0, active_ads: num(r.active_ads) ?? 0, ended_ads: num(r.ended_ads) ?? 0,
+      name: str(r.name), url: str(r.url, 300), mediums: strs(r.mediums, 12, 80), ads_observed: num(r.ads_observed) ?? 0, creative_versions: num(r.creative_versions) ?? num(r.ads_observed) ?? 0, own_page_ads: num(r.own_page_ads) ?? 0, active_ads: num(r.active_ads) ?? 0, ended_ads: num(r.ended_ads) ?? 0,
       share_of_observed: num(r.share_of_observed), formats: rec(r.formats), platforms: rec(r.platforms), narratives: strs(r.narratives, 6, 80),
       est_monthly_spend: { low: num(ms.low), high: num(ms.high), basis: str(ms.basis) === "observed" ? "observed" : "estimated", method: str(ms.method, 900) },
       landing_pages: strs(r.landing_pages, 6, 300), takeaways: m.length >= 2 ? m : rulesTake(r), takeaways_basis: m.length >= 2 ? "model reading of the tables" : "computed",
@@ -142,7 +149,7 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
   });
 
   const summaryRules = nAds
-    ? `${int(nAds)} competitor ads were observed across ${int(totals.competitors_with_ads)} of ${int(totals.competitors)} competitors between ${str(win.from)} and ${str(win.to)}${c.is_demo ? " (synthetic demo data)" : ""}; ${int(totals.active)} are still live. ` +
+    ? `${int(nAds)} competitor ads (${int(totals.creative_versions ?? nAds)} creative versions) were observed across ${int(totals.competitors_with_ads)} of ${int(totals.competitors)} competitors between ${str(win.from)} and ${str(win.to)}${c.is_demo ? " (synthetic demo data)" : ""}; ${int(totals.active)} are still live. ` +
       `${learnRules.slice(0, 3).join(" ")} Estimated combined media across them: ${range(est.low, est.high, cur)} a month — an estimate with a wide range, not a measurement.`
     : `No competitor ads were observed in the sources read${comps.length ? "" : " — the brief names no competitors"}. ${gaps[0] ?? ""} Nothing below is estimated or filled in.`;
 
@@ -173,8 +180,8 @@ export async function run(ctx: AgentCtx): Promise<AgentResult> {
     `## Summary\n${output.summary}`,
     `## What was read\n` + (sources.length ? mdTable(["Competitor", "Source", "Method", "Ads", "Note"], sources.map((s) => [str(s.competitor), str(s.source, 80), str(s.method, 60), int(s.ads), str(s.note, 160) || "—"])) : "No source returned anything.") +
       (gaps.length ? `\n\n**Not obtained**\n${bullets(gaps.slice(0, 14))}` : ""),
-    nAds ? `## Who is advertising\n` + mdTable(["Competitor", "Ads observed", "Live now", "Platforms", "Top format", "Median run (days)", `Kept ≥${longDays}d`, "Media / month (estimated range)"],
-      competitors.map((r) => [r.name, r.ads_observed, r.active_ads, Object.entries(r.platforms).map(([k, v]) => `${k} ${v}`).join(", ") || "—", Object.keys(r.formats)[0] ?? "—", int(r.median_days), r.long_running, range(r.est_monthly_spend.low, r.est_monthly_spend.high, cur)])) : "",
+    nAds ? `## Who is advertising\n` + mdTable(["Competitor", "Ads observed", "Creative versions", "Live now", "Platforms", "Top format", "Median run (days)", `Kept ≥${longDays}d`, "Media / month (estimated range)"],
+      competitors.map((r) => [r.name, r.ads_observed, r.creative_versions, r.active_ads, Object.entries(r.platforms).map(([k, v]) => `${k} ${v}`).join(", ") || "—", Object.keys(r.formats)[0] ?? "—", int(r.median_days), r.long_running, range(r.est_monthly_spend.low, r.est_monthly_spend.high, cur)])) : "",
     nAds ? `## Mediums used\n` + mdTable(["Platform", "Medium", "Ads", "Share of observed", "Competitors using it", "Median run (days)", "Media in window (estimated range)"],
       byMedium.map((m) => [str(m.platform), str(m.medium), int(m.ads), pc(m.share), `${int(m.n_competitors)} of ${int(totals.competitors)}`, int(m.median_days), range(m.spend_low, m.spend_high, cur)])) : "",
     nAds ? `## Budgets per platform — estimated\nNo ad library publishes commercial ad spend. These are ranges, not measurements.\n\n` + mdTable(["Platform", "Ads", "Share of observed", "Media in window (range)", "Basis"],
