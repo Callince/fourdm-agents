@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { api, type ApiClientError } from "@/lib/api";
+import { useCanEdit } from "@/components/shell/app-shell";
 import type { MeasureState } from "@/lib/period";
 import type { SeoAchievements, WorkRead } from "./types";
 import { ACCENT, Change, NotMeasured, Section, day, int, pathOf, pos } from "./ui";
@@ -18,6 +19,7 @@ const KIND: Record<string, string> = { clicks: "var(--c1)", record: "var(--c2)",
 /** Work shipped, lined up against what followed; the dated milestones; and a form to log work. */
 export function WorkTab({ a, m, onChanged }: { a: SeoAchievements; m: MeasureState; onChanged: () => void }) {
   const AT = a.attribution, MS = a.milestones;
+  const canEdit = useCanEdit();
   const [form, setForm] = React.useState({ title: "", done_on: "", page: "", workstream: "" });
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<string | null>(null);
@@ -50,14 +52,14 @@ export function WorkTab({ a, m, onChanged }: { a: SeoAchievements; m: MeasureSta
                   </p>
                 )}
               </div>
-              {typeof i.id === "number" && <Button variant="ghost" size="icon" aria-label={`Remove “${i.title}”`} disabled={busy} onClick={() => act(() => api.del(`${url}&id=${i.id}`))}><Trash2 className="size-4" /></Button>}
+              {canEdit && typeof i.id === "number" && <Button variant="ghost" size="icon" aria-label={`Remove “${i.title}”`} disabled={busy} onClick={() => act(() => api.del(`${url}&id=${i.id}`))}><Trash2 className="size-4" /></Button>}
             </li>
           ))}</ul>
         )}
         <p className="mt-3 text-xs text-muted-foreground">A rise after a change is a timing match, not proof of cause: the rest of the site is shown beside it for that reason.</p>
       </Section>
 
-      <Section title="Log shipped work" description="Add what went live and when. Import the SEO Campaign Manager's work plan from the Keywords tab.">
+      {canEdit && <Section title="Log shipped work" description="Add what went live and when. Import the SEO Campaign Manager's work plan from the Keywords tab.">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_2fr_1fr_auto] lg:items-end">
           <Field label="What shipped"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Rewrote the price page" /></Field>
           <Field label="Date"><Input type="date" value={form.done_on} max={a.period.to} onChange={(e) => setForm({ ...form, done_on: e.target.value })} /></Field>
@@ -66,7 +68,7 @@ export function WorkTab({ a, m, onChanged }: { a: SeoAchievements; m: MeasureSta
           <Button onClick={add} disabled={busy || !form.title.trim()}><Plus className="size-4" /> Add</Button>
         </div>
         {err && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-400">{err}</p>}
-      </Section>
+      </Section>}
 
       <Section title="Milestones" description="A dated timeline of firsts, records and thresholds. Nothing is listed unless the stored data shows it.">
         {MS.items.length === 0 ? <NotMeasured>{MS.gaps[0] ?? "No milestone fell inside this period."}</NotMeasured> : (

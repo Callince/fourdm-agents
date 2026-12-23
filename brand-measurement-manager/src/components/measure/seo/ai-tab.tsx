@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, useApi, type ApiClientError } from "@/lib/api";
+import { useCanEdit } from "@/components/shell/app-shell";
 import type { MeasureState } from "@/lib/period";
 import type { Job } from "@/server/measure/cache";
 import type { AiRun, AiStage, SeoAchievements } from "./types";
@@ -25,6 +26,7 @@ const Bar = ({ v, color = "var(--c1)" }: { v: number | null; color?: string }) =
 export function AiTab({ a, m, onChanged }: { a: SeoAchievements; m: MeasureState; onChanged: () => void }) {
   const AI = a.ai;
   const url = m.withP("/api/measure/seo/ai");
+  const canEdit = useCanEdit();
   const st = useApi<{ job: Job<AiRun> | null; runs: AiRun[] }>(url, { poll: 3000 });
   const [err, setErr] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -49,7 +51,7 @@ export function AiTab({ a, m, onChanged }: { a: SeoAchievements; m: MeasureState
     <div className="space-y-5">
       <Section title={<span className="flex items-center gap-2"><Bot className="size-4" /> AI-answers pipeline</span>}
         description="Builds the buyer questions, asks ChatGPT, Claude, Gemini and Perplexity each one several times, reads Google's AI Overview for it once (a question Google shows none for is left out), scores every answer by text match, and stores it. Each stage reports what it did or why it could not."
-        right={<Button onClick={start} disabled={busy || running}>{running ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />} {running ? "Running…" : "Run the pipeline"}</Button>}>
+        right={canEdit && <Button onClick={start} disabled={busy || running}>{running ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />} {running ? "Running…" : "Run the pipeline"}</Button>}>
         {err && <p className="mb-3 text-sm text-rose-600 dark:text-rose-400">{err}</p>}
         {!latest && !running ? <NotMeasured>The pipeline has not run for this brand yet. It needs a DataForSEO key (Connect accounts) and the brand website in the brief; each answer is a paid call inside the run&apos;s cost cap.</NotMeasured> : latest && (
           <>

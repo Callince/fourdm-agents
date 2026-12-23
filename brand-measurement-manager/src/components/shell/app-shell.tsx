@@ -23,6 +23,12 @@ export type ShellAuth = {
 
 const ShellCtx = React.createContext<ShellAuth | null>(null);
 export const useShell = () => React.useContext(ShellCtx)!;
+/** Whether this person may change the open brand's data (the server's `min: "analyst"`). Viewers and clients only read. */
+export function useCanEdit() {
+  const a = useShell();
+  const role = a.tenants.find((t) => t.id === a.tenantId)?.role;
+  return role === "admin" || role === "analyst";
+}
 
 function initials(n: string) {
   return n.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();

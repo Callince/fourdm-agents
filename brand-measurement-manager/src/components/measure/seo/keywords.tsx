@@ -7,6 +7,7 @@ import { Input, Textarea } from "@/components/ui/form";
 import { Async, EmptyState, LoadingBlock } from "@/components/ui/states";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, useApi, type ApiClientError } from "@/lib/api";
+import { useCanEdit } from "@/components/shell/app-shell";
 import type { Job } from "@/server/measure/cache";
 import type { MeasureState } from "@/lib/period";
 import type { TrackResult, TrackedKeyword } from "./types";
@@ -19,6 +20,7 @@ type ImportResult = { kind: string; keywords_added: number; keywords_updated: nu
 /** The tracked keywords: add, take from Search Console, import a sheet, update rankings (with the job's log). */
 export function KeywordsTab({ m, onChanged }: { m: MeasureState; onChanged: () => void }) {
   const base = `/api/measure/seo/keywords?c=${m.campaignId}`;
+  const canEdit = useCanEdit();
   const list = useApi<{ keywords: TrackedKeyword[] }>(m.campaignId ? base : null);
   const track = useApi<{ job: Job<TrackResult> | null }>(m.withP("/api/measure/seo/track"), { poll: 3000 });
   const [text, setText] = React.useState("");
@@ -72,17 +74,17 @@ export function KeywordsTab({ m, onChanged }: { m: MeasureState; onChanged: () =
   return (
     <div className="space-y-5">
       <Section title="Tracked keywords" description="The fixed set whose positions are read at the start and the end of every period"
-        right={<div className="flex flex-wrap gap-2">
+        right={canEdit && <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={fromGsc} disabled={!!busy}><DownloadCloud className="size-4" /> {busy === "gsc" ? "Taking…" : "Take from Search Console"}</Button>
           <Button variant="outline" onClick={() => file.current?.click()} disabled={!!busy}><FileUp className="size-4" /> {busy === "import" ? "Reading…" : "Import .xlsx / .csv"}</Button>
           <input ref={file} type="file" accept=".xlsx,.xlsm,.csv,.tsv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
           <Button onClick={start} disabled={running || !m.period}><RefreshCw className={running ? "size-4 animate-spin" : "size-4"} /> {running ? "Updating…" : "Update rankings"}</Button>
         </div>}>
-        <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+        {canEdit && <><div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
           <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="Add keywords — one per line, or separated by commas" aria-label="Keywords to add" />
           <Button variant="secondary" onClick={add} disabled={!!busy || !text.trim()}><Plus className="size-4" /> Add</Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">The import reads a plain keyword list, the SEO Campaign Manager's keyword board or portfolio export, and its work plan (shipped items go to the work log).</p>
+        <p className="mt-2 text-xs text-muted-foreground">The import reads a plain keyword list, the SEO Campaign Manager's keyword board or portfolio export, and its work plan (shipped items go to the work log).</p></>}
         {msg && <p role="status" className={msg.ok ? "mt-2 text-sm text-emerald-700 dark:text-emerald-300" : "mt-2 text-sm text-rose-600 dark:text-rose-400"}>{msg.text}</p>}
 
         {job && (
@@ -103,7 +105,7 @@ export function KeywordsTab({ m, onChanged }: { m: MeasureState; onChanged: () =
         return (
           <Section title={`${int(d.keywords.length)} keywords`} description="Latest stored position of each. A tracker reading is preferred to a Search Console average."
             right={<div className="flex gap-2"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a keyword" aria-label="Find a keyword" className="h-9 w-44" />
-              <Button variant="ghost" disabled={!!busy} onClick={() => { if (window.confirm(`Remove all ${d.keywords.length} tracked keywords and their readings?`)) remove("all"); }}>Remove all</Button></div>}>
+              {canEdit && <Button variant="ghost" disabled={!!busy} onClick={() => { if (window.confirm(`Remove all ${d.keywords.length} tracked keywords and their readings?`)) remove("all"); }}>Remove all</Button>}</div>}>
             <div className="-mx-2 overflow-x-auto"><Table>
               <THead><TR><TH>Keyword</TH><TH className="hidden sm:table-cell">Cluster</TH><TH className="text-right">Position</TH><TH className="hidden md:table-cell">Read</TH><TH className="hidden text-right lg:table-cell">Searches / month</TH><TH className="hidden md:table-cell">From</TH><TH /></TR></THead>
               <TBody>{rows.slice(0, 300).map((k) => (
@@ -114,7 +116,7 @@ export function KeywordsTab({ m, onChanged }: { m: MeasureState; onChanged: () =
                   <TD className="hidden text-xs text-muted-foreground md:table-cell">{k.position_date ? `${day(k.position_date, false)} · ${SRC[k.position_source ?? ""] ?? k.position_source}` : "—"}</TD>
                   <TD className="hidden text-right tabular lg:table-cell">{int(k.volume)}</TD>
                   <TD className="hidden text-xs text-muted-foreground md:table-cell">{ORIGIN[k.origin] ?? k.origin}</TD>
-                  <TD className="text-right"><Button variant="ghost" size="icon" aria-label={`Remove “${k.keyword}”`} disabled={!!busy} onClick={() => remove([k.id])}><Trash2 className="size-4" /></Button></TD>
+                  <TD className="text-right">{canEdit && <Button variant="ghost" size="icon" aria-label={`Remove “${k.keyword}”`} disabled={!!busy} onClick={() => remove([k.id])}><Trash2 className="size-4" /></Button>}</TD>
                 </TR>
               ))}</TBody>
             </Table></div>

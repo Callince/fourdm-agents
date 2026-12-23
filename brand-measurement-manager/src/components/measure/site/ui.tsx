@@ -9,6 +9,7 @@ import { Tip } from "@/components/ui/tooltip";
 import { Guard } from "@/components/ui/states";
 import { PALETTE } from "@/components/ui/charts";
 import { api, useApi } from "@/lib/api";
+import { useCanEdit } from "@/components/shell/app-shell";
 import { cn, compact, fmtInt } from "@/lib/utils";
 import type { CrawlState, FlowView, Idx, Rate, Sig } from "./types";
 import { PAGE_TYPE_LABEL } from "./types";
@@ -130,7 +131,8 @@ export function FlowSankey({ view, byType, height = 440 }: { view: FlowView; byT
 
 // ───────────── the site read ─────────────
 /** "Read the site": starts the crawl job, shows its live log, and says when what is stored is stale. */
-export function SiteRead({ url, canRun = true, onDone, accent = "var(--m-flow)", compactWhenFresh = true }: { url: string | null; canRun?: boolean; onDone?: () => void; accent?: string; compactWhenFresh?: boolean }) {
+export function SiteRead({ url, onDone, accent = "var(--m-flow)", compactWhenFresh = true }: { url: string | null; onDone?: () => void; accent?: string; compactWhenFresh?: boolean }) {
+  const canRun = useCanEdit();
   const [polling, setPolling] = React.useState(false);
   const st = useApi<CrawlState>(url, { poll: polling ? 1500 : undefined });
   const [err, setErr] = React.useState<string | null>(null);
