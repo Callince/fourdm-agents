@@ -290,7 +290,7 @@ export async function pullAds(tenantId: string, conn: Connection, item: CatalogI
       const nrm = normalizeMetaAds(raw.rows, sel, creatives, standard);
       if (nrm.dropped) notes.add("Rows for ad accounts this brand did not select were discarded");
       custom = Math.max(custom, nrm.customLeadCampaigns);
-      await replaceAdRows(tenantId, conn.route, platform, c.from, c.to, nrm.rows);
+      await replaceAdRows(tenantId, conn.route, platform, c.from, c.to, nrm.rows, sel);
       return nrm.rows.length;
     }, 2, led));
     if (custom) notes.add(`${custom} leads-objective campaign(s) report no standard lead — their custom conversions are counted as their leads`);
@@ -301,7 +301,7 @@ export async function pullAds(tenantId: string, conn: Connection, item: CatalogI
     const reach = (level: "account" | "campaign" | "adset") => async (c: Win) => {
       const raw = await wAds(access, item, connector, W_META_REACH[level], conn.accounts, { from: c.from, to: c.to, timeoutMs: 240_000 });
       const nrm = normalizeReach(platform, raw.rows, sel, c, level);
-      await replaceReach(tenantId, conn.route, platform, level, c.from, c.to, nrm.rows);
+      await replaceReach(tenantId, conn.route, platform, level, c.from, c.to, nrm.rows, sel);
       return nrm.rows.length;
     };
     const w = span.window && span.window.from <= span.window.to ? span.window : null;
@@ -336,7 +336,7 @@ export async function pullAds(tenantId: string, conn: Connection, item: CatalogI
       });
       const nrm = normalizeGoogleAds(a.rows, k.rows, sel, headlines, audiences);
       if (nrm.dropped) notes.add("Rows for accounts this brand did not select were discarded");
-      await replaceAdRows(tenantId, conn.route, platform, c.from, c.to, nrm.rows);
+      await replaceAdRows(tenantId, conn.route, platform, c.from, c.to, nrm.rows, sel);
       return nrm.rows.length;
     }, 2, led));
     notes.add("Google Ads reports conversions, not leads: they are stored as both, and the brief names them as the account's conversion actions");
@@ -349,7 +349,7 @@ export async function pullAds(tenantId: string, conn: Connection, item: CatalogI
       const reach = (level: "account" | "campaign") => async (c: Win) => {
         const raw = await wAds(access, item, connector, W_GADS_REACH[level], conn.accounts, { from: c.from, to: c.to, timeoutMs: 240_000 });
         const nrm = normalizeReach(platform, raw.rows, sel, c, level);
-        await replaceReach(tenantId, conn.route, platform, level, c.from, c.to, nrm.rows);
+        await replaceReach(tenantId, conn.route, platform, level, c.from, c.to, nrm.rows, sel);
         return nrm.rows.filter((r) => r.reach != null).length;
       };
       const w = span.window && span.window.from <= span.window.to ? span.window : null;
@@ -404,7 +404,7 @@ export async function pullAds(tenantId: string, conn: Connection, item: CatalogI
     const raw = await wAds(access, item, connector, W_GENERIC_ADS, conn.accounts, { from: c.from, to: c.to, timeoutMs: 300_000 });
     raw.notes.forEach((x) => notes.add(x));
     const nrm = normalizeGenericAds(platform, item.label, raw.rows, sel);
-    await replaceAdRows(tenantId, conn.route, platform, c.from, c.to, nrm.rows);
+    await replaceAdRows(tenantId, conn.route, platform, c.from, c.to, nrm.rows, sel);
     return nrm.rows.length;
   }, 2, led));
   if (!failures.some(isAuth)) await soft(notes, "The account's own monthly totals", async () => { counts.totals = await pullTotals(tenantId, conn, item, access, connector, platform, span, notes); });
