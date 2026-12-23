@@ -88,8 +88,9 @@ await saveClient(a.id, { id, name: "Meera R", email: "meera@client.test", brandI
 assert.equal((await clientAuth(t2))!.tenantId, voltra, "an unticked brand that was open falls back to a ticked one");
 console.log("  ✓ a client's brands in the main app are the ticked ones, and the open one is always one of them");
 
-assert.deepEqual(forClient({ groups: [{ key: "perf", error: "python x exited 9009 at C:/srv/x.py" }, { key: "seo", error: null }], job: { state: "failed", error: "relation ad_rows", log: "Traceback…" }, n: 1 }),
-  { groups: [{ key: "perf", error: "Not available yet" }, { key: "seo", error: null }], job: { state: "failed", error: "Not available yet" }, n: 1 });
+assert.deepEqual(forClient({ groups: [{ key: "perf", error: "python x exited 9009 at C:/srv/x.py" }, { key: "seo", error: null }], job: { state: "failed", error: "relation ad_rows", log: ["Traceback…"], stderr: "x" }, n: 1 }),
+  { groups: [{ key: "perf", error: "Not available yet" }, { key: "seo", error: null }], job: { state: "failed", error: "Not available yet", log: [] }, n: 1 },
+  "a run's log comes back empty, not missing: the pages list it (job.log.map) and would break without it");
 const raw = new Response("file");
 assert.equal(forClient(raw), raw, "a file download passes as it is");
 const full = { id: "c1", name: "Brief", budget: { currency: "INR" }, audit_question: "q", naming_hint: "h", next_campaign: { notes: "n" }, cost_cap_usd: 5, depth: "deep", run_state: {}, last_run: { error: "e" } };

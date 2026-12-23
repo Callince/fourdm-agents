@@ -135,14 +135,15 @@ export async function portalSetBrand(token: string, tenantId: string) {
 }
 
 // What a client gets of any answer: no server error text (a failed module's or job's `error` becomes "Not available
-// yet"), and no run logs or traces, wherever they sit in it. Files pass as they are.
-const HIDDEN = new Set(["log", "stderr", "stack", "trace"]);
+// yet"), and no run logs or traces, wherever they sit in it. A run's `log` comes back empty rather than missing: the
+// pages list it (job.log.map) and would break. Files pass as they are.
+const HIDDEN = new Set(["stderr", "stack", "trace"]);
 export function forClient<T>(out: T): T {
   const walk = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(walk);
     if (!v || typeof v !== "object" || v instanceof Date || v instanceof Response) return v;
     return Object.fromEntries(Object.entries(v).filter(([k]) => !HIDDEN.has(k))
-      .map(([k, x]) => [k, k === "error" && typeof x === "string" ? "Not available yet" : walk(x)]));
+      .map(([k, x]) => [k, k === "log" ? [] : k === "error" && typeof x === "string" ? "Not available yet" : walk(x)]));
   };
   return walk(out) as T;
 }
