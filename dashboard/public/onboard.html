@@ -236,8 +236,8 @@
   html.embed .hero .right::before{content:"👤 Client";flex:none;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;background:var(--ink);color:#fff;padding:5px 9px}
   html.embed main{margin-top:20px}
   @media(max-width:720px){html.embed .hero .right::before{content:"👤"}html.embed .hero select{flex:1 1 auto;max-width:none}}   /* phone: the client's name gets the room */
-  /* ---- Rounded neo-brutalism + half flowers on the tool cards, as on the apps page. Overrides the square corners above. ---- */
-  :root{--r:20px;--r-md:12px;--pill:999px;--flower:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><g fill='white' stroke='%23111' stroke-width='2.5'><ellipse cx='50' cy='27' rx='13' ry='21'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(45 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(90 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(135 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(180 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(225 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(270 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(315 50 50)'/></g><circle cx='50' cy='50' r='12' fill='%23FFD23F' stroke='%23111' stroke-width='2.5'/></svg>")}
+  /* ---- Rounded neo-brutalism + half icons on the tool cards (each tool's own emoji), as on the apps page. Overrides the square corners above. ---- */
+  :root{--r:20px;--r-md:12px;--pill:999px}
   .panel,.steps,.tool,.method,.rc,.run,.drop,.out,.placeholder{border-radius:var(--r)}
   .method,.rc,.run{overflow:hidden}   /* keeps the coloured headers inside the rounded corners */
   .note,.prob,.acct,.filerow,.stat,.score,.ft,.tw,.pv details{border-radius:var(--r-md)}
@@ -248,11 +248,11 @@
   .tool .tick,.sico,.st .d,.tdot{border-radius:50%}
   .track i{border-radius:var(--pill)}
   details>summary::before{border-radius:6px}
-  /* half flower on each tool card, cut off by the right edge; turns on hover. The tick stays on top. */
+  /* half icon on each tool card: the tool's emoji, cut off by the right edge; straightens on hover. The tick stays on top. */
   .tool{overflow:hidden}
-  .tool::after{content:"";position:absolute;z-index:0;width:110px;height:110px;right:-55px;top:calc(50% - 55px);background:var(--flower) center/contain no-repeat;pointer-events:none;transition:rotate .6s}
-  .tool .nm,.tool .bl{padding-right:42px}   /* text stops before the petals */
-  .tool:hover::after{rotate:45deg}
+  .tool::after{content:attr(data-ic);position:absolute;z-index:0;width:110px;height:110px;right:-34px;top:calc(50% - 55px);font-size:84px;line-height:110px;text-align:center;rotate:-12deg;filter:drop-shadow(3px 3px 0 #111);pointer-events:none;transition:rotate .6s,scale .6s}
+  .tool .nm,.tool .bl{padding-right:60px}   /* text stops before the icon */
+  .tool:hover::after{rotate:0deg;scale:1.08}
   .tool > :not(.tick){position:relative;z-index:1}
   .tool .tick{z-index:2}
   @media (prefers-reduced-motion:reduce){.tool::after{transition:none}}
@@ -358,7 +358,7 @@ function vTools() {
     <div class="tools">${S.meta.tools.map(t => {
       const s = st[t.key] || {}, on = S.c.tools.includes(t.key);
       const needs = Object.entries(t.needs).filter(([, l]) => l !== 'optional').map(([k]) => k);
-      return `<button class="tool ${on ? 'on' : ''}" style="${tc(t)}" data-tool="${t.key}" aria-pressed="${on}">
+      return `<button class="tool ${on ? 'on' : ''}" style="${tc(t)}" data-tool="${t.key}" data-ic="${esc(t.emoji)}" aria-pressed="${on}">
         <span class="tick">✓</span><span class="emo">${t.emoji}</span>
         <span class="nm">${esc(t.name)}</span><span class="bl">${esc(t.blurb)}</span>
         <span class="foot"><span class="glass">⏱ ${esc(t.time)}</span>${needs.map(n => sico(n)).join('')}

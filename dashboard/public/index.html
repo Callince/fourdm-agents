@@ -120,24 +120,24 @@
     .tabs{flex-wrap:wrap}.tabs a{padding:8px 12px;font-size:13px}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   [hidden]{display:none!important}
-  /* ---- Rounded neo-brutalism + half flowers: same ink borders and hard shadows, softer corners. Overrides the square corners above. ---- */
-  :root{--r:20px;--r-md:12px;--pill:999px;--flower:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><g fill='white' stroke='%23111' stroke-width='2.5'><ellipse cx='50' cy='27' rx='13' ry='21'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(45 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(90 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(135 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(180 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(225 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(270 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(315 50 50)'/></g><circle cx='50' cy='50' r='12' fill='%23FFD23F' stroke='%23111' stroke-width='2.5'/></svg>")}
+  /* ---- Rounded neo-brutalism + half icons: same ink borders and hard shadows, softer corners. Overrides the square corners above. ---- */
+  :root{--r:20px;--r-md:12px;--pill:999px}
   .card,.bar,.onb,.empty{border-radius:var(--r)}
   .hero .mark,.ring,.emo,.onb .stack span{border-radius:14px}
   .hero .mark i{border-radius:5px}
   .tabs a,.who,.who button,.bar input,.onb .go,.btn,.toast{border-radius:var(--r-md)}
   .who img,.who .av,.stat::before{border-radius:50%}
   .hero p,h2,h2 .e,h2 i,.chip,.chip i,.stat,.port{border-radius:var(--pill)}
-  /* half flower: cut off by the right edge, turns on hover; the card's content sits above it */
+  /* half icon: each card's own emoji (the banner: Onboard's tick), cut off by the right edge, straightens on hover; the card's content sits above it */
   .onb{position:relative}
   .card,.onb{overflow:hidden}
-  .card::after,.onb::after{content:"";position:absolute;z-index:0;pointer-events:none;background:var(--flower) center/contain no-repeat;transition:rotate .6s}
-  .card::after{width:110px;height:110px;right:-55px;top:calc(50% - 55px)}
-  .card .nm,.card .ds{padding-right:42px}   /* text stops before the petals */
+  .card::after,.onb::after{content:"";position:absolute;z-index:0;pointer-events:none;rotate:-12deg;filter:drop-shadow(3px 3px 0 #111);transition:rotate .6s,scale .6s}
+  .card::after{content:attr(data-ic);width:110px;height:110px;right:-34px;top:calc(50% - 55px);font-size:84px;line-height:110px;text-align:center}
+  .card .nm,.card .ds{padding-right:60px}   /* text stops before the icon */
   .ds{-webkit-line-clamp:3}   /* the narrower text needs a third line */
   .onb{padding-right:96px}
-  .onb::after{width:160px;height:160px;right:-80px;top:calc(50% - 80px)}
-  .card:hover::after,.onb:hover::after{rotate:45deg}
+  .onb::after{width:88px;height:88px;right:-30px;top:calc(50% - 44px);background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' rx='18' fill='%23FFD23F' stroke='%23111' stroke-width='8'/><path d='M26 52l16 16 32-36' fill='none' stroke='%23111' stroke-width='12'/></svg>") center/contain no-repeat}
+  .card:hover::after,.onb:hover::after{rotate:0deg;scale:1.08}
   .card > *,.onb > *{position:relative;z-index:1}
   @media (prefers-reduced-motion:reduce){.card::after,.onb::after{transition:none}}
 </style>
@@ -226,7 +226,7 @@ function render(force){
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; render(); });
 
   const card = (a, c, i) => { const g = c.g[i % c.g.length]; return `
-    <div class="card ${a.up?'':'off'}" style="--a:${g}" data-key="${a.key}" tabindex="0" role="button" aria-label="Open ${esc(a.name)}">
+    <div class="card ${a.up?'':'off'}" style="--a:${g}" data-key="${a.key}" data-ic="${esc(a.emoji)}" tabindex="0" role="button" aria-label="Open ${esc(a.name)}">
       <div class="row"><div class="emo">${a.emoji}</div><span class="stat ${a.up?'up':'down'}" data-stat>${a.up?'awake':'asleep'}</span></div>
       <div class="nm">${esc(a.name)}</div>
       <div class="ds" title="${esc(a.desc)}">${esc(a.desc)}</div>

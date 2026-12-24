@@ -35,11 +35,11 @@
   small.note{display:block;margin-top:20px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   [hidden]{display:none!important}
-  /* ---- Rounded neo-brutalism + a half flower, as on the apps page ---- */
-  :root{--flower:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><g fill='white' stroke='%23111' stroke-width='2.5'><ellipse cx='50' cy='27' rx='13' ry='21'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(45 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(90 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(135 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(180 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(225 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(270 50 50)'/><ellipse cx='50' cy='27' rx='13' ry='21' transform='rotate(315 50 50)'/></g><circle cx='50' cy='50' r='12' fill='%23FFD23F' stroke='%23111' stroke-width='2.5'/></svg>")}
+  /* ---- Rounded neo-brutalism + a half Apps Dashboard logo, as the cards on the apps page carry their icons ---- */
+  :root{--logo:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' rx='18' fill='%23FFD23F' stroke='%23111' stroke-width='8'/><rect x='20' y='20' width='26' height='26' rx='6' fill='%23FF7AB6' stroke='%23111' stroke-width='5'/><rect x='54' y='20' width='26' height='26' rx='6' fill='%235CA8FF' stroke='%23111' stroke-width='5'/><rect x='20' y='54' width='26' height='26' rx='6' fill='%233DDC97' stroke='%23111' stroke-width='5'/><rect x='54' y='54' width='26' height='26' rx='6' fill='white' stroke='%23111' stroke-width='5'/></svg>")}
   .card{position:relative;overflow:hidden;border-radius:24px}
   .card > *{position:relative;z-index:1}
-  .card::after{content:"";position:absolute;z-index:0;width:170px;height:170px;right:-85px;top:-30px;background:var(--flower) center/contain no-repeat;pointer-events:none}
+  .card::after{content:"";position:absolute;z-index:0;width:130px;height:130px;right:-44px;top:-20px;background:var(--logo) center/contain no-repeat;rotate:-12deg;filter:drop-shadow(3px 3px 0 #111);pointer-events:none}
   .mark{border-radius:14px}
   .mark i{border-radius:5px}
   .google,.dept,.msg{border-radius:14px}
