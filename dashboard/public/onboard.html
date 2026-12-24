@@ -377,11 +377,12 @@ function vBrief() {
   const input = k => {
     const f = S.meta.fields[k], v = S.c.fields[k];
     const opts = (f.options || []).map(o => Array.isArray(o) ? o : [o, o]);
-    if (f.type === 'textarea') return `<textarea data-k="${k}" placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea>`;
-    if (f.type === 'select') return `<select data-k="${k}">${opts.map(([val, lab]) => `<option value="${esc(val)}" ${v === val ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
-    if (f.type === 'chips') return `<div class="chips" data-chips="${k}">${opts.map(([val, lab]) => `<button type="button" class="chip ${(v || []).includes(val) ? 'on' : ''}" data-v="${esc(val)}" aria-pressed="${(v || []).includes(val)}">${esc(lab)}</button>`).join('')}</div>`;
-    if (f.type === 'bool') return `<label class="sw"><input type="checkbox" data-k="${k}" ${v ? 'checked' : ''}> Yes please</label>`;
-    return `<input type="${f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}" data-k="${k}" value="${esc(v || '')}" placeholder="${esc(f.ph || '')}">`;
+    const a = `id="fk-${k}"${isReq(k) ? ' aria-required="true"' : ''}${f.hint ? ` aria-describedby="fh-${k}"` : ''}`;   // fk-<key> is what the field's <label for> points at
+    if (f.type === 'textarea') return `<textarea ${a} data-k="${k}" placeholder="${esc(f.ph || '')}">${esc(v || '')}</textarea>`;
+    if (f.type === 'select') return `<select ${a} data-k="${k}">${opts.map(([val, lab]) => `<option value="${esc(val)}" ${v === val ? 'selected' : ''}>${esc(lab)}</option>`).join('')}</select>`;
+    if (f.type === 'chips') return `<div class="chips" role="group" aria-labelledby="fl-${k}" data-chips="${k}">${opts.map(([val, lab]) => `<button type="button" class="chip ${(v || []).includes(val) ? 'on' : ''}" data-v="${esc(val)}" aria-pressed="${(v || []).includes(val)}">${esc(lab)}</button>`).join('')}</div>`;
+    if (f.type === 'bool') return `<label class="sw"><input type="checkbox" ${a} data-k="${k}" ${v ? 'checked' : ''}> Yes please</label>`;
+    return `<input ${a} type="${f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}" data-k="${k}" value="${esc(v || '')}" placeholder="${esc(f.ph || '')}">`;
   };
   $('#view').innerHTML = `<div class="panel">${head(1, 'Tell us about the client', `Only what ${many ? 'your tools' : esc(sel()[0].name)} actually use${many ? '' : 's'}. <span style="color:var(--pink)">✱</span> = must have. Saves as you type.`)}
     <div id="docs"></div>
@@ -389,8 +390,8 @@ function vBrief() {
       const f = S.meta.fields[k], users = sel().filter(t => t.fields.includes(k));
       const wide = f.type === 'textarea' || f.type === 'chips';
       return `<div class="f ${wide ? 'wide' : ''} ${S.showMissing && isReq(k) && isBlank(S.c.fields[k]) ? 'missing' : ''}" data-f="${k}">
-        <label>${esc(f.label)}${isReq(k) ? '<span class="req">✱</span>' : ''}${many && users.length < sel().length ? users.map(t => `<span class="tdot" style="${tc(t)}" title="Used by ${esc(t.name)}"></span>`).join('') : ''}</label>
-        ${input(k)}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</div>`; }).join('')}</div>`).join('')}
+        <label id="fl-${k}"${f.type === 'chips' ? '' : ` for="fk-${k}"`}>${esc(f.label)}${isReq(k) ? '<span class="req" aria-hidden="true">✱</span>' : ''}${many && users.length < sel().length ? users.map(t => `<span class="tdot" style="${tc(t)}" title="Used by ${esc(t.name)}"></span>`).join('') : ''}</label>
+        ${input(k)}${f.hint ? `<span class="hint" id="fh-${k}">${esc(f.hint)}</span>` : ''}</div>`; }).join('')}</div>`).join('')}
     ${many ? `<div class="row" style="margin-top:16px">${sel().map(t => `<span class="tag"><span class="tdot" style="${tc(t)}"></span>${esc(t.name)}</span>`).join('')}<span class="muted" style="font-size:12px;font-weight:700">a dot beside a field shows which tool asks for it</span></div>` : ''}
     <div class="bar"><button class="btn" data-go="1">← Back</button><span class="sp"></span><button class="btn pri" data-go="3">Next: plug in data →</button></div></div>`;
   $$('[data-k]').forEach(el => {
@@ -532,7 +533,7 @@ function vData() {
     else if (!c || !c.connected || !(c.accounts || []).length) body = `<div class="row"><span class="tag">not connected yet</span><a class="btn sm" target="_blank" rel="noopener" href="${link}">Connect in Windsor.ai ↗</a><button class="btn sm" data-redetect>Done, look again</button></div>`;
     else {
       const accts = c.accounts.filter(a => !q || String(a.name || '').toLowerCase().includes(q) || String(a.id).toLowerCase().includes(q));
-      body = `${c.accounts.length > 8 ? `<input type="text" data-filter="${p.src}" placeholder="🔎 Search ${c.accounts.length} accounts" value="${esc(S.filter[p.src] || '')}" style="margin-bottom:8px;max-width:320px">` : ''}
+      body = `${c.accounts.length > 8 ? `<input type="text" data-filter="${p.src}" aria-label="Search ${esc(info.label)} accounts" placeholder="🔎 Search ${c.accounts.length} accounts" value="${esc(S.filter[p.src] || '')}" style="margin-bottom:8px;max-width:320px">` : ''}
         <div class="accts" style="--sc:${info.color}">${accts.map(a => { const on = chosen.some(x => x.id === String(a.id)); return `<label class="acct ${on ? 'on' : ''}"><input type="checkbox" data-acct="${p.src}" data-id="${esc(a.id)}" data-name="${esc(a.name || a.id)}" ${on ? 'checked' : ''}><span>${esc(a.name || a.id)}<small>${String(a.name) !== String(a.id) ? esc(a.id) + ' · ' : ''}${a.volume ? `${Math.round(a.volume).toLocaleString()} ${esc(c.metric || '')} in 90 days` : ''}</small></span></label>`; }).join('') || '<div class="muted">Nothing matches that search.</div>'}</div>
         <div class="row" style="margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="${link}">＋ Add another in Windsor.ai ↗</a></div>`;
     }
@@ -547,7 +548,7 @@ function vData() {
         ${upSel.length ? `<span class="glass">${haveKey.length === upSel.length ? '🔑 key in place' : `🔑 key missing in ${upSel.length - haveKey.length} tool${upSel.length - haveKey.length === 1 ? '' : 's'}`}</span>` : ''}</div>
       <div class="mb">
       <details ${w && w.configured && haveKey.length === upSel.length ? '' : 'open'}><summary>${w && w.configured ? 'Replace the Windsor.ai key' : 'Add the Windsor.ai key'}</summary>
-        <div class="row" style="margin:8px 0 4px"><input type="password" id="wkey" placeholder="Paste the API key from windsor.ai → Account" style="max-width:420px" autocomplete="off"><button class="btn" id="saveKey">Save to every tool</button></div>
+        <div class="row" style="margin:8px 0 4px"><input type="password" id="wkey" aria-label="Windsor.ai API key" placeholder="Paste the API key from windsor.ai → Account" style="max-width:420px" autocomplete="off"><button class="btn" id="saveKey">Save to every tool</button></div>
         <div class="muted" style="font-size:12px;font-weight:600">Handed to each tool's own settings. This page does not keep it.</div></details>
       ${conn && conn.error ? `<div class="note bad">${esc(conn.error)}</div>` : ''}
       ${S.connBusy ? '<div class="hello"><span class="big">🛰️</span>Reading the accounts connected in Windsor.ai… up to a minute.</div>' : `
@@ -571,15 +572,15 @@ function vData() {
       <div class="mb">
       <details ${d.ga4_property || d.gsc_site ? 'open' : ''}><summary>Google: a viewer email the client adds</summary>
         <p style="margin-top:8px">Paste a Google service-account key once. The client adds its email as a Viewer in GA4 and a user in Search Console, like adding a colleague.</p>
-        <textarea id="saJson" placeholder='Paste the service-account JSON ({"type":"service_account", …})' style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
+        <textarea id="saJson" aria-label="Google service-account key (JSON)" placeholder='Paste the service-account JSON ({"type":"service_account", …})' style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn sm" id="saveSa">Save and test</button><span id="saMsg" class="muted" style="font-size:12.5px;font-weight:700"></span></div>
         <div class="grid2" style="margin-top:12px">
-          <div class="f"><label>GA4 property</label><input type="text" id="ga4p" list="ga4list" value="${esc(d.ga4_property)}" placeholder="Property ID, e.g. 123456789"><datalist id="ga4list">${((conn && conn.google && conn.google.properties) || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</datalist></div>
-          <div class="f"><label>Search Console site</label><input type="text" id="gscs" list="gsclist" value="${esc(d.gsc_site)}" placeholder="https://www.brand.com/ or sc-domain:brand.com"><datalist id="gsclist">${((conn && conn.google && conn.google.sites) || []).map(x => `<option value="${esc(x.id)}"></option>`).join('')}</datalist></div>
+          <div class="f"><label for="ga4p">GA4 property</label><input type="text" id="ga4p" list="ga4list" value="${esc(d.ga4_property)}" placeholder="Property ID, e.g. 123456789"><datalist id="ga4list">${((conn && conn.google && conn.google.properties) || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</datalist></div>
+          <div class="f"><label for="gscs">Search Console site</label><input type="text" id="gscs" list="gsclist" value="${esc(d.gsc_site)}" placeholder="https://www.brand.com/ or sc-domain:brand.com"><datalist id="gsclist">${((conn && conn.google && conn.google.sites) || []).map(x => `<option value="${esc(x.id)}"></option>`).join('')}</datalist></div>
         </div></details><br>
       <details ${d.meta_ad_accounts.length ? 'open' : ''}><summary>Meta: a system-user token</summary>
         <p style="margin-top:8px">A system user in the client's Meta Business settings with read access to the ad account. Paste its token once.</p>
-        <div class="row"><input type="password" id="metaTok" placeholder="System-user token" style="max-width:420px" autocomplete="off"><button class="btn sm" id="saveMeta">Save and test</button><span id="metaMsg" class="muted" style="font-size:12.5px;font-weight:700"></span></div>
+        <div class="row"><input type="password" id="metaTok" aria-label="Meta system-user token" placeholder="System-user token" style="max-width:420px" autocomplete="off"><button class="btn sm" id="saveMeta">Save and test</button><span id="metaMsg" class="muted" style="font-size:12.5px;font-weight:700"></span></div>
         <div class="accts" style="margin-top:8px;--sc:#0866FF">${((conn && conn.meta && conn.meta.accounts) || []).map(a => { const on = d.meta_ad_accounts.includes(String(a.id)); return `<label class="acct ${on ? 'on' : ''}"><input type="checkbox" data-meta="${esc(a.id)}" ${on ? 'checked' : ''}><span>${esc(a.name || a.id)}<small>${esc(a.id)}</small></span></label>`; }).join('')}</div></details>
       </div></div>` : ''}
 
