@@ -235,6 +235,7 @@
   html.embed .hero select{min-width:0;flex:0 1 260px;max-width:260px}
   html.embed .hero .right::before{content:"👤 Client";flex:none;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;background:var(--ink);color:#fff;padding:5px 9px}
   html.embed main{margin-top:20px}
+  @media(max-width:720px){html.embed .hero .right::before{content:"👤"}html.embed .hero select{flex:1 1 auto;max-width:none}}   /* phone: the client's name gets the room */
 </style>
 <script>
   // Onboarding lives inside the Apps Dashboard. Opened on its own, hand over to the dashboard's Onboard tab.
