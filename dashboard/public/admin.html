@@ -4,64 +4,71 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin · Apps Dashboard</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%237C4DFF'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' fill='%23FFD23F' stroke='%23111' stroke-width='8'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#221a45;--muted:#756f93;--line:#ece6f7;--violet:#7C4DFF;--ok:#12a36f;--bad:#e23d5b}
+  :root{--ink:#111;--paper:#FFF4E0;--yellow:#FFD23F;--pink:#FF7AB6;--blue:#5CA8FF;--green:#3DDC97;--red:#FF5C5C;--violet:#A98BFF;
+    --bd:3px solid var(--ink);--sh:5px 5px 0 var(--ink);
+    --head:'Archivo Black','Arial Black',Impact,sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
   *{box-sizing:border-box}
-  body{margin:0;font-family:ui-rounded,'SF Pro Rounded','Nunito','Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);font-size:14.5px;background:#fff8f0}
-  header{color:#fff;padding:26px 28px 30px;background:linear-gradient(115deg,#6a3cff 0%,#b44dff 34%,#ff4f9a 68%,#ff9f1c 100%)}
+  body{margin:0;font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:500;color:var(--ink);font-size:14.5px;
+    background:var(--paper) radial-gradient(rgba(17,17,17,.16) 1.2px,transparent 1.6px) 0 0/22px 22px;min-height:100vh}
+  header{background:var(--violet);border-bottom:var(--bd);padding:24px 28px}
   header .in,main{max-width:1180px;margin:0 auto}
   header .in{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  header h1{margin:0;font-size:28px;font-weight:900;letter-spacing:-.02em}
-  header a{margin-left:auto;color:#fff;font-weight:800;text-decoration:none;background:rgba(255,255,255,.18);padding:9px 16px;border-radius:999px}
-  header a:hover{background:rgba(255,255,255,.28)}
+  header h1{margin:0;font-family:var(--head);font-weight:400;font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em;line-height:1;text-transform:uppercase}
+  header a{margin-left:auto;color:var(--ink);font-weight:700;text-decoration:none;background:#fff;border:var(--bd);box-shadow:3px 3px 0 var(--ink);padding:9px 16px;transition:transform .1s,box-shadow .1s}
+  header a:hover{transform:translate(-2px,-2px);box-shadow:var(--sh)}
+  header a:active{transform:translate(3px,3px);box-shadow:none}
   main{padding:22px 20px 60px}
-  h2{font-size:19px;font-weight:900;margin:26px 0 4px}
-  h2 + p{margin:0 0 14px;color:var(--muted);font-weight:600}
-  .panel{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:auto;box-shadow:0 10px 30px -22px rgba(60,20,150,.35)}
+  h2{display:inline-block;font-family:var(--head);font-weight:400;font-size:18px;text-transform:uppercase;margin:30px 0 8px;background:var(--ink);color:#fff;padding:4px 12px;box-shadow:4px 4px 0 var(--yellow)}
+  h2 + p{margin:0 0 16px;font-weight:500}
+  .panel{background:#fff;border:var(--bd);box-shadow:var(--sh);overflow:auto}
   table{width:100%;border-collapse:collapse;min-width:640px}
-  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-  th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:800;background:#fbf9ff;position:sticky;top:0}
+  th,td{padding:11px 14px;text-align:left;border-bottom:2px solid var(--ink);white-space:nowrap}
+  th{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;background:var(--yellow);position:sticky;top:0;border-bottom:var(--bd)}
+  tbody tr:hover td{background:var(--paper)}
   tr:last-child td{border-bottom:0}
   td.c,th.c{text-align:center}
   .who{display:flex;align-items:center;gap:10px}
-  .who img,.who .av{width:30px;height:30px;border-radius:50%;background:#efeaff;display:grid;place-items:center;font-weight:900;color:var(--violet);flex:none}
+  .who img,.who .av{width:30px;height:30px;border:2px solid var(--ink);background:var(--pink);display:grid;place-items:center;font-family:var(--head);color:var(--ink);flex:none;object-fit:cover}
   .who b{display:block}
-  .who small{color:var(--muted);font-weight:600}
-  select{font:inherit;font-weight:700;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
-  input[type=checkbox]{width:19px;height:19px;accent-color:var(--violet);cursor:pointer}
-  input:disabled,select:disabled{cursor:not-allowed;opacity:.55}
-  .tag{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#f3efff;color:#4b2fb3}
-  .tag.off{background:#ffe6eb;color:#9c1730}
-  .app{display:flex;align-items:center;gap:9px;font-weight:800}
+  .who small{font-family:var(--mono);font-size:11.5px}
+  select{font:inherit;font-weight:700;padding:6px 10px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+  input[type=checkbox]{width:19px;height:19px;accent-color:var(--ink);cursor:pointer}
+  input:disabled,select:disabled{cursor:not-allowed;opacity:.5}
+  .tag{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;padding:1px 6px;border:2px solid var(--ink);background:var(--green)}
+  .tag.off{background:var(--red)}
+  .tag.wait{background:var(--yellow)}
+  .app{display:flex;align-items:center;gap:9px;font-weight:700}
   .app span{font-size:18px}
-  .muted{color:var(--muted);font-weight:600}
+  .muted{color:#555;font-weight:500}
   .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
   .head > div{flex:1;min-width:240px}
-  .btn{font:inherit;font-weight:800;font-size:13.5px;border:0;border-radius:12px;padding:9px 14px;cursor:pointer;background:#f3efff;color:#4b2fb3}
-  .btn:hover{background:#e8e0ff}
-  .btn.primary{background:var(--violet);color:#fff;box-shadow:0 8px 18px -8px var(--violet)}
-  .btn.primary:hover{background:#6a3cff}
-  .btn.danger{background:#ffe6eb;color:#9c1730}
-  .btn.danger:hover{background:#ffd3dc}
-  .btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
-  .btn[disabled]{opacity:.5;cursor:not-allowed}
-  .acts{display:flex;gap:6px;justify-content:flex-end}
-  .tag.wait{background:#fff0d9;color:#8a4b00}
-  dialog{border:0;border-radius:22px;padding:24px;width:min(440px,calc(100vw - 32px));box-shadow:0 30px 80px -20px rgba(40,10,110,.45);color:var(--ink)}
-  dialog::backdrop{background:rgba(34,26,69,.45)}
-  dialog h3{margin:0 0 16px;font-size:20px;font-weight:900}
-  dialog label{display:block;font-weight:800;font-size:13px;margin:12px 0 5px}
-  dialog input[type=email],dialog input[type=text],dialog select{width:100%;font:inherit;font-weight:700;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
-  dialog input:disabled{background:#f7f5fb;color:var(--muted)}
-  dialog .check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700}
-  dialog .check small{display:block;color:var(--muted);font-weight:600;font-size:12px}
-  dialog .err{margin-top:14px;padding:10px 12px;border-radius:12px;background:#ffe6eb;color:#9c1730;font-weight:700;font-size:13.5px}
-  dialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+  .btn{font:inherit;font-weight:700;font-size:13.5px;border:2px solid var(--ink);border-radius:0;padding:8px 14px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+  .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+  .btn:active{transform:translate(3px,3px);box-shadow:none}
+  .btn.primary{background:var(--yellow);border-width:3px}
+  .btn.danger{background:var(--red)}
+  .btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .acts{display:flex;gap:8px;justify-content:flex-end}
+  dialog{border:var(--bd);border-radius:0;padding:24px;width:min(440px,calc(100vw - 32px));box-shadow:10px 10px 0 var(--ink);color:var(--ink);background:#fff}
+  dialog::backdrop{background:rgba(17,17,17,.55)}
+  dialog h3{margin:0 0 16px;font-family:var(--head);font-weight:400;font-size:22px;text-transform:uppercase}
+  dialog label{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
+  dialog input[type=email],dialog input[type=text],dialog select{width:100%;font:inherit;font-weight:700;padding:10px 12px;border:var(--bd);border-radius:0;background:var(--paper);color:var(--ink);box-shadow:none}
+  dialog input:disabled{background:#eee;color:#555}
+  dialog .check{display:flex;align-items:center;gap:10px;margin-top:16px;font-family:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:700}
+  dialog .check small{display:block;font-weight:500;font-size:12px}
+  dialog .err{margin-top:14px;padding:10px 12px;border:var(--bd);background:var(--red);font-weight:700;font-size:13.5px}
+  dialog .row{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
   [hidden]{display:none!important}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-weight:800;transition:.2s;pointer-events:none}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:#fff;padding:11px 18px;border:var(--bd);box-shadow:4px 4px 0 var(--yellow);font-family:var(--mono);font-size:13px;transition:.2s;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%)}
-  .toast.bad{background:var(--bad)}
+  .toast.bad{background:var(--red);color:var(--ink);box-shadow:var(--sh)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>

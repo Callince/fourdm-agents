@@ -4,36 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign in · Apps Dashboard</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='28' fill='%237C4DFF'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' fill='%23FFD23F' stroke='%23111' stroke-width='8'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#221a45;--muted:#756f93;--line:#ece6f7;--violet:#7C4DFF;--bad:#e23d5b;--badbg:#ffe6eb}
+  :root{--ink:#111;--paper:#FFF4E0;--yellow:#FFD23F;--pink:#FF7AB6;--blue:#5CA8FF;--red:#FF5C5C;--bd:3px solid var(--ink);
+    --head:'Archivo Black','Arial Black',Impact,sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:ui-rounded,'SF Pro Rounded','Nunito','Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);
-    background:linear-gradient(115deg,#6a3cff 0%,#b44dff 34%,#ff4f9a 68%,#ff9f1c 100%)}
-  .card{width:min(460px,100%);background:#fff;border-radius:28px;padding:34px 30px 28px;box-shadow:0 30px 80px -20px rgba(40,10,110,.45);text-align:center}
-  .mark{width:58px;height:58px;margin:0 auto 14px;border-radius:19px;background:#fff;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:11px;transform:rotate(-7deg);box-shadow:0 8px 22px -6px rgba(60,20,150,.45)}
-  .mark i{border-radius:6px}
-  h1{margin:0 0 6px;font-size:26px;font-weight:900;letter-spacing:-.02em}
-  p{margin:0 0 20px;color:var(--muted);font-weight:600;font-size:14.5px;line-height:1.5}
-  .google{display:inline-flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px 18px;border-radius:16px;border:2px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:15.5px;text-decoration:none;cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s}
-  .google:hover{transform:translateY(-1px);border-color:#d6ccf3;box-shadow:0 10px 24px -12px rgba(60,20,150,.4)}
-  .google:focus-visible,.dept:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
-  .msg{margin:0 0 18px;padding:12px 14px;border-radius:14px;font-weight:700;font-size:14px;text-align:left}
-  .msg.bad{background:var(--badbg);color:#9c1730}
-  .msg.info{background:#f3efff;color:#4b2fb3}
-  .msg code{font-size:12.5px;background:rgba(0,0,0,.06);padding:2px 6px;border-radius:6px;word-break:break-all}
-  .depts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
-  .dept{padding:16px 10px;border-radius:18px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:800;font-size:15px;color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
-  .dept:hover{transform:translateY(-1px);border-color:var(--c);background:color-mix(in srgb,var(--c) 8%,#fff)}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:500;color:var(--ink);
+    background:var(--yellow) radial-gradient(rgba(17,17,17,.18) 1.2px,transparent 1.6px) 0 0/22px 22px}
+  .card{width:min(460px,100%);background:#fff;border:var(--bd);box-shadow:10px 10px 0 var(--ink);padding:34px 30px 28px;text-align:center}
+  .mark{width:62px;height:62px;margin:0 auto 18px;background:#fff;border:var(--bd);box-shadow:3px 3px 0 var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px;transform:rotate(-6deg)}
+  .mark i{border:2px solid var(--ink)}
+  h1{margin:0 0 8px;font-family:var(--head);font-weight:400;font-size:28px;letter-spacing:-.02em;line-height:1;text-transform:uppercase}
+  p{margin:0 0 22px;font-weight:500;font-size:14.5px;line-height:1.5}
+  .google{display:inline-flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px 18px;border:var(--bd);background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer;box-shadow:5px 5px 0 var(--ink);transition:transform .1s,box-shadow .1s,background .1s}
+  .google:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink);background:var(--paper)}
+  .google:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--ink)}
+  .google:focus-visible,.dept:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+  .msg{margin:0 0 18px;padding:12px 14px;border:var(--bd);font-weight:700;font-size:14px;text-align:left}
+  .msg.bad{background:var(--red)}
+  .msg.info{background:var(--paper)}
+  .msg code{font-family:var(--mono);font-size:12px;background:var(--ink);color:#fff;padding:1px 6px;word-break:break-all}
+  .depts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+  .dept{padding:16px 10px;border:var(--bd);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .1s,box-shadow .1s,background .1s}
+  .dept:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink);background:var(--c)}
+  .dept:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
   .dept span{display:block;font-size:24px;margin-bottom:4px}
   .dept[disabled]{opacity:.5;cursor:progress}
-  small.note{display:block;margin-top:18px;color:var(--muted);font-weight:600;font-size:12.5px}
+  small.note{display:block;margin-top:20px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main class="card">
-  <div class="mark" aria-hidden="true"><i style="background:#FFCB47"></i><i style="background:#FF4F9A"></i><i style="background:#33C6FF"></i><i style="background:#7C4DFF"></i></div>
+  <div class="mark" aria-hidden="true"><i style="background:#FF7AB6"></i><i style="background:#5CA8FF"></i><i style="background:#3DDC97"></i><i style="background:#FFD23F"></i></div>
 
   <section id="signin">
     <h1>Apps Dashboard</h1>
@@ -56,7 +62,7 @@
 </main>
 <script>
 const $ = s => document.querySelector(s);
-const ICON = { seo:['🔎','#2D7FF9'], ppc:['📈','#F08A00'], dev:['🛠️','#7C4DFF'], content:['✍️','#FF4F9A'], social:['📣','#00A383'], brand:['🏷️','#C99700'] };
+const ICON = { seo:['🔎','#5CA8FF'], ppc:['📈','#FF9F43'], dev:['🛠️','#A98BFF'], content:['✍️','#FF7AB6'], social:['📣','#3DDC97'], brand:['🏷️','#FFD23F'] };
 const qs = new URLSearchParams(location.search);
 const next = qs.get('next') || '/';
 if (qs.get('error')) { $('#err').textContent = qs.get('error'); $('#err').hidden = false; }
@@ -70,7 +76,7 @@ $('#go').href = '/auth/google?next=' + encodeURIComponent(next);
   if (me.user.department || me.user.isAdmin) { location.replace(next); return; }
   // Signed in for the first time: pick a department (instant access).
   $('#signin').hidden = true; $('#pick').hidden = false;
-  $('#depts').innerHTML = me.departments.map(d => `<button class="dept" data-d="${d.id}" style="--c:${ICON[d.id]?.[1] || '#7C4DFF'}"><span>${ICON[d.id]?.[0] || '•'}</span>${d.name}</button>`).join('');
+  $('#depts').innerHTML = me.departments.map(d => `<button class="dept" data-d="${d.id}" style="--c:${ICON[d.id]?.[1] || '#FFD23F'}"><span>${ICON[d.id]?.[0] || '•'}</span>${d.name}</button>`).join('');
   document.querySelectorAll('.dept').forEach(b => b.onclick = async () => {
     document.querySelectorAll('.dept').forEach(x => x.disabled = true);
     const res = await fetch('/api/me/department', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ department: b.dataset.d }) });
