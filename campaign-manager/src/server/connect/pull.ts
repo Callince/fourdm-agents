@@ -8,7 +8,7 @@ import {
 } from "./normalize";
 import { addRecon, addSpan, balanceAds, balanceGa4, balanceGsc, leadControlOf, missingSpans, overText, reconText, windowsOf, type Recon, type Spans } from "./reconcile";
 import { rawGa4, rawGa4Control, rawGa4LeadEvents, rawGsc, rawGscControl, rawMetaAds, rawMetaControl, rawMetaCreatives, rawSocial, rawWindsorAds, W_GADS_ADGROUP, W_GADS_CAMPAIGN, W_GADS_HEADLINES, W_GENERIC_ADS } from "./sources";
-import { analyzeTables, isDemoTenant, listConnections, mergeConfig, replaceAds, replaceGa4, replaceGsc, replaceSocial, type Connection, type Gap, type LastPull } from "./store";
+import { vacuumTables, isDemoTenant, listConnections, mergeConfig, replaceAds, replaceGa4, replaceGsc, replaceSocial, type Connection, type Gap, type LastPull } from "./store";
 
 /**
  * The pullers: for each READY connection, fetch the brand's selected accounts over the route it
@@ -418,7 +418,7 @@ async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResu
   );
   const order = CATALOG.map((c) => c.label);
   out.messages.sort((a, b) => order.findIndex((l) => a.startsWith(l)) - order.findIndex((l) => b.startsWith(l)));
-  await analyzeTables(["ad_rows", "ga4_rows", "gsc_rows", "social_rows"]);
+  await vacuumTables(["ad_rows", "ga4_rows", "gsc_rows", "social_rows"]);
   return out;
 }
 

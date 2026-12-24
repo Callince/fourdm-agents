@@ -184,9 +184,12 @@ export async function replaceSocial(tenantId: string, source: Route, platform: s
   });
 }
 
-/** PGlite has no autovacuum statistics; refresh them after a bulk load. */
-export async function analyzeTables(tables: ("ad_rows" | "ga4_rows" | "gsc_rows" | "social_rows")[]) {
-  for (const t of new Set(tables)) await sys(`analyze ${t}`).catch(() => {});
+/** PGlite runs no autovacuum and no checkpointer, and every pull deletes and re-inserts whole date windows: without
+ *  this the dead rows and the WAL are never reclaimed and ./data/pg grows by a full copy of the data each pull.
+ *  Plain vacuum makes the space reusable (it never shrinks the files; that takes a one-off `vacuum full`). */
+export async function vacuumTables(tables: ("ad_rows" | "ga4_rows" | "gsc_rows" | "social_rows")[]) {
+  for (const t of new Set(tables)) await sys(`vacuum (analyze) ${t}`).catch((e) => console.error(`[vacuum ${t}]`, (e as Error).message));
+  await sys(`checkpoint`).catch(() => {}); // ponytail: only matters on PGlite; a non-superuser DATABASE_URL just skips it
 }
 
 /** What is stored for the brand right now, per table — for the page's "data on hand" strip. */
