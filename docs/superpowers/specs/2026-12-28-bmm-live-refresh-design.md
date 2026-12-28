@@ -41,6 +41,14 @@ for today never shows. The user wants running campaigns to show today's numbers 
 - Change detection: row count and spend, impressions, clicks, conversions of `ad_rows`, and row count and sessions of
   `ga4_rows`, over the refreshed dates, before and after.
 - `BMM_LIVE=off` switches the refresh off; it never runs when the scheduler is off (tests, local dev).
+- Found while reading: every page's date presets end at yesterday, so today would never show. The **brief** preset
+  (the default view) now ends at today while the brief runs; 7/28/90 days and the others keep ending at yesterday, so
+  their comparisons stay whole days.
+- Found while reading: after every recorded pull (and at the start of S1) rows dated outside the brief are removed,
+  with "outside" ending at yesterday, which would delete today's rows. It now ends at the brief's end date or today,
+  whichever comes first.
+- GA4 for the two days is read at hourly grain (the existing hourly reader), as brands without brief dates already
+  store their last 7 days; the nightly pull rewrites yesterday at daily grain.
 
 ## Left to the builder
 Exact log wording, where the "Updated" line sits on each page.
