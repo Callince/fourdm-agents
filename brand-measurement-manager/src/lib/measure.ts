@@ -56,8 +56,10 @@ export function presetPeriod(key: PresetKey, brief: { start_date: string | null;
   const yd = iso(y);
   switch (key) {
     case "brief": {
+      // To today while the brief runs: the five-minute refresh keeps today's figures (still changing) coming in.
       if (!brief.start_date) return null;
-      const to = brief.end_date && brief.end_date < yd ? brief.end_date : yd;
+      const td = iso(today);
+      const to = brief.end_date && brief.end_date < td ? brief.end_date : td;
       return to >= brief.start_date ? { from: brief.start_date, to } : { from: brief.start_date, to: brief.end_date ?? brief.start_date };
     }
     case "7d": return { from: addDays(yd, -6), to: yd };
@@ -68,6 +70,27 @@ export function presetPeriod(key: PresetKey, brief: { start_date: string | null;
     case "qtd": { const q = Math.floor(today.getMonth() / 3) * 3; return { from: iso(new Date(today.getFullYear(), q, 1)), to: yd }; }
     default: return null;
   }
+}
+
+/**
+ * The share of a window's budget that should be spent by `now` (UTC days): the whole days before today, plus the part
+ * of today that has passed when today's spend is already stored (the five-minute refresh brings it).
+ */
+export function expectedShare(w: Period, now: Date, withToday: boolean): number {
+  const day = now.toISOString().slice(0, 10);
+  if (day < w.from) return 0;
+  if (day > w.to) return 1;
+  const part = withToday ? (now.getTime() - Date.parse(`${day}T00:00:00Z`)) / 864e5 : 0;
+  return (daysIn({ from: w.from, to: day }) - 1 + part) / daysIn(w);
+}
+
+/** "Updated 3 min ago": how fresh the brand's data is, for the period bar. */
+export function updatedLabel(at: string, now = Date.now()): string {
+  const min = Math.floor((now - Date.parse(at)) / 60e3);
+  if (min < 1) return "Updated just now";
+  if (min < 60) return `Updated ${min} min ago`;
+  if (min < 24 * 60) return `Updated ${Math.floor(min / 60)} h ago`;
+  return `Updated on ${new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
 }
 
 // ───────────── Funnel ─────────────

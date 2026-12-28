@@ -11,7 +11,7 @@ export type Scope = {
 
 /**
  * What a measurement request works on: the brief (?c=) and the period (?from=&to=, both inclusive ISO dates).
- * No dates → the brief's window (cut at yesterday while the campaign runs). ?cmp=prev|yoy|none picks the comparison (default prev).
+ * No dates → the brief's window (cut at today while the campaign runs: the five-minute refresh keeps today coming in). ?cmp=prev|yoy|none picks the comparison (default prev).
  */
 export async function scopeOf(tenantId: string, req: NextRequest): Promise<Scope> {
   const sp = req.nextUrl.searchParams;

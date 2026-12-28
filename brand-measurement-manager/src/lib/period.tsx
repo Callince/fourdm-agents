@@ -6,7 +6,8 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparat
 import { Input } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { useCampaign, CampaignPicker } from "./campaign";
-import { PERIOD_PRESETS, comparePeriod, daysIn, isIsoDate, presetPeriod, type CompareMode, type Period, type PresetKey } from "./measure";
+import { useApi } from "./api";
+import { PERIOD_PRESETS, comparePeriod, daysIn, isIsoDate, presetPeriod, updatedLabel, type CompareMode, type Period, type PresetKey } from "./measure";
 
 const fmtDay = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 export const periodLabel = (p: Period) => `${fmtDay(p.from)} – ${fmtDay(p.to)}`;
@@ -68,6 +69,18 @@ export function useMeasure() {
 }
 export type MeasureState = ReturnType<typeof useMeasure>;
 
+/** "Updated 3 min ago" — and, when the period runs to today, that today's figures are still coming in (connect/api liveRefresh). */
+function Freshness({ m }: { m: MeasureState }) {
+  const f = useApi<{ at: string | null; live: boolean; today: string }>("/api/measure/fresh", { poll: 60_000 });
+  if (!f.data?.at) return null;
+  const today = f.data.live && !!m.period && m.period.to >= f.data.today;
+  return (
+    <span className="text-xs text-muted-foreground" title={new Date(f.data.at).toLocaleString("en-IN")}>
+      {updatedLabel(f.data.at)}{today ? " · today so far, still changing" : ""}
+    </span>
+  );
+}
+
 /** Brief switcher + period picker + comparison picker — put it in a PageHeader's `actions`. */
 export function MeasureBar({ m, compare = true }: { m: MeasureState; compare?: boolean }) {
   const [from, setFrom] = React.useState(m.period?.from ?? "");
@@ -118,6 +131,7 @@ export function MeasureBar({ m, compare = true }: { m: MeasureState; compare?: b
           )}
         </DropdownContent>
       </Dropdown>
+      <Freshness m={m} />
     </div>
   );
 }

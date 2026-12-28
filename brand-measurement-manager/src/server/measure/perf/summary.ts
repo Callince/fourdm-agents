@@ -1,7 +1,7 @@
 import "server-only";
 import { tx } from "@/server/db";
 import { currencyOf } from "@/server/campaigns";
-import { addDays, daysIn, delta, iso, ratio, type Delta, type LensRow, type Period } from "@/lib/measure";
+import { addDays, daysIn, delta, expectedShare, iso, ratio, type Delta, type LensRow, type Period } from "@/lib/measure";
 import { campaignKey, dayLabel, platformLabel, type CampaignRow, type Concentration, type DayPoint, type DeltaRow, type Kpi, type KpiKey, type Pacing, type PerfSummary, type Trend } from "@/components/measure/perf/shared";
 import type { Scope } from "../period";
 import { lensRows } from "./lens";
@@ -44,12 +44,18 @@ async function pacingOf(s: Scope, currency: string): Promise<Pacing> {
   const planned = c.budget?.total != null && isFinite(c.budget.total) && c.budget.total > 0 ? c.budget.total : null;
   if (!c.start_date || !c.end_date) return { planned, spent: 0, pct: null, expected_pct: null, window: null, through: null, note: "The brief has no measurement window, so pacing cannot be worked out." };
   const window = { from: c.start_date, to: c.end_date };
+  const now = new Date(), day = now.toISOString().slice(0, 10);
   const yesterday = iso(new Date(Date.now() - 864e5));
-  const through = yesterday < window.from ? null : yesterday > window.to ? window.to : yesterday;
-  const spent = (await tx([s.tenantId], (q) => q.one<{ v: number }>(`select coalesce(sum(spend), 0)::float8 v from fact_daily where campaign_id = $1 and date between $2::date and $3::date`, [s.campaignId, window.from, window.to])))?.v ?? 0;
-  const expected_pct = through ? daysIn({ from: window.from, to: through }) / daysIn(window) : 0;
+  const [{ spent, today }] = await tx([s.tenantId], (q) => q.q<{ spent: number; today: boolean }>(
+    `select coalesce(sum(spend), 0)::float8 spent, coalesce(bool_or(date = $4::date and spend > 0), false) today from fact_daily where campaign_id = $1 and date between $2::date and $3::date`,
+    [s.campaignId, window.from, window.to, day]));
+  // Today's spend is in (the five-minute refresh): the part of today that has passed counts, so pacing is not run ahead of.
+  const partDay = today && day >= window.from && day <= window.to;
+  const through = partDay ? day : yesterday < window.from ? null : yesterday > window.to ? window.to : yesterday;
+  const expected_pct = expectedShare(window, now, partDay);
   const note = planned == null ? "No planned budget is set in the brief. Add it there to see pacing."
     : (c.budget?.currency && c.budget.currency.toUpperCase() !== currency) ? `The budget is in ${c.budget.currency}; spend is shown in ${currency}.`
+    : partDay ? `Counted to today, ${now.toISOString().slice(11, 16)} UTC — today is still changing.`
     : through === window.to ? "The measurement window has ended: this is the final position." : through ? `Counted to ${dayLabel(through)}.` : "The measurement window has not started yet.";
   return { planned, spent, pct: ratio(spent, planned), expected_pct, window, through, note };
 }
