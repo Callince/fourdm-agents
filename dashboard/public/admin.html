@@ -6,23 +6,23 @@
 <title>Admin · Apps Dashboard</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' fill='%23FFD23F' stroke='%23111' stroke-width='8'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#111;--paper:#FFF4E0;--yellow:#FFD23F;--pink:#FF7AB6;--blue:#5CA8FF;--green:#3DDC97;--red:#FF5C5C;--violet:#A98BFF;
+  :root{--ink:#000;--paper:#DADAD3;--yellow:#FFD23F;--pink:#FF7AB6;--blue:#5CA8FF;--green:#3DDC97;--red:#FF5C5C;--violet:#A98BFF;
     --bd:3px solid var(--ink);--sh:5px 5px 0 var(--ink);
-    --head:'Archivo Black','Arial Black',Impact,sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
+    --head:'Archivo','Arial Black',Impact,sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
   *{box-sizing:border-box}
-  body{margin:0;font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:500;color:var(--ink);font-size:14.5px;
-    background:var(--paper) radial-gradient(rgba(17,17,17,.16) 1.2px,transparent 1.6px) 0 0/22px 22px;min-height:100vh}
+  body{margin:0;font-family:'Archivo',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:500;color:var(--ink);font-size:14.5px;
+    background:var(--paper);min-height:100vh}
   header{background:var(--violet);border-bottom:var(--bd);padding:24px 28px}
   header .in,main{max-width:1180px;margin:0 auto}
   header .in{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  header h1{margin:0;font-family:var(--head);font-weight:400;font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em;line-height:1;text-transform:uppercase}
+  header h1{margin:0;font-family:var(--head);font-weight:900;font-stretch:110%;font-size:clamp(26px,3.6vw,38px);letter-spacing:-.02em;line-height:1;text-transform:uppercase}
   header a{margin-left:auto;color:var(--ink);font-weight:700;text-decoration:none;background:#fff;border:var(--bd);box-shadow:3px 3px 0 var(--ink);padding:9px 16px;transition:transform .1s,box-shadow .1s}
   header a:hover{transform:translate(-2px,-2px);box-shadow:var(--sh)}
   header a:active{transform:translate(3px,3px);box-shadow:none}
   main{padding:22px 20px 60px}
-  h2{display:inline-block;font-family:var(--head);font-weight:400;font-size:18px;text-transform:uppercase;margin:30px 0 8px;background:var(--ink);color:#fff;padding:4px 12px;box-shadow:4px 4px 0 var(--yellow)}
+  h2{display:inline-block;font-family:var(--head);font-weight:900;font-stretch:110%;font-size:18px;text-transform:uppercase;margin:30px 0 8px;background:var(--ink);color:#fff;padding:4px 12px;box-shadow:4px 4px 0 var(--yellow)}
   h2 + p{margin:0 0 16px;font-weight:500}
   .panel{background:#fff;border:var(--bd);box-shadow:var(--sh);overflow:auto}
   table{width:100%;border-collapse:collapse;min-width:640px}
@@ -32,7 +32,7 @@
   tr:last-child td{border-bottom:0}
   td.c,th.c{text-align:center}
   .who{display:flex;align-items:center;gap:10px}
-  .who img,.who .av{width:30px;height:30px;border:2px solid var(--ink);background:var(--pink);display:grid;place-items:center;font-family:var(--head);color:var(--ink);flex:none;object-fit:cover}
+  .who img,.who .av{width:30px;height:30px;border:2px solid var(--ink);background:var(--pink);display:grid;place-items:center;font-family:var(--head);font-weight:900;font-stretch:110%;color:var(--ink);flex:none;object-fit:cover}
   .who b{display:block}
   .who small{font-family:var(--mono);font-size:11.5px}
   select{font:inherit;font-weight:700;padding:6px 10px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
@@ -56,7 +56,7 @@
   .acts{display:flex;gap:8px;justify-content:flex-end}
   dialog{border:var(--bd);border-radius:0;padding:24px;width:min(440px,calc(100vw - 32px));box-shadow:10px 10px 0 var(--ink);color:var(--ink);background:#fff}
   dialog::backdrop{background:rgba(17,17,17,.55)}
-  dialog h3{margin:0 0 16px;font-family:var(--head);font-weight:400;font-size:22px;text-transform:uppercase}
+  dialog h3{margin:0 0 16px;font-family:var(--head);font-weight:900;font-stretch:110%;font-size:22px;text-transform:uppercase}
   dialog label{display:block;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}
   dialog input[type=email],dialog input[type=text],dialog select{width:100%;font:inherit;font-weight:700;padding:10px 12px;border:var(--bd);border-radius:0;background:var(--paper);color:var(--ink);box-shadow:none}
   dialog input:disabled{background:#eee;color:#555}

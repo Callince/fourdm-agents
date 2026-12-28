@@ -6,176 +6,180 @@
 <title>Apps Dashboard</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' fill='%23FFD23F' stroke='%23111' stroke-width='8'/><rect x='20' y='20' width='26' height='26' fill='%23FF7AB6' stroke='%23111' stroke-width='5'/><rect x='54' y='20' width='26' height='26' fill='%235CA8FF' stroke='%23111' stroke-width='5'/><rect x='20' y='54' width='26' height='26' fill='%233DDC97' stroke='%23111' stroke-width='5'/><rect x='54' y='54' width='26' height='26' fill='white' stroke='%23111' stroke-width='5'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
-  /* Neo-brutalist: flat colour, 3px ink borders, hard offset shadows, square corners. Cards lift on hover and press in on click. */
-  :root{--ink:#111;--paper:#FFF4E0;--yellow:#FFD23F;--pink:#FF7AB6;--blue:#5CA8FF;--green:#3DDC97;--red:#FF5C5C;
-    --bd:3px solid var(--ink);--sh-sm:3px 3px 0 var(--ink);--sh:5px 5px 0 var(--ink);--sh-lg:8px 8px 0 var(--ink);
-    --head:'Archivo Black','Arial Black',Impact,sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
+  /* Modern brutalism: raw-concrete page, white slabs, black ink, hard shadows, one loud yellow band. Corners stay rounded and
+     every card keeps its own half icon. Colour means something: a department's colour marks its apps (disc and tags), nothing else. */
+  :root{--ink:#000;--paper:#DADAD3;--slab:#fff;--yellow:#FFD23F;--green:#2FD07F;--red:#FF5148;--blue:#3D7BFF;--sleep:#ECECE6;
+    --bd:3px solid var(--ink);--sh-sm:3px 3px 0 var(--ink);--sh:6px 6px 0 var(--ink);--sh-lg:9px 9px 0 var(--ink);
+    --r:18px;--r-md:12px;--pill:999px;
+    --font:'Archivo','Helvetica Neue',Arial,sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
   *{box-sizing:border-box}
-  body{margin:0;overflow-x:hidden;font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:500;color:var(--ink);font-size:14.5px;line-height:1.45;-webkit-font-smoothing:antialiased;
-    background:var(--paper) radial-gradient(rgba(17,17,17,.16) 1.2px,transparent 1.6px) 0 0/22px 22px;min-height:100vh}
-  /* ---- hero ---- */
-  .hero{position:relative;background:var(--yellow);border-bottom:var(--bd);padding:26px 28px 66px}
-  .hero .in{position:relative;max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-  .hero .mark{width:60px;height:60px;background:#fff;border:var(--bd);box-shadow:var(--sh-sm);display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px;transform:rotate(-6deg);flex:none}
-  .hero .mark i{border:2px solid var(--ink)}
-  .hero h1{margin:0;font-family:var(--head);font-weight:400;font-size:clamp(28px,4vw,44px);letter-spacing:-.02em;line-height:.95;text-transform:uppercase}
-  .hero p{display:inline-block;margin:10px 0 0;background:var(--ink);color:#fff;padding:3px 8px;font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
-  .hero .right{margin-left:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-  /* awake counter: a box with a fill bar along the bottom (--p = % awake) */
-  .ring{--p:0;position:relative;overflow:hidden;min-width:92px;height:62px;padding:0 12px 6px;background:#fff;border:var(--bd);box-shadow:var(--sh-sm);display:flex;align-items:center;justify-content:center;flex:none}
-  .ring::after{content:"";position:absolute;left:0;bottom:0;height:8px;width:calc(var(--p) * 1%);background:var(--green);border-top:2px solid var(--ink);transition:width .4s}
-  .ring > div{display:flex;flex-direction:column;align-items:center;line-height:1}
-  .ring b{font-family:var(--head);font-weight:400;font-size:22px}.ring small{font-family:var(--mono);font-size:10px;letter-spacing:.08em;margin-top:3px}
+  body{margin:0;overflow-x:hidden;font-family:var(--font);font-weight:500;color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;background:var(--paper);min-height:100vh}
+  [hidden]{display:none!important}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+  kbd{font-family:var(--mono);font-size:11px;border:2px solid var(--ink);border-radius:6px;padding:0 6px;background:var(--slab);line-height:18px}
+
+  /* ---- hero: the one loud thing ---- */
+  .hero{background:var(--yellow);border-bottom:var(--bd);padding:28px 24px 30px}
+  .hero .in{max-width:1240px;margin:0 auto;display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap}
+  .hero .mark{width:64px;height:64px;background:var(--slab);border:var(--bd);border-radius:14px;box-shadow:var(--sh-sm);display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;flex:none;align-self:center}
+  .hero .mark i{border:2px solid var(--ink);border-radius:5px}
+  .hero h1{margin:0;font-weight:900;font-stretch:125%;font-size:clamp(36px,6vw,84px);line-height:.86;letter-spacing:-.02em;text-transform:uppercase}
+  .hero h1 span{display:block}
+  .hero p{margin:12px 0 0;font-size:15px;font-weight:600}
+  .hero .right{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  /* awake counter: a slab with a fill bar along the bottom (--p = % awake) */
+  .ring{--p:0;position:relative;overflow:hidden;min-width:96px;height:58px;padding:0 12px 6px;background:var(--slab);border:var(--bd);border-radius:var(--r-md);box-shadow:var(--sh-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;flex:none}
+  .ring::after{content:"";position:absolute;left:0;bottom:0;height:7px;width:calc(var(--p) * 1%);background:var(--green);border-top:2px solid var(--ink);transition:width .4s}
+  .ring b{font-weight:900;font-stretch:110%;font-size:21px}.ring small{font-size:11.5px;font-weight:700;margin-top:3px}
   .tabs{display:flex;gap:8px}
-  .tabs a{color:var(--ink);background:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 16px;border:var(--bd);box-shadow:var(--sh-sm);white-space:nowrap;transition:transform .1s,box-shadow .1s}
-  .tabs a:hover{transform:translate(-2px,-2px);box-shadow:var(--sh)}
+  .tabs a{color:var(--ink);background:var(--slab);text-decoration:none;font-weight:800;font-size:14px;padding:10px 15px;border:var(--bd);border-radius:var(--r-md);box-shadow:var(--sh-sm);white-space:nowrap;transition:transform .1s,box-shadow .1s}
+  .tabs a:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
   .tabs a:active{transform:translate(3px,3px);box-shadow:none}
-  .tabs a.on{background:var(--ink);color:#fff}
+  .tabs a.on{background:var(--ink);color:var(--slab)}
   .who:empty{display:none}
-  .who{display:flex;align-items:center;gap:10px;background:#fff;border:var(--bd);box-shadow:var(--sh-sm);padding:5px 6px 5px 5px;font-weight:700}
-  .who img,.who .av{width:34px;height:34px;border:2px solid var(--ink);background:var(--pink);color:var(--ink);display:grid;place-items:center;font-family:var(--head);flex:none;object-fit:cover}
-  .who small{display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
-  .who button{font:inherit;font-family:var(--mono);font-size:11px;text-transform:uppercase;color:#fff;background:var(--ink);border:2px solid var(--ink);padding:6px 10px;cursor:pointer}
+  .who{display:flex;align-items:center;gap:10px;background:var(--slab);border:var(--bd);border-radius:var(--r-md);box-shadow:var(--sh-sm);padding:5px 6px 5px 5px;font-weight:800}
+  .who img,.who .av{width:34px;height:34px;border:2px solid var(--ink);border-radius:50%;background:#FF7AB6;display:grid;place-items:center;font-weight:900;flex:none;object-fit:cover}
+  .who small{display:block;font-size:12px;font-weight:600}
+  .who button{font:inherit;font-size:12.5px;font-weight:800;color:var(--slab);background:var(--ink);border:2px solid var(--ink);border-radius:9px;padding:6px 10px;cursor:pointer}
   .who button:hover{background:var(--red);color:var(--ink)}
+
   /* Onboard tab: the hero stays, the onboarding fills the rest of the window. */
   body.onboarding{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  body.onboarding .hero{flex:none;padding-bottom:26px}
+  body.onboarding .hero{flex:none;padding-bottom:22px}
   body.onboarding #apps{display:none}
   #onb{flex:1;width:100%;min-height:0;border:0;display:block;background:transparent}
-  #onb[hidden]{display:none}
-  main{max-width:1180px;margin:-36px auto 0;padding:0 18px 90px;position:relative}
-  /* ---- onboarding banner ---- */
-  .onb{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--pink);border:var(--bd);box-shadow:var(--sh);padding:16px 20px;margin-bottom:20px;text-decoration:none;color:var(--ink);transition:transform .1s,box-shadow .1s}
-  .onb:hover{transform:translate(-3px,-3px);box-shadow:var(--sh-lg)}
-  .onb:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
-  .onb .stack{display:flex;flex:none;padding-left:8px}
-  .onb .stack span{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-left:-6px;border:var(--bd);background:var(--c)}
-  .onb .stack span:nth-child(odd){transform:rotate(-6deg)}.onb .stack span:nth-child(even){transform:rotate(5deg) translateY(3px)}
-  .onb b{font-family:var(--head);font-weight:400;font-size:19px;letter-spacing:-.01em;display:block;text-transform:uppercase}
-  .onb small{font-size:13.5px;font-weight:700}
-  .onb .go{margin-left:auto;background:var(--ink);color:#fff;padding:11px 18px;font-family:var(--mono);font-size:13px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;box-shadow:3px 3px 0 #fff}
-  /* ---- filter bar ---- */
-  .bar{background:#fff;border:var(--bd);box-shadow:var(--sh);padding:10px;margin-bottom:8px}
+  main{max-width:1240px;margin:0 auto;padding:26px 24px 90px}
+
+  /* ---- onboarding banner (admins): a black slab, so it reads apart from the white app cards ---- */
+  .onb{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--ink);color:var(--slab);border:var(--bd);border-radius:var(--r);box-shadow:6px 6px 0 var(--yellow),6px 6px 0 3px var(--ink);padding:18px 104px 18px 22px;margin-bottom:22px;text-decoration:none;transition:transform .1s}
+  .onb:hover{transform:translate(-2px,-2px)}
+  .onb:active{transform:translate(3px,3px)}
+  .onb b{font-weight:900;font-stretch:112%;font-size:19px;display:block}
+  .onb small{font-size:14px;font-weight:500;opacity:.85}
+  .onb .go{margin-left:auto;background:var(--yellow);color:var(--ink);border:2px solid var(--slab);border-radius:var(--r-md);padding:10px 16px;font-weight:800;font-size:14px;white-space:nowrap}
+  .onb::after{content:"";position:absolute;width:92px;height:92px;right:-30px;top:calc(50% - 46px);rotate:-12deg;transition:rotate .6s,scale .6s;pointer-events:none;
+    background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' rx='18' fill='%23FFD23F' stroke='white' stroke-width='8'/><path d='M26 52l16 16 32-36' fill='none' stroke='%23000' stroke-width='12'/></svg>") center/contain no-repeat}
+  .onb:hover::after{rotate:0deg;scale:1.08}
+  .onb > *{position:relative;z-index:1}
+
+  /* ---- find bar ---- */
+  .bar{background:var(--slab);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:12px;margin-bottom:14px}
   .bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  /* Departments: one line always; on narrow screens it scrolls sideways instead of wrapping into ragged rows */
-  .bar .depts{margin:10px -10px 0;padding:10px 10px 6px;border-top:var(--bd);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .srch{flex:1;min-width:220px;position:relative;display:flex}
+  .srch input{flex:1;width:100%;border:var(--bd);border-radius:var(--r-md);-webkit-appearance:none;appearance:none;background:var(--paper);padding:11px 46px 11px 14px;font:inherit;font-weight:700;font-size:16px;color:var(--ink)}
+  .srch input::placeholder{color:#4a4a46;font-weight:600}
+  .srch input:focus{outline:3px solid var(--blue);outline-offset:2px;background:var(--slab)}
+  .srch kbd{position:absolute;right:12px;top:50%;translate:0 -50%;pointer-events:none}
+  .srch input:focus + kbd,.srch input:not(:placeholder-shown) + kbd{display:none}
+  /* Departments (admins): one line always; on narrow screens it scrolls sideways instead of wrapping into ragged rows */
+  .bar .depts{margin:12px -12px 0;padding:12px 12px 4px;border-top:var(--bd);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .bar .depts::-webkit-scrollbar{display:none}
   .bar .depts > *{flex:none}
-  .bar .depts > b{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:0 4px 0 2px}
-  .bar input{flex:1;min-width:170px;border:var(--bd);border-radius:0;-webkit-appearance:none;appearance:none;background:var(--paper);padding:10px 14px;font:inherit;font-weight:700;color:var(--ink)}
-  .bar input::placeholder{color:#555}
-  .bar input:focus{outline:3px solid var(--blue);outline-offset:2px;background:#fff}
-  .chip{border:2px solid var(--ink);background:#fff;padding:7px 12px;font:inherit;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;box-shadow:2px 2px 0 var(--ink);transition:transform .1s,box-shadow .1s}
-  .chip i{font-style:normal;font-family:var(--mono);background:var(--ink);color:#fff;padding:0 6px;font-size:11px}
+  .bar .depts > b{font-size:13px;font-weight:800;padding:0 4px 0 2px}
+  .chip{border:2px solid var(--ink);border-radius:var(--pill);background:var(--slab);padding:7px 12px;font:inherit;font-weight:700;font-size:13.5px;color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;box-shadow:2px 2px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+  .chip i{font-style:normal;font-family:var(--mono);font-size:11px;background:var(--ink);color:var(--slab);border-radius:var(--pill);padding:0 7px}
   .chip:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
   .chip:active{transform:translate(2px,2px);box-shadow:none}
   .chip.on{background:var(--c,var(--yellow))}
-  .chip.on i{background:#fff;color:var(--ink)}
-  /* ---- sections ---- */
-  h2{margin:32px 0 16px;font-family:var(--head);font-weight:400;font-size:17px;text-transform:uppercase;display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:5px 12px 5px 5px;box-shadow:4px 4px 0 var(--c,var(--yellow))}
-  h2 .e{width:32px;height:32px;background:var(--c,var(--yellow));display:flex;align-items:center;justify-content:center;font-size:16px}
-  h2 i{font-style:normal;font-family:var(--mono);font-size:12px;background:var(--c,var(--yellow));color:var(--ink);padding:1px 7px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:22px}
-  /* ---- app cards ---- */
-  .card{position:relative;padding:16px 16px 12px;cursor:pointer;color:var(--ink);background:var(--a);border:var(--bd);box-shadow:var(--sh);min-height:204px;display:flex;flex-direction:column;gap:8px;transition:transform .1s,box-shadow .1s,background .2s}
+  .chip.on i{background:var(--slab);color:var(--ink)}
+
+  /* ---- recently opened: one press away ---- */
+  .recent{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 20px}
+  .recent > b{font-size:13px;font-weight:800;margin-right:2px}
+  .recent button{border:2px solid var(--ink);border-radius:var(--pill);background:var(--slab);padding:6px 13px 6px 9px;font:inherit;font-weight:700;font-size:13.5px;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px;box-shadow:2px 2px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+  .recent button:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+  .recent button:active{transform:translate(2px,2px);box-shadow:none}
+  .recent button i{font-style:normal;width:9px;height:9px;border:2px solid var(--ink);border-radius:50%;background:var(--red)}
+  .recent button i.up{background:var(--green)}
+
+  /* ---- app cards: white slabs; the disc behind the half icon carries the department's colour ---- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:20px}
+  .card{position:relative;overflow:hidden;padding:16px 16px 12px;cursor:pointer;color:var(--ink);background:var(--slab);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);min-height:214px;display:flex;flex-direction:column;gap:7px;transition:transform .1s,box-shadow .1s}
   .card:hover{transform:translate(-3px,-3px);box-shadow:var(--sh-lg)}
   .card:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
-  .card:hover .emo{transform:rotate(4deg) scale(1.06)}
-  .card.off{background:color-mix(in srgb,var(--a) 28%,#fff)}   /* asleep: washed-out tint, still readable */
-  .card.off .emo{filter:grayscale(1)}
-  .card.off:hover .emo{filter:none}
-  .card .row{display:flex;align-items:flex-start;gap:10px}
-  .emo{width:54px;height:54px;background:#fff;border:var(--bd);box-shadow:var(--sh-sm);display:flex;align-items:center;justify-content:center;font-size:28px;transform:rotate(-5deg);flex:none;transition:transform .15s}
-  .stat{margin-left:auto;background:#fff;border:2px solid var(--ink);padding:3px 8px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-  .stat::before{content:"";width:9px;height:9px;border:2px solid var(--ink);background:#fff}
+  .card::before{content:"";position:absolute;z-index:0;width:132px;height:132px;right:-58px;top:26px;border-radius:50%;background:var(--dc);border:var(--bd)}
+  .card::after{content:attr(data-ic);position:absolute;z-index:0;width:86px;right:-20px;top:50px;font-size:68px;line-height:84px;text-align:center;pointer-events:none;rotate:-12deg;filter:drop-shadow(3px 3px 0 var(--ink));transition:rotate .6s,scale .6s}
+  .card:hover::after{rotate:0deg;scale:1.08}
+  .card > *{position:relative;z-index:1}
+  .card.off{background:var(--sleep)}
+  .card.off::before{background:color-mix(in srgb,var(--dc) 30%,var(--sleep))}
+  .card.off::after{filter:grayscale(1) drop-shadow(3px 3px 0 var(--ink))}
+  .card .top{display:flex;align-items:center;gap:8px}
+  .stat{background:var(--slab);border:2px solid var(--ink);border-radius:var(--pill);padding:2px 9px 2px 6px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .stat::before{content:"";width:9px;height:9px;border:2px solid var(--ink);border-radius:50%;background:var(--slab)}
   .stat.up::before{background:var(--green)}
   .stat.down::before{background:var(--red)}
   .stat.busy::before{background:var(--yellow);animation:blink .8s steps(1) infinite}
   @keyframes blink{50%{background:var(--ink)}}
-  .nm{font-family:var(--head);font-weight:400;font-size:19px;letter-spacing:-.01em;margin-top:6px;line-height:1.1}
-  .ds{font-size:13px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .tray{margin:auto -16px 0;padding:10px 16px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:2px solid var(--ink)}
-  .port{font-family:var(--mono);font-size:11px;background:var(--ink);color:#fff;padding:3px 7px}
+  .card .top kbd{margin-left:auto;background:var(--yellow)}
+  .nm{font-weight:900;font-stretch:108%;font-size:19px;letter-spacing:-.01em;line-height:1.1;margin-top:4px;padding-right:66px}
+  .ds{font-size:13.5px;font-weight:500;padding-right:66px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;padding-right:66px}
+  .tags span{font-size:11.5px;font-weight:800;border:2px solid var(--ink);border-radius:var(--pill);padding:0 8px;background:var(--c)}
+  .tray{margin:auto -16px 0;padding:10px 16px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:2px solid var(--ink);background:inherit}
+  .port{font-family:var(--mono);font-size:11px;background:var(--ink);color:var(--slab);border-radius:var(--pill);padding:2px 8px}
   .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-  .btn{border:2px solid var(--ink);background:#fff;color:var(--ink);padding:4px 9px;font:inherit;font-family:var(--mono);font-size:11px;text-transform:uppercase;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+  .btn{border:2px solid var(--ink);border-radius:9px;background:var(--slab);color:var(--ink);padding:4px 9px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:transform .1s,box-shadow .1s}
   .btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
   .btn:active{transform:translate(2px,2px);box-shadow:none}
   .btn.ghost{background:transparent;box-shadow:none}
-  .btn.ghost:hover{background:#fff;box-shadow:2px 2px 0 var(--ink)}
+  .btn.ghost:hover{background:var(--slab);box-shadow:2px 2px 0 var(--ink)}
   .btn.stop{background:var(--red)}
   .btn.start{background:var(--green)}
-  .card:focus-visible,.btn:focus-visible,.chip:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
-  .empty{text-align:center;padding:46px 20px;margin-top:26px;font-family:var(--head);font-size:18px;text-transform:uppercase;background:#fff;border:3px dashed var(--ink)}
-  .empty span{font-size:50px;display:block;margin-bottom:8px}
-  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 18px;border:var(--bd);box-shadow:4px 4px 0 var(--yellow);font-family:var(--mono);font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:9}
+  .card:focus-visible{outline-offset:5px}
+  .empty{grid-column:1/-1;text-align:center;padding:40px 20px;background:var(--slab);border:3px dashed var(--ink);border-radius:var(--r);font-weight:800;font-size:17px}
+  .empty button{display:block;margin:14px auto 0;font:inherit;font-size:14px;font-weight:800;border:var(--bd);border-radius:var(--r-md);background:var(--yellow);padding:9px 16px;cursor:pointer;box-shadow:var(--sh-sm)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--slab);padding:12px 18px;border:var(--bd);border-radius:var(--r-md);box-shadow:4px 4px 0 var(--yellow);font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:9}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.bad{background:var(--red);color:var(--ink);box-shadow:var(--sh)}
-  @media (max-width:640px){.hero{padding:20px 16px 60px}.hero .right{margin-left:0}.onb .go{margin-left:0}
-    .hero .in{gap:12px}.hero .mark{width:44px;height:44px;padding:5px;gap:4px}.hero h1{font-size:25px}.hero .mark + div{flex:1;min-width:0}   /* logo beside the title, not above it */
-    .onb .stack{display:none}                      /* decoration only: give the phone screen to the cards */
-    .bar input{flex:1 1 100%}                      /* search on its own line; status chips sit together below it */
+  @media (max-width:640px){
+    .hero{padding:20px 16px 22px}.hero .in{gap:14px;align-items:center}.hero .mark{width:46px;height:46px;padding:6px;gap:4px}
+    .hero .mark + div{flex:1;min-width:0}.hero h1{font-size:34px}.hero p{font-size:14px}.hero .right{margin-left:0}
+    .tabs{flex-wrap:wrap}.tabs a{padding:8px 12px;font-size:13px}
+    main{padding:18px 14px 80px}
+    .onb{padding-right:22px}.onb::after{display:none}.onb .go{margin-left:0}
+    .srch{flex:1 1 100%}.srch kbd{display:none}            /* phones have no "/" key to press */
     .bar .depts{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)} /* fade = "scroll for more" */
-    .tabs{flex-wrap:wrap}.tabs a{padding:8px 12px;font-size:13px}}
+    .grid{grid-template-columns:1fr}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-  [hidden]{display:none!important}
-  /* ---- Rounded neo-brutalism + half icons: same ink borders and hard shadows, softer corners. Overrides the square corners above. ---- */
-  :root{--r:20px;--r-md:12px;--pill:999px}
-  .card,.bar,.onb,.empty{border-radius:var(--r)}
-  .hero .mark,.ring,.emo,.onb .stack span{border-radius:14px}
-  .hero .mark i{border-radius:5px}
-  .tabs a,.who,.who button,.bar input,.onb .go,.btn,.toast{border-radius:var(--r-md)}
-  .who img,.who .av,.stat::before{border-radius:50%}
-  .hero p,h2,h2 .e,h2 i,.chip,.chip i,.stat,.port{border-radius:var(--pill)}
-  /* half icon: each card's own emoji (the banner: Onboard's tick), cut off by the right edge, straightens on hover; the card's content sits above it */
-  .onb{position:relative}
-  .card,.onb{overflow:hidden}
-  .card::after,.onb::after{content:"";position:absolute;z-index:0;pointer-events:none;rotate:-12deg;filter:drop-shadow(3px 3px 0 #111);transition:rotate .6s,scale .6s}
-  .card::after{content:attr(data-ic);width:110px;height:110px;right:-34px;top:calc(50% - 55px);font-size:84px;line-height:110px;text-align:center}
-  .card .nm,.card .ds{padding-right:60px}   /* text stops before the icon */
-  .ds{-webkit-line-clamp:3}   /* the narrower text needs a third line */
-  .onb{padding-right:96px}
-  .onb::after{width:88px;height:88px;right:-30px;top:calc(50% - 44px);background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' rx='18' fill='%23FFD23F' stroke='%23111' stroke-width='8'/><path d='M26 52l16 16 32-36' fill='none' stroke='%23111' stroke-width='12'/></svg>") center/contain no-repeat}
-  .card:hover::after,.onb:hover::after{rotate:0deg;scale:1.08}
-  .card > *,.onb > *{position:relative;z-index:1}
-  @media (prefers-reduced-motion:reduce){.card::after,.onb::after{transition:none}}
 </style>
 </head>
 <body>
-<div class="hero">
+<header class="hero">
   <div class="in">
-    <div class="mark"><i style="background:#FF7AB6"></i><i style="background:#5CA8FF"></i><i style="background:#3DDC97"></i><i style="background:#FFD23F"></i></div>
+    <div class="mark" aria-hidden="true"><i style="background:#FF7AB6"></i><i style="background:#5CA8FF"></i><i style="background:#3DDC97"></i><i style="background:#fff"></i></div>
     <div>
-      <h1>Apps Dashboard</h1>
-      <p id="sub">Tap a card. It wakes up and opens. 🎈</p>
+      <h1><span>Apps</span><span>Dashboard</span></h1>
+      <p id="sub">Open any app with a click. An app that's asleep wakes up first.</p>
     </div>
     <div class="right">
-      <div class="ring" id="ring" title="Apps running"><div><b id="upcount">…</b><small>AWAKE</small></div></div>
+      <div class="ring" id="ring" title="Apps running now"><b id="upcount">…</b><small>awake</small></div>
       <nav class="tabs" aria-label="Sections">
-        <a href="#" data-tab="apps" class="on">🧩 Apps</a>
-        <a href="#onboard" data-tab="onboard" class="adm" hidden>🚀 Onboard a client</a>
-        <a href="/admin" class="adm" hidden>⚙️ Admin</a>
+        <a href="#" data-tab="apps" class="on">Apps</a>
+        <a href="#onboard" data-tab="onboard" class="adm" hidden>Onboard a client</a>
+        <a href="/admin" class="adm" hidden>Admin</a>
       </nav>
       <div class="who" id="who"></div>
     </div>
   </div>
-</div>
+</header>
 <iframe id="onb" title="Onboard a client" hidden></iframe>
 <main id="apps">
   <a class="onb adm" href="#onboard" hidden>
-    <div class="stack"><span style="--c:#ece4ff">♟️</span><span style="--c:#ffe3e4">📈</span><span style="--c:#dcf7ef">🌐</span><span style="--c:#fff0d9">📊</span><span style="--c:#e0ecff">🔎</span><span style="--c:#ffe1f0">🧭</span></div>
-    <div><b>New client? One brief, six tools.</b><small>Connect Search Console, GA4 and ad accounts once — then press Implement.</small></div>
-    <span class="go">Start onboarding →</span>
+    <div><b>New client? One brief sets up six tools.</b><small>Connect Search Console, GA4 and the ad accounts once, then press Implement.</small></div>
+    <span class="go">Start onboarding</span>
   </a>
   <div class="bar">
     <div class="row">
-      <input id="q" type="search" placeholder="🔍  Find an app…" aria-label="Find an app">
+      <label class="srch"><input id="q" type="search" placeholder="Find an app or department" aria-label="Find an app" aria-keyshortcuts="/" autocomplete="off"><kbd title="Press / to search">/</kbd></label>
       <span id="chips" style="display:contents"></span>
     </div>
     <div class="row depts" id="dchips" role="group" aria-label="Departments" hidden></div>
   </div>
-  <div id="grid"></div>
+  <div class="recent" id="recent" role="group" aria-label="Recently opened" hidden></div>
+  <div class="grid" id="grid"></div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -184,18 +188,26 @@ let APPS = [], FILTER = 'all', Q = '', SIG = '';
 function toast(m, bad){ const t=$('#toast'); t.textContent=m; t.classList.toggle('bad',!!bad); t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600); }
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-// Departments (which apps each sees is set under Admin → Department access): emoji, chip colour, flat card colours (cards cycle through them; text on them is ink, so keep them light).
+// Departments (which apps each sees is set under Admin → Department access): emoji and colour. The colour marks that department's apps.
 const LOOK = {
-  seo:     { e:'🔎', c:'#5CA8FF', g:['#5CA8FF','#7FD8FF','#9DB8FF'] },
-  ppc:     { e:'📈', c:'#FF9F43', g:['#FF9F43','#FFC15E','#FFB385'] },
-  dev:     { e:'🛠️', c:'#A98BFF', g:['#A98BFF','#C9A7FF','#B8B3FF'] },
-  content: { e:'✍️', c:'#FF7AB6', g:['#FF7AB6','#FF9E9E','#FFB3D9'] },
-  social:  { e:'📣', c:'#3DDC97', g:['#3DDC97','#B9F227','#7FE7C4'] },
-  brand:   { e:'🏷️', c:'#FFD23F', g:['#FFD23F','#FFE27A','#F5C542'] },
+  seo:     { e:'🔎', c:'#5CA8FF' },
+  ppc:     { e:'📈', c:'#FF9F43' },
+  dev:     { e:'🛠️', c:'#A98BFF' },
+  content: { e:'✍️', c:'#FF7AB6' },
+  social:  { e:'📣', c:'#3DDC97' },
+  brand:   { e:'🏷️', c:'#FFD23F' },
 };
-const ADMIN_ONLY = { id:'admin-only', name:'Admin only', e:'🔐', c:'#C9C9D1', g:['#D9D9E0','#C9C9D1'] };
-let ME = null, CATS = [];   // CATS = the department sections this person sees, in order
-const inCat = (a, c) => c === ADMIN_ONLY ? !a.depts.length : a.depts.includes(c.id);
+const ADMIN_ONLY = { id:'admin-only', name:'Admin only', e:'🔐', c:'#C9C9D1' };
+let ME = null, DEPTS = [];   // DEPTS = every department, in the order Admin lists them
+const deptName = id => (DEPTS.find(d => d.id === id) || {}).name || id;
+// The department an app's card is coloured by: the viewer's own if the app is theirs, else the first one listed that uses it.
+const deptOf = a => DEPTS.find(d => d.id === ME.department && a.depts.includes(d.id)) || DEPTS.find(d => a.depts.includes(d.id)) || ADMIN_ONLY;
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity:'base' });
+
+// Recently opened, newest first (this browser only).
+const RECENT = 'dash.recent';
+const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT)) || []; } catch { return []; } };
+const remember = key => { try { localStorage.setItem(RECENT, JSON.stringify([key, ...recent().filter(k => k !== key)].slice(0, 5))); } catch {} };
 
 async function load(){
   try{ const r = await fetch('/api/apps'); if (r.status === 401) return location.replace('/login'); APPS = await r.json(); render(); }catch(e){ /* keep last */ }
@@ -203,51 +215,54 @@ async function load(){
 function matches(a){
   if (FILTER === 'up' && !a.up) return false;
   if (FILTER === 'down' && a.up) return false;
-  if (!['all','up','down'].includes(FILTER) && !inCat(a, CATS.find(c => c.id === FILTER) || ADMIN_ONLY)) return false;
-  if (Q && !(a.name + ' ' + a.desc + ' ' + a.port).toLowerCase().includes(Q)) return false;
+  if (FILTER === ADMIN_ONLY.id && a.depts.length) return false;
+  if (!['all','up','down',ADMIN_ONLY.id].includes(FILTER) && !a.depts.includes(FILTER)) return false;
+  if (Q && !(a.name + ' ' + a.desc + ' ' + a.port + ' ' + a.depts.map(deptName).join(' ')).toLowerCase().includes(Q)) return false;
   return true;
 }
 function render(force){
-  const sig = JSON.stringify(APPS) + '|' + FILTER + '|' + Q;
+  const sig = JSON.stringify(APPS) + '|' + FILTER + '|' + Q + '|' + recent().join();
   if (!force && sig === SIG) return;          // nothing changed: leave the cards alone (no flicker mid-hover)
   SIG = sig;
   const up = APPS.filter(a=>a.up).length;
   $('#upcount').textContent = up + '/' + APPS.length;
   $('#ring').style.setProperty('--p', APPS.length ? Math.round(up / APPS.length * 100) : 0);
 
-  const used = CATS.filter(c => APPS.some(a => inCat(a, c)));
-  // Row 1: status filters next to the search. Row 2 (admins, several departments): the department filters.
+  // Row 1: status filters beside the search. Row 2 (admins): one filter per department, plus the apps no department has.
   const chip = ([id,lb,e,n,c]) => `<button class="chip ${FILTER===id?'on':''}" style="--c:${c}" data-f="${id}" aria-pressed="${FILTER===id}">${e?e+' ':''}${esc(lb)}<i>${n}</i></button>`;
-  $('#chips').innerHTML = [['all','Everything','',APPS.length,'#FFD23F'],['up','Awake','✅',up,'#3DDC97'],['down','Asleep','😴',APPS.length-up,'#FF5C5C']]
+  $('#chips').innerHTML = [['all','All','',APPS.length,'#FFD23F'],['up','Awake','',up,'#2FD07F'],['down','Asleep','',APPS.length-up,'#FF5148']]
     .filter(c => c[3] || c[0]==='all').map(chip).join('');
-  const dept = used.length > 1 ? used.map(c => [c.id, c.name, c.e, APPS.filter(a => inCat(a, c)).length, c.c]) : [];
+  const dept = ME.isAdmin ? [...DEPTS, ADMIN_ONLY].map(d => [d.id, d.name, d.e, APPS.filter(a => d === ADMIN_ONLY ? !a.depts.length : a.depts.includes(d.id)).length, d.c]).filter(d => d[3]) : [];
   $('#dchips').hidden = !dept.length;
   $('#dchips').innerHTML = dept.length ? '<b>Departments</b>' + dept.map(chip).join('') : '';
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; render(); });
 
-  const card = (a, c, i) => { const g = c.g[i % c.g.length]; return `
-    <div class="card ${a.up?'':'off'}" style="--a:${g}" data-key="${a.key}" data-ic="${esc(a.emoji)}" tabindex="0" role="button" aria-label="Open ${esc(a.name)}">
-      <div class="row"><div class="emo">${a.emoji}</div><span class="stat ${a.up?'up':'down'}" data-stat>${a.up?'awake':'asleep'}</span></div>
+  // Recently opened (hidden while searching, so the results stay the only thing under the search box).
+  const rec = Q ? [] : recent().map(k => APPS.find(a => a.key === k)).filter(Boolean).slice(0, 4);
+  $('#recent').hidden = !rec.length;
+  $('#recent').innerHTML = rec.length ? '<b>Recent</b>' + rec.map(a => `<button data-open="${a.key}" title="Open ${esc(a.name)}"><i class="${a.up?'up':''}"></i>${a.emoji} ${esc(a.name)}</button>`).join('') : '';
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openApp(b.dataset.open, document.querySelector(`.card[data-key="${b.dataset.open}"]`)));
+
+  // Every app once, A to Z. Admins see which departments use each one.
+  const list = APPS.filter(matches).sort(byName);
+  const card = (a, i) => { const d = deptOf(a); return `
+    <div class="card ${a.up?'':'off'}" style="--dc:${d.c}" data-key="${a.key}" data-ic="${esc(a.emoji)}" tabindex="0" role="button" aria-label="Open ${esc(a.name)}">
+      <div class="top"><span class="stat ${a.up?'up':'down'}" data-stat>${a.up?'Awake':'Asleep'}</span>${Q && i === 0 ? '<kbd title="Press Enter to open">Enter</kbd>' : ''}</div>
       <div class="nm">${esc(a.name)}</div>
       <div class="ds" title="${esc(a.desc)}">${esc(a.desc)}</div>
+      ${ME.isAdmin ? `<div class="tags">${(a.depts.length ? DEPTS.filter(x => a.depts.includes(x.id)) : [ADMIN_ONLY]).map(x => `<span style="--c:${x.c}">${esc(x.name)}</span>`).join('')}</div>` : ''}
       <div class="tray">
         <span class="port">:${a.port}</span>
         <div class="acts">
           ${(a.links||[]).map((l,j)=>`<button class="btn" data-link="${j}" title="Open ${esc(a.name)} at ${esc(l.label)}">${esc(l.label)}</button>`).join('')}
           ${a.folder?`<button class="btn ghost" data-act="folder" title="Open the folder on this computer" aria-label="Folder">📁</button>`:''}
           ${ME.isAdmin?`<button class="btn ghost" data-act="terminal" title="View its log" aria-label="Logs">📜</button>`:''}
-          ${ME.isAdmin || !a.up?`<button class="btn ${a.up?'stop':'start'}" data-act="toggle">${a.up?'⏸ Stop':'▶ Start'}</button>`:''}
+          ${ME.isAdmin || !a.up?`<button class="btn ${a.up?'stop':'start'}" data-act="toggle">${a.up?'Stop':'Start'}</button>`:''}
         </div>
       </div>
     </div>`; };
-  const html = used.map(c => {
-    const all = APPS.filter(a => inCat(a, c));
-    const list = all.filter(matches);
-    if (!list.length) return '';
-    return `<div><h2 style="--c:${c.c}"><span class="e">${c.e}</span>${esc(c.name)} <i>${list.length}</i></h2></div>
-      <div class="grid">${list.map(a => card(a, c, all.indexOf(a))).join('')}</div>`;
-  }).join('');
-  $('#grid').innerHTML = html || (APPS.length ? `<div class="empty"><span>🫥</span>Nothing matches that.</div>` : '');
+  $('#grid').innerHTML = list.map(card).join('') || (APPS.length ? `<div class="empty">No app matches ${Q ? '“' + esc(Q) + '”' : 'that filter'}.<button id="clr">Show all apps</button></div>` : '');
+  const clr = $('#clr'); if (clr) clr.onclick = () => { Q = ''; FILTER = 'all'; $('#q').value = ''; render(); $('#q').focus(); };
 
   document.querySelectorAll('.card').forEach(card=>{
     const key = card.dataset.key;
@@ -259,27 +274,37 @@ function render(force){
     card.querySelectorAll('[data-link]').forEach(b=>b.addEventListener('click', e=>{ e.stopPropagation(); const a=APPS.find(x=>x.key===key); openApp(key, card, a.links[Number(b.dataset.link)].path); }));
   });
 }
+// Keyboard: "/" jumps to the search, Enter opens the top result, Esc clears it.
 $('#q').addEventListener('input', e => { Q = e.target.value.trim().toLowerCase(); render(); });
-function setStat(card, txt, cls){ const s=card.querySelector('[data-stat]'); s.textContent=txt; s.className='stat '+cls; SIG=''; }
+$('#q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const c = $('#grid .card'); if (c) { e.preventDefault(); openApp(c.dataset.key, c); } }
+  else if (e.key === 'Escape') { e.target.value = ''; Q = ''; render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.body.classList.contains('onboarding') || e.target.closest('input,textarea,select,[contenteditable]')) return;
+  e.preventDefault(); $('#q').focus();
+});
+function setStat(card, txt, cls){ if (!card) return; const s=card.querySelector('[data-stat]'); s.textContent=txt; s.className='stat '+cls; SIG=''; }
 
 async function openApp(key, card, sub){
   const a = APPS.find(x=>x.key===key);
+  remember(key);
   // open a tab immediately (avoids popup blocking), then point it at the app.
   const win = window.open('about:blank','_blank');
-  setStat(card,'waking…','busy');
+  setStat(card,'Waking…','busy');
   try{
     const r = await (await fetch('/api/apps/'+key+'/open',{method:'POST'})).json();
     const to = r.url + (sub || '');
     if(r.up){ if(win) win.location = to; else location.assign(to); toast(a.name+' opened'); }
-    else { if(win) win.close(); toast(a.name+' failed to start — try Logs', true); }
-  }catch(e){ if(win) win.close(); toast('Error opening '+a.name, true); }
+    else { if(win) win.close(); toast(a.name+" didn't start. Open its log to see why.", true); }
+  }catch(e){ if(win) win.close(); toast("Couldn't reach "+a.name, true); }
   load();
 }
 async function act(key, action){ try{ return await (await fetch('/api/apps/'+key+'/'+action,{method:'POST'})).json(); }catch(e){ return {ok:false}; } }
 async function toggle(key, card){
   const a = APPS.find(x=>x.key===key);
-  if(a.up){ setStat(card,'stopping…','busy'); await act(key,'stop'); toast(a.name+' stopped'); }
-  else { setStat(card,'waking…','busy'); const r=await act(key,'start'); toast(r.up?a.name+' started':a.name+' failed to start',!r.up); }
+  if(a.up){ setStat(card,'Stopping…','busy'); await act(key,'stop'); toast(a.name+' stopped'); }
+  else { setStat(card,'Waking…','busy'); const r=await act(key,'start'); toast(r.up?a.name+' started':a.name+" didn't start", !r.up); }
   load();
 }
 // Two sections in one page: Apps (default) and Onboard a client (#onboard or #onboard/<client id>).
@@ -292,21 +317,22 @@ function route(){
   if (on && !f.getAttribute('src')) { const id = location.hash.split('/')[1]; f.src = '/onboard' + (id ? '#' + encodeURIComponent(id) : ''); }   // loaded once, then kept so a run in progress stays on screen
   f.hidden = !on;
   document.title = on ? 'Onboard a client · Apps Dashboard' : 'Apps Dashboard';
-  $('#sub').textContent = on ? 'Pick tools · fill one brief · plug in their data · go 🚀' : 'Tap a card. It wakes up and opens. 🎈';
+  $('#sub').textContent = on ? 'Pick the tools, fill in one brief, connect their data, then run it.' : subline();
   if (on) window.scrollTo(0, 0);
 }
-// Who is signed in decides the sections (their department; admins: every department + admin-only apps).
+const subline = () => { const d = DEPTS.find(x => x.id === ME.department);
+  return ME.isAdmin ? 'Every app, once. Open one with a click; an asleep app wakes up first.' : `${d ? d.name + "'s apps" : 'Your apps'}. Open one with a click; an asleep app wakes up first.`; };
+// Who is signed in decides what they see (their department's apps; admins: every app).
 async function start(){
   const r = await fetch('/api/me'); if (!r.ok) return location.replace('/login');
   const j = await r.json(); ME = j.user;
   if (!ME.department && !ME.isAdmin) return location.replace('/login#department');
-  // A department with no entry in LOOK still gets a look, so its section draws.
-  const depts = j.departments.map(d => ({ ...d, ...(LOOK[d.id] || { e:'🗂️', c:ADMIN_ONLY.c, g:ADMIN_ONLY.g }) }));
-  CATS = ME.isAdmin ? [...depts, ADMIN_ONLY] : depts.filter(d => d.id === ME.department);
+  // A department with no entry in LOOK still gets a look.
+  DEPTS = j.departments.map(d => ({ ...d, ...(LOOK[d.id] || { e:'🗂️', c:ADMIN_ONLY.c }) }));
   document.querySelectorAll('.adm').forEach(el => el.hidden = !ME.isAdmin);
-  const dept = depts.find(d => d.id === ME.department);
+  const dept = DEPTS.find(d => d.id === ME.department);
   $('#who').innerHTML = `${ME.picture ? `<img src="${esc(ME.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${esc(ME.name[0].toUpperCase())}</span>`}
-    <div>${esc(ME.name)}<small>${ME.isAdmin ? 'Admin' : ''}${ME.isAdmin && dept ? ' · ' : ''}${dept ? esc(dept.name) : ''}</small></div>
+    <div>${esc(ME.name)}<small>${[ME.isAdmin ? 'Admin' : '', dept ? dept.name : ''].filter(Boolean).map(esc).join(', ')}</small></div>
     <button id="out" title="Sign out">Sign out</button>`;
   $('#out').onclick = async () => { await fetch('/auth/logout', { method:'POST' }); location.replace('/login'); };
   if (!ME.isAdmin && location.hash.startsWith('#onboard')) location.hash = '';
