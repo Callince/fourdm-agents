@@ -30,6 +30,9 @@ export function useCanEdit() {
   return role === "admin" || role === "analyst";
 }
 
+/** A client sign-in (read-only, sees only the brands shared with it). */
+export const useIsClient = () => useShell().user.role === "client_user";
+
 function initials(n: string) {
   return n.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }

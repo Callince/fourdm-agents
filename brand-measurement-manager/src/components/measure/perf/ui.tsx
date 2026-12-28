@@ -4,20 +4,12 @@ import * as D from "@radix-ui/react-dialog";
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, Info, Minus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tip } from "@/components/ui/tooltip";
-import { cn, compact, fmt, fmtInt, money } from "@/lib/utils";
+import { cn, num } from "@/lib/utils";
 import type { Basis, Delta } from "@/lib/measure";
 import { PLATFORM_COLOR, SIG_BADGE, platformLabel, type MetricUnit, type SigRow } from "./shared";
 
-/** One formatter for every figure on the two pages. null → "—". */
-export function show(v: number | null | undefined, unit: MetricUnit, currency = "INR", short = false): string {
-  if (v == null || !isFinite(v)) return "—";
-  switch (unit) {
-    case "money": return money(v, currency, short);
-    case "pct": return `${(v * 100).toFixed(Math.abs(v) < 0.1 ? 2 : 1)}%`;
-    case "x": return `${fmt(v, 2)}x`;
-    default: return short && Math.abs(v) >= 100000 ? compact(v) : fmtInt(v);
-  }
-}
+/** One formatter for every figure on the two pages (the app-wide `num`). null → "—". */
+export const show = (v: number | null | undefined, unit: MetricUnit, currency = "INR", short = false): string => num(v, unit, { currency, short });
 
 /** Change against the comparison period, coloured by whether up is good. */
 export function DeltaChip({ d, good = "up", className, compactText }: { d: Delta | null | undefined; good?: "up" | "down" | "none"; className?: string; compactText?: boolean }) {

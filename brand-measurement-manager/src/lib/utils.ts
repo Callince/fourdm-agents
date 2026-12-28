@@ -53,3 +53,31 @@ export function money(n: number | null | undefined, currency = "INR", short = fa
   if (short) return `${s}${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n)}`;
   return `${s}${new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en", { maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 }).format(n)}`;
 }
+
+export type NumUnit = "money" | "int" | "pct" | "score" | "num" | "x";
+/**
+ * The one number style every page uses: money in ₹ with L/Cr when short, counts in K/M from 1 lakh up, and the
+ * sign before the currency. `bound` marks an estimate's floor ("≥ 2.2M") or ceiling ("up to 720.7K").
+ */
+export function num(v: number | null | undefined, unit: NumUnit, o: { currency?: string; short?: boolean; bound?: "floor" | "ceiling" } = {}): string {
+  if (v == null || !isFinite(v)) return "—";
+  const { currency = "INR", short = false } = o;
+  const s = unit === "money" ? `${v < 0 ? "-" : ""}${money(Math.abs(v), currency, short)}`
+    : unit === "pct" ? `${(v * 100).toFixed(Math.abs(v) < 0.1 ? 2 : 1)}%`
+    : unit === "x" ? `${fmt(v, 2)}x`
+    : unit === "score" ? fmt(v, 1)
+    : unit === "num" ? fmt(v, 2)
+    : short && Math.abs(v) >= 100000 ? compact(v) : fmtInt(v);
+  return o.bound === "floor" ? `≥ ${s}` : o.bound === "ceiling" ? `up to ${s}` : s;
+}
+
+/** Rows whose measure is 0 or missing, set apart from the rest (order kept) so a list can fold them away. */
+export function foldZero<T>(rows: T[], measure: (r: T) => number | null | undefined): { shown: T[]; folded: T[] } {
+  const shown: T[] = [], folded: T[] = [];
+  for (const r of rows) (measure(r) ? shown : folded).push(r);
+  return { shown, folded };
+}
+
+/** A headline card: a figure shows (0 included); a missing one is hidden from clients and marked waiting for staff. */
+export const cardMode = (value: number | null | undefined, isClient: boolean): "value" | "hidden" | "waiting" =>
+  value != null && isFinite(value) ? "value" : isClient ? "hidden" : "waiting";

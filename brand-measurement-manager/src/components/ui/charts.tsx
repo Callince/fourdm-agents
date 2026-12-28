@@ -3,7 +3,7 @@ import * as React from "react";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend,
 } from "recharts";
-import { cn, compact, fmt } from "@/lib/utils";
+import { cn, compact, fmt, num } from "@/lib/utils";
 import { Guard } from "./states";
 
 /**
@@ -35,7 +35,7 @@ const valueFmt = (unit?: string) => (v: unknown) => {
   if (!isFinite(n)) return String(v ?? "");
   if (unit === "%") return `${fmt(n, 1)}%`;
   if (unit === "s") return n >= 90 ? `${fmt(n / 60, 1)}m` : `${fmt(n)}s`;
-  if (unit === "₹") return `₹${compact(n)}`;
+  if (unit === "₹") return num(n, "money", { short: true });
   return Math.abs(n) >= 10000 ? compact(n) : fmt(n, n % 1 ? 1 : 0);
 };
 
@@ -156,7 +156,8 @@ export function Sparkline({ data, color = "var(--c1)", height = 36 }: { data: nu
   );
 }
 
-export function Donut({ data, unit, height = 220, className }: { data: { label: string; value: number }[]; unit?: string; height?: number; className?: string }) {
+export function Donut({ data: all, unit, height = 220, className }: { data: { label: string; value: number }[]; unit?: string; height?: number; className?: string }) {
+  const data = all.filter((d) => d.value > 0);
   const total = data.reduce((s, d) => s + d.value, 0);
   return (
     <div className={cn("@container", className)}>
@@ -172,7 +173,7 @@ export function Donut({ data, unit, height = 220, className }: { data: { label: 
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
-            <p className="font-display text-xl font-bold tabular">{compact(total)}</p>
+            <p className="whitespace-nowrap font-display text-xl font-bold tabular">{valueFmt(unit)(total)}</p>
             <p className="text-[11px] text-muted-foreground">total</p>
           </div>
         </div>
