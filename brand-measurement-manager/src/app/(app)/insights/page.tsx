@@ -13,7 +13,7 @@ import { api, useApi, type ApiClientError } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure } from "@/lib/period";
 import type { CouncilFinding, CouncilRun, CouncilSection, Fact, Period } from "@/lib/measure";
-import { ago, cn, money, num } from "@/lib/utils";
+import { ago, cn, ink, money, num } from "@/lib/utils";
 
 /** A fact in the app's number style where its unit is certain; otherwise the text the server wrote.
  *  ponytail: currency facts carry no currency code and percentage facts mix fractions and whole percents, so both keep `display`. */
@@ -262,8 +262,8 @@ export default function InsightsPage() {
                     <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="What to read">
                       {d.sections.map((s) => (
                         <button key={s.key} role="tab" aria-selected={!asked && section === s.key} onClick={() => { setSection(s.key); setAsked(""); setPast(null); }}
-                          className={cn("rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors", !asked && section === s.key ? "border-transparent text-white" : "bg-card text-muted-foreground hover:bg-muted")}
-                          style={!asked && section === s.key ? { background: A } : undefined}>{s.label}</button>
+                          className={cn("rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors", !asked && section === s.key ? "ink-bg border-transparent text-white" : "bg-card text-muted-foreground hover:bg-muted")}
+                          style={!asked && section === s.key ? ink(A) : undefined}>{s.label}</button>
                       ))}
                     </div>
                     {/* A client reads past reads: the section tabs only, no question box, no buttons. */}

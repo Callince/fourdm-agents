@@ -222,7 +222,7 @@ export default function JourneysPage() {
                         <div className="relative h-7 cursor-help overflow-hidden rounded-lg bg-muted">
                           {s.high != null && s.of_sessions != null && s.now != null && s.now > 0 && s.high > s.now && <div className="absolute inset-y-0 left-0 opacity-30" style={{ width: `${Math.min(1, (s.of_sessions * s.high) / s.now) * 100}%`, background: `repeating-linear-gradient(135deg, ${ACCENT} 0 4px, transparent 4px 7px)` }} />}
                           <div className="absolute inset-y-0 left-0 rounded-lg" style={{ width: `${Math.max(0.004, s.of_sessions ?? 0) * 100}%`, background: ACCENT, opacity: 1 - i * 0.12 }} />
-                          <span className="absolute inset-y-0 left-2 flex items-center text-xs font-semibold tabular mix-blend-difference text-white">{s.basis === "estimated" ? "≥ " : ""}{numText(s.now)} · {pctText(s.of_sessions, (s.of_sessions ?? 1) < 0.1 ? 2 : 0)}</span>
+                          <span className="absolute inset-y-0 left-2 flex items-center text-xs font-semibold tabular mix-blend-difference text-white">{s.basis === "estimated" ? "≥\u00a0" : ""}{numText(s.now)} · {pctText(s.of_sessions, (s.of_sessions ?? 1) < 0.1 ? 2 : 0)}</span>
                         </div>
                       </Tip>
                       <DeltaChip d={{ now: s.now, before: s.before, change: s.change }} compactText />

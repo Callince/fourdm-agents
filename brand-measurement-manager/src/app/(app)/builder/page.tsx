@@ -10,7 +10,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Async, ErrorState, LoadingBlock } from "@/components/ui/states";
 import { api, useApi, type ApiClientError } from "@/lib/api";
 import { CampaignPicker, NoCampaign, useCampaign } from "@/lib/campaign";
-import { cn, fmtInt } from "@/lib/utils";
+import { cn, fmtInt, ink } from "@/lib/utils";
 import { GovernorPanel } from "@/components/builder/governor";
 import { GateCard, STAGE_ICON, STATUS_LABEL, StagePane, StatusIcon, colorOf } from "@/components/builder/stage-pane";
 import { gateState, secs, usd, type BuilderState, type GateState, type Stage } from "@/components/builder/types";
@@ -195,7 +195,7 @@ export default function BuilderPage() {
                   const g = gateState(a.gate_result);
                   return (
                     <React.Fragment key={a.key}>
-                      {head && <p className="hidden px-1 pt-2 text-[10px] font-bold uppercase tracking-wider lg:block" style={{ color: c }}>{a.group}</p>}
+                      {head && <p className="ink hidden px-1 pt-2 text-[10px] font-bold uppercase tracking-wider lg:block" style={ink(c)}>{a.group}</p>}
                       <button onClick={() => { setSel(a.key); setPinned(true); }} aria-current={on}
                         className={cn("relative flex min-w-[220px] items-center gap-2.5 rounded-xl border bg-card px-2.5 py-2 text-left transition lg:min-w-0", on ? "shadow-md" : "hover:bg-muted/60", (a.status === "idle" || a.status === "blocked") && !on && "opacity-75")}
                         style={on ? { borderColor: c, boxShadow: `0 0 0 1px ${c}, 0 8px 24px -12px ${c}` } : undefined}>

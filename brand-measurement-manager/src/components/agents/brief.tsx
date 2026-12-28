@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { OBJECTIVES } from "@/lib/audit";
 import { money } from "./parts";
 import type { AgentViewProps } from "./index";
+import { ink } from "@/lib/utils";
 
 /** S0 view: the intake at a glance, the brand reading (and whether a model or the brief alone wrote it), and what the brief is missing. */
 type Out = {
@@ -52,7 +53,7 @@ export default function View({ output }: AgentViewProps) {
           <CardContent className="grid gap-3 md:grid-cols-2">
             {fields.map(([label, text, Icon, color]) => (
               <div key={label} className="rounded-xl border p-3.5">
-                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider" style={{ color }}><Icon className="size-4" /> {label}</p>
+                <p className="ink flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider" style={ink(color)}><Icon className="size-4" /> {label}</p>
                 <p className="mt-1.5 text-sm">{strip(text) || "Not available"}</p>
               </div>
             ))}

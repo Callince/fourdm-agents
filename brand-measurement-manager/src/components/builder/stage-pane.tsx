@@ -12,7 +12,7 @@ import { Async, EmptyState, ErrorState } from "@/components/ui/states";
 import { Markdown } from "@/components/markdown";
 import { AGENT_VIEWS } from "@/components/agents";
 import { useApi } from "@/lib/api";
-import { cn, dateTime } from "@/lib/utils";
+import { cn, dateTime, ink } from "@/lib/utils";
 import { countTokens, fillTokens, type CellsIn } from "./tokens";
 import { GATE_BADGE, GATE_LABEL, gateState, secs, type Gate, type GateState, type Stage, type StageDetail, type StageStatus } from "./types";
 
@@ -117,7 +117,7 @@ export function StagePane({ agent, campaignId, building, onRun, codeOf = {} }: {
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl text-white shadow-lg" style={{ background: color }}><Icon className="size-6" /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold text-white" style={{ background: color }}>{agent.code}</span>
+              <span className="ink-bg rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold text-white" style={ink(color)}>{agent.code}</span>
               <h2 className="font-display text-xl font-bold">{agent.label}</h2>
               {agent.status === "done" && <Badge variant={agent.mode === "llm" ? "success" : "info"}>{agent.mode === "llm" ? "Model + computed figures" : "Computed figures only"}</Badge>}
               {agent.status === "running" && <Badge variant="info"><span className="pulse-dot size-1.5 rounded-full bg-current" /> Running</Badge>}

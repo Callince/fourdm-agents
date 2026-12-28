@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Field, Input, Switch, Textarea } from "@/components/ui/form";
 import { ErrorState, LoadingBlock } from "@/components/ui/states";
 import { api, ApiClientError } from "@/lib/api";
-import { cn, money } from "@/lib/utils";
+import { cn, money, ink } from "@/lib/utils";
 import { COST_CAP_USD, DEPTHS, OBJECTIVES, PLATFORMS, windowDays, type Depth, type ObjectiveType, effectiveCap } from "@/lib/audit";
 import { useCampaign } from "@/lib/campaign";
 import { useShell } from "@/components/shell/app-shell";
@@ -56,7 +56,7 @@ function Section({ letter, id, icon: Icon, title, hint, accent = "var(--m-brief)
         </span>
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2">
-            <span className="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white" style={{ background: accent }}>{letter}</span>
+            <span className="ink-bg rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white" style={ink(accent)}>{letter}</span>
             {title}
           </CardTitle>
           {hint && <CardDescription className="mt-1">{hint}</CardDescription>}

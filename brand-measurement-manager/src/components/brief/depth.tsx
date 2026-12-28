@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Check, Layers, Layers2, Layers3 } from "lucide-react";
 import { COST_CAP_USD, DEPTHS, type Depth } from "@/lib/audit";
-import { cn } from "@/lib/utils";
+import { cn, ink } from "@/lib/utils";
 import { MIN_CAP_USD } from "./types";
 
 const COLOR: Record<Depth, string> = { lite: "var(--c2)", standard: "var(--c1)", deep: "var(--c4)" };
@@ -35,7 +35,7 @@ export function DepthCards({ value, onChange, disabled, compact }: { value: Dept
                 <span className="block font-display text-base font-bold">{d.label}</span>
                 <span className="block text-[11px] text-muted-foreground">estimated per refresh</span>
               </span>
-              <span className="font-display text-xl font-bold tabular" style={{ color: c }}>${d.est_usd.toFixed(2)}</span>
+              <span className="ink font-display text-xl font-bold tabular" style={ink(c)}>${d.est_usd.toFixed(2)}</span>
             </span>
             <span className="text-[13px] leading-snug text-muted-foreground">{d.what}</span>
             {!compact && (

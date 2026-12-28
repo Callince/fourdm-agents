@@ -8,6 +8,7 @@ import { Segmented } from "@/components/measure/perf/ui";
 import type { SeoAchievements } from "./types";
 import { KeywordStatusSection, NarrativesSection, ScoresSection } from "./depth";
 import { ACCENT, Change, EstBadge, NotMeasured, Section, SigLine, Stat, Tile, cash, day, int, pathOf, pos, rate, span } from "./ui";
+import { ink } from "@/lib/utils";
 
 type Metric = "clicks" | "impressions";
 type Split = "all" | "non_brand" | "brand";
@@ -156,7 +157,7 @@ function Outcome({ a }: { a: SeoAchievements }) {
       )}
       <div className="mt-4 rounded-xl border p-3">
         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">Equivalent media value <EstBadge basis="estimated" note={mv.range_note} />
-          <span className="font-display text-lg tabular" style={{ color: ACCENT }}>{cash(mv.value, mv.currency, false)}</span>
+          <span className="ink font-display text-lg tabular" style={ink(ACCENT)}>{cash(mv.value, mv.currency, false)}</span>
           {mv.value != null && <span className="text-xs font-normal text-muted-foreground tabular">range {cash(mv.low, mv.currency, false)} – {cash(mv.high, mv.currency, false)}</span>}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">{mv.value != null ? mv.note : mv.gap}</p>

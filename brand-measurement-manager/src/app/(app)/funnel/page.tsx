@@ -14,7 +14,7 @@ import { api, useApi } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/period";
 import { STAGES, type Measured } from "@/lib/measure";
-import { cn, compact, fmtInt } from "@/lib/utils";
+import { cn, compact, fmtInt, ink } from "@/lib/utils";
 import { BasisBadge, DeltaChip, KpiTile, PlatformChip, Segmented, WaitingCard, show, type Missing } from "@/components/measure/perf/ui";
 import { useIsClient } from "@/components/shell/app-shell";
 import { PlanEditor } from "@/components/measure/funnel/plan-editor";
@@ -157,7 +157,7 @@ function Body({ d, m, onEdit, reload }: { d: Data; m: MeasureState; onEdit: (s: 
       {/* headline: four cards sit 2×2 (4 across when wide), others in threes, so none is left alone on a row */}
       <div className={cn("grid grid-cols-1 gap-3 min-[420px]:grid-cols-2", tiles === 4 ? "2xl:grid-cols-4" : "lg:grid-cols-3")}>
         <KpiTile label={h.scope === "top_of_funnel" ? "Top-of-funnel reach" : "People reached"} value={h.reach.value == null ? null : people(h.reach.value)} delta={est ? undefined : h.reach_delta} icon={Users} color="var(--c2)" basis={h.reach.basis} note={h.reach.note} range={range}
-          sub={h.to_date && d.to_date_period && d.to_date_period.from !== d.period.from ? <span>flight to date {h.to_date.reach.basis === "estimated" ? "≥ " : ""}{people(h.to_date.reach.value)}</span> : undefined} />
+          sub={h.to_date && d.to_date_period && d.to_date_period.from !== d.period.from ? <span>flight to date {h.to_date.reach.basis === "estimated" ? "≥\u00a0" : ""}{people(h.to_date.reach.value)}</span> : undefined} />
         {/* No sizes in the plan: one waiting card for staff in place of both (clients see neither). */}
         {h.available == null ? (!client && <WaitingCard label="Available audience · Fill" missing={noSizes} />) : <>
         <KpiTile label="Available audience" value={people(h.available)} icon={Radar} color="var(--c3)" sub={<span>{h.scope === "top_of_funnel" ? "in the awareness segments" : "widest stage of the plan"}</span>} />
@@ -266,7 +266,7 @@ function SegmentBoard({ d }: { d: Data }) {
                         <div className="min-w-0">
                           <p className="max-w-64 truncate font-semibold" title={s.name}>{s.name}</p>
                           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                            <span className="rounded-md px-1.5 py-0.5 font-semibold" style={{ color, background: `color-mix(in oklab, ${color} 12%, transparent)` }}>{STAGES.find((x) => x.key === s.funnel_stage)?.label ?? s.funnel_stage}</span>
+                            <span className="ink rounded-md px-1.5 py-0.5 font-semibold" style={ink(color, { background: `color-mix(in oklab, ${color} 12%, transparent)` })}>{STAGES.find((x) => x.key === s.funnel_stage)?.label ?? s.funnel_stage}</span>
                             {s.platform ? <PlatformChip platform={s.platform} /> : <span>Across platforms</span>}
                             <span>{s.matched.length} campaign{s.matched.length === 1 ? "" : "s"}</span>
                           </p>

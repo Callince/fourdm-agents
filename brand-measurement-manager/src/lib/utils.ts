@@ -1,5 +1,9 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { CSSProperties } from "react";
+
+/** The style that feeds an accent to the `ink` / `ink-bg` classes in globals.css. */
+export const ink = (c: string | undefined, rest: CSSProperties = {}): CSSProperties => ({ ...rest, ...(c ? { "--ink": c } : {}) } as CSSProperties);
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

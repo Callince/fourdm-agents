@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ink } from "@/lib/utils";
 
 /** Shared pieces of the stage views: platform and funnel-stage tags, a KPI tile and the money formatter. */
 export const PLATFORM_LABEL: Record<string, string> = { meta: "Meta Ads", google_ads: "Google Ads", linkedin: "LinkedIn Ads", bing: "Microsoft Ads", tiktok: "TikTok Ads", snapchat: "Snapchat Ads", pinterest: "Pinterest Ads", x: "X (Twitter) Ads", reddit: "Reddit Ads", dv360: "Display & Video 360", amazon_ads: "Amazon Ads", youtube: "YouTube" };
@@ -21,7 +22,7 @@ export function PlatformDot({ platform }: { platform: string }) {
 }
 export function StageTag({ stage }: { stage: string }) {
   const c = STAGE_COLOR[stage] ?? "var(--c8)";
-  return <span className="inline-flex whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={{ color: c, background: `color-mix(in oklab, ${c} 12%, transparent)` }}>{STAGE_LABEL[stage] ?? stage}</span>;
+  return <span className="ink inline-flex whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={ink(c, { background: `color-mix(in oklab, ${c} 12%, transparent)` })}>{STAGE_LABEL[stage] ?? stage}</span>;
 }
 
 export function Tile({ label, value, sub, icon: Icon, color }: { label: string; value: React.ReactNode; sub?: React.ReactNode; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; color: string }) {

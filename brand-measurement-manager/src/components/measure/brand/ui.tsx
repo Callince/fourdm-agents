@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { BRAND_PILLARS, SCORE_BANDS, bandOf, type Basis } from "@/lib/measure";
-import { cn, dateShort, pct } from "@/lib/utils";
+import { cn, dateShort, pct, ink } from "@/lib/utils";
 import { PILLAR_READ, points, score1 } from "./read";
 import type { BrandHistory, BrandScore, Pillar } from "./types";
 
@@ -107,7 +107,7 @@ function PillarCard({ p, before }: { p: Pillar; before: Pillar | undefined }) {
         ) : (
           <>
             <div className="flex items-end gap-3">
-              <p className="text-3xl font-semibold tabular" style={{ color: tone.colour }}>{score1(p.score)}</p>
+              <p className="ink text-3xl font-semibold tabular" style={ink(tone.colour)}>{score1(p.score)}</p>
               {d != null && <p className={cn("pb-1 text-sm tabular", d > 0.05 ? "text-emerald-600" : d < -0.05 ? "text-rose-600" : "text-muted-foreground")}>{points(d)}</p>}
               <div className="ml-auto pb-1"><BasisBadge basis={p.basis} /></div>
             </div>

@@ -58,7 +58,7 @@
   --border: #212136;
   --input: #2a2a42;
   --ring: #a78bfa;
-  --primary: #8b5cf6;
+  --primary: #9466f8; /* text on the dark card passes AA; buttons darken it again (button.tsx) */
   --primary-foreground: #ffffff;
   --secondary: #1e1638;
   --secondary-foreground: #ddd6fe;
@@ -146,6 +146,11 @@
   html { -webkit-text-size-adjust: 100%; }
   /* A grid cell may be narrower than its content: a wide table then scrolls in its own frame instead of widening the page on a phone. */
   .grid > * { min-width: 0; }
+  /* Accent text that has to be read: the page accents are bright for charts, so light mode darkens them to pass AA; dark mode keeps them. Set --ink with ink(). */
+  .ink { color: color-mix(in oklab, var(--ink) 72%, black); }
+  .dark .ink { color: var(--ink); }
+  /* White text on an accent: a darker accent behind it, in both modes. */
+  .ink-bg { background: color-mix(in oklab, var(--ink) 62%, black); }
   body {
     background: var(--background);
     color: var(--foreground);

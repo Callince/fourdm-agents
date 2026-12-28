@@ -16,7 +16,7 @@ import { api, useApi } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/period";
 import { NARRATIVE_THEMES, STAGES, VERDICTS, themeOf, type VerdictKey } from "@/lib/measure";
-import { cn } from "@/lib/utils";
+import { cn, ink } from "@/lib/utils";
 import { DeltaChip, KpiTile, PlatformChip, show } from "@/components/measure/perf/ui";
 import { platformLabel } from "@/components/measure/perf/shared";
 import type { AttrRow, Cell, ClassifyResult, Creative, MetricRead, NarrativeBoard, ThemeRow } from "@/server/measure/narratives/types";
@@ -36,7 +36,7 @@ function VerdictBadge({ v, className }: { v: VerdictKey; className?: string }) {
 }
 function ThemeChip({ k, className }: { k: string; className?: string }) {
   const t = themeOf(k);
-  return <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold", className)} style={{ color: t.color, background: `color-mix(in oklab, ${t.color} 13%, transparent)` }}><span className="size-1.5 rounded-full" style={{ background: t.color }} />{t.label}</span>;
+  return <span className={cn("ink inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold", className)} style={ink(t.color, { background: `color-mix(in oklab, ${t.color} 13%, transparent)` })}><span className="size-1.5 rounded-full" style={{ background: t.color }} />{t.label}</span>;
 }
 function Thumb({ c, size = "size-12" }: { c: Creative; size?: string }) {
   const [bad, setBad] = React.useState(false);
@@ -131,7 +131,7 @@ function Matrix({ d, onOpen }: { d: Data; onOpen: (t: ThemeRow, c: Cell) => void
                     <td key={p} className="p-0">
                       <button type="button" onClick={() => onOpen(t, c)} className="w-full cursor-pointer rounded-lg px-3 py-2 text-left transition-shadow hover:shadow-md focus-visible:outline-2"
                         style={{ background: `color-mix(in oklab, ${col} ${c.verdict === "thin" ? 8 : 16}%, transparent)`, boxShadow: `inset 3px 0 0 ${col}` }}>
-                        <span className="flex items-center justify-between gap-2"><span className="text-xs font-semibold" style={{ color: c.verdict === "thin" ? undefined : col }}>{VERDICTS[c.verdict].label}</span><span className="text-[11px] text-muted-foreground">{stageLabel(c.stage)}</span></span>
+                        <span className="flex items-center justify-between gap-2"><span className={cn("text-xs font-semibold", c.verdict !== "thin" && "ink")} style={ink(c.verdict === "thin" ? undefined : col)}>{VERDICTS[c.verdict].label}</span><span className="text-[11px] text-muted-foreground">{stageLabel(c.stage)}</span></span>
                         <span className="mt-0.5 block text-xs tabular">{L && L.outcome !== "thin" ? <><span className="font-semibold">{L.label} {metricValue(L, L.value, d.currency)}</span> <span className="text-muted-foreground">{signed(L.delta)} vs rest</span></> : <span className="text-muted-foreground">{show(c.totals.spend, "money", d.currency, true)} spent</span>}</span>
                       </button>
                     </td>

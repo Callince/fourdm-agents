@@ -7,7 +7,7 @@ import { Tip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useCanEdit, useIsClient } from "@/components/shell/app-shell";
-import { cn, foldZero, num } from "@/lib/utils";
+import { cn, foldZero, num, ink } from "@/lib/utils";
 import type { Basis, Delta } from "@/lib/measure";
 import { PLATFORM_COLOR, SIG_BADGE, platformLabel, type MetricUnit, type SigRow } from "./shared";
 
@@ -101,7 +101,7 @@ export function FoldRows<T>({ rows, measure, children }: { rows: T[]; measure: (
 export function PlatformChip({ platform, className }: { platform: string; className?: string }) {
   const c = PLATFORM_COLOR[platform] ?? "var(--c8)";
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold", className)} style={{ color: c, background: `color-mix(in oklab, ${c} 12%, transparent)` }}>
+    <span className={cn("ink inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold", className)} style={ink(c, { background: `color-mix(in oklab, ${c} 12%, transparent)` })}>
       <span className="size-1.5 rounded-full" style={{ background: c }} />{platformLabel(platform)}
     </span>
   );
