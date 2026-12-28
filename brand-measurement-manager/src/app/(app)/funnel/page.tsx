@@ -15,7 +15,8 @@ import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/period";
 import { STAGES, type Measured } from "@/lib/measure";
 import { cn, compact, fmtInt } from "@/lib/utils";
-import { BasisBadge, DeltaChip, KpiTile, PlatformChip, Segmented, show } from "@/components/measure/perf/ui";
+import { BasisBadge, DeltaChip, KpiTile, PlatformChip, Segmented, WaitingCard, show, type Missing } from "@/components/measure/perf/ui";
+import { useIsClient } from "@/components/shell/app-shell";
 import { PlanEditor } from "@/components/measure/funnel/plan-editor";
 import type { FunnelDetail, Pace, SegmentDetail, StageDetail } from "@/server/measure/funnel/types";
 
@@ -117,6 +118,11 @@ function HowMeasured({ method, gaps }: { method: string[]; gaps: string[] }) {
 
 function Body({ d, m, onEdit, reload }: { d: Data; m: MeasureState; onEdit: (s: EditorStart) => void; reload: () => void }) {
   const cur = d.currency, h = d.headline;
+  const client = useIsClient();
+  // Cards on screen: a missing figure drops out for a client (one waiting card stands for Available and Fill).
+  const shows = (v: number | null | undefined) => (v != null || !client ? 1 : 0);
+  const tiles = shows(h.reach.value) + (h.available == null ? (client ? 0 : 1) : 1 + shows(h.fill.now)) + shows(h.frequency.now) + shows(h.cost_per_1000_reached.now) + shows(h.spend.now);
+  const noSizes: Missing = { reason: "No audience sizes in the plan yet", action: { label: "Add audience sizes", onClick: () => onEdit("list") } };
   const [pull, setPull] = React.useState<{ busy: boolean; message: string | null }>({ busy: false, message: null });
   const exact = async () => {
     const u = m.withP("/api/measure/funnel/reach");
@@ -148,11 +154,14 @@ function Body({ d, m, onEdit, reload }: { d: Data; m: MeasureState; onEdit: (s: 
   const fillHigh = est && h.available && h.reach.high != null ? h.reach.high / h.available : null;
   return (
     <div className="space-y-5">
-      {/* headline */}
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
-        <KpiTile label={h.scope === "top_of_funnel" ? "Top-of-funnel reach" : "People reached"} value={people(h.reach.value)} delta={est ? undefined : h.reach_delta} icon={Users} color="var(--c2)" basis={h.reach.basis} note={h.reach.note} range={range}
+      {/* headline: four cards sit 2×2 (4 across when wide), others in threes, so none is left alone on a row */}
+      <div className={cn("grid grid-cols-1 gap-3 min-[420px]:grid-cols-2", tiles === 4 ? "2xl:grid-cols-4" : "lg:grid-cols-3")}>
+        <KpiTile label={h.scope === "top_of_funnel" ? "Top-of-funnel reach" : "People reached"} value={h.reach.value == null ? null : people(h.reach.value)} delta={est ? undefined : h.reach_delta} icon={Users} color="var(--c2)" basis={h.reach.basis} note={h.reach.note} range={range}
           sub={h.to_date && d.to_date_period && d.to_date_period.from !== d.period.from ? <span>flight to date {h.to_date.reach.basis === "estimated" ? "≥ " : ""}{people(h.to_date.reach.value)}</span> : undefined} />
+        {/* No sizes in the plan: one waiting card for staff in place of both (clients see neither). */}
+        {h.available == null ? (!client && <WaitingCard label="Available audience · Fill" missing={noSizes} />) : <>
         <KpiTile label="Available audience" value={people(h.available)} icon={Radar} color="var(--c3)" sub={<span>{h.scope === "top_of_funnel" ? "in the awareness segments" : "widest stage of the plan"}</span>} />
+        {h.fill.now == null ? (!client && <WaitingCard label="Fill" missing={{ reason: "Not measured for this period" }} />) : (
         <div className="glow-card flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-4">
           <Radial value={h.fill.now} high={fillHigh} color={ACCENT} />
           <div className="min-w-0">
@@ -163,11 +172,12 @@ function Body({ d, m, onEdit, reload }: { d: Data; m: MeasureState; onEdit: (s: 
               {h.to_date?.fill != null && d.to_date_period?.from !== d.period.from && <span>to date {pctText(h.to_date.fill)}</span>}
             </p>
           </div>
-        </div>
-        <KpiTile label="Average frequency" value={h.frequency.now == null ? "—" : `${h.frequency.now.toFixed(1)}x`} delta={est ? undefined : h.frequency} good="none" icon={Repeat} color="var(--c5)" basis={h.reach.basis}
+        </div>)}
+        </>}
+        <KpiTile label="Average frequency" value={h.frequency.now == null ? null : `${h.frequency.now.toFixed(1)}x`} delta={est ? undefined : h.frequency} good="none" icon={Repeat} color="var(--c5)" basis={h.reach.basis}
           range={est ? "at most: reach is a floor" : undefined} />
-        <KpiTile label="Cost per 1,000 reached" value={show(h.cost_per_1000_reached.now, "money", cur)} delta={est ? undefined : h.cost_per_1000_reached} good="down" icon={Gauge} color="var(--c7)" basis={h.reach.basis} range={est ? "at most" : undefined} />
-        <KpiTile label="Spend" value={show(h.spend.now, "money", cur, true)} delta={h.spend} good="none" icon={BadgeIndianRupee} color="var(--c1)"
+        <KpiTile label="Cost per 1,000 reached" value={h.cost_per_1000_reached.now == null ? null : show(h.cost_per_1000_reached.now, "money", cur)} delta={est ? undefined : h.cost_per_1000_reached} good="down" icon={Gauge} color="var(--c7)" basis={h.reach.basis} range={est ? "at most" : undefined} />
+        <KpiTile label="Spend" value={h.spend.now == null ? null : show(h.spend.now, "money", cur, true)} delta={h.spend} good="none" icon={BadgeIndianRupee} color="var(--c1)"
           sub={d.unplanned.share ? <span>{pctText(d.unplanned.share)} outside the plan</span> : undefined} />
       </div>
 
@@ -190,6 +200,7 @@ function Body({ d, m, onEdit, reload }: { d: Data; m: MeasureState; onEdit: (s: 
 
 function StageFunnel({ d }: { d: Data }) {
   const stages = d.stages.filter((s) => s.segments > 0);
+  const hideSize = useIsClient() && stages.every((s) => s.available == null);
   const top = Math.max(1, ...stages.map((s) => s.available ?? s.reached.high ?? s.reached.value ?? 0));
   const drop = (a: number | null | undefined, b: number | null | undefined) => (a && b != null ? b / a : null);
   return (
@@ -198,7 +209,7 @@ function StageFunnel({ d }: { d: Data }) {
       <CardContent className="space-y-4">
         {stages.map((s) => {
           const steps = [
-            { label: "Available", value: s.available, node: <span className="font-semibold tabular">{people(s.available)}</span>, note: s.available_note },
+            ...(hideSize ? [] : [{ label: "Available", value: s.available, node: <span className="font-semibold tabular">{people(s.available)}</span>, note: s.available_note }]),
             { label: "Reached", value: s.reached.value, node: <Reach m={s.reached} />, rate: s.fill, rateLabel: "fill" },
             { label: "Engaged", value: s.engaged.value, node: <span className="font-semibold tabular">{people(s.engaged.value)}</span>, rate: drop(s.reached.value, s.engaged.value), rateLabel: "clicks per person reached", note: s.engaged.note },
             { label: "Converted", value: s.converted.value, node: <span className="font-semibold tabular">{people(s.converted.value)}</span>, rate: drop(s.engaged.value, s.converted.value), rateLabel: "of clicks", note: s.converted.note },
@@ -211,10 +222,10 @@ function StageFunnel({ d }: { d: Data }) {
                 {s.available_overlap && <Tip content={<span className="block max-w-xs">{s.available_note}</span>}><span className="cursor-help"><Badge variant="warning">Segments may overlap</Badge></span></Tip>}
                 {s.sessions != null && <span className="ml-auto text-xs text-muted-foreground">{people(s.sessions)} site sessions{s.engaged_sessions != null ? `, ${people(s.engaged_sessions)} engaged` : ""}{s.ga4_basis === "estimated" ? " (estimated share)" : ""}</span>}
               </div>
-              <div className="grid gap-2 sm:grid-cols-4">
+              <div className={cn("grid gap-2", hideSize ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
                 {steps.map((st, i) => (
                   <div key={st.label} className="min-w-0">
-                    <p className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground"><span>{st.label}</span>{i > 0 && st.rate != null && <Tip content={st.rateLabel}><span className="cursor-help tabular">{i === 2 ? st.rate.toFixed(2) : pctText(st.rate)}</span></Tip>}</p>
+                    <p className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground"><span>{st.label}</span>{i > 0 && st.rate != null && <Tip content={st.rateLabel}><span className="cursor-help tabular">{st.label === "Engaged" ? st.rate.toFixed(2) : pctText(st.rate)}</span></Tip>}</p>
                     <p className="text-sm">{st.node}</p>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${Math.max(st.value ? 1.5 : 0, Math.min(100, ((st.value ?? 0) / top) * 100))}%`, background: s.color, opacity: 1 - i * 0.18 }} /></div>
                   </div>
@@ -232,12 +243,17 @@ function StageFunnel({ d }: { d: Data }) {
 function SegmentBoard({ d }: { d: Data }) {
   const [open, setOpen] = React.useState<string | null>(null);
   const cur = d.currency;
+  // For a client, columns that are empty in every row go: no sizes means no Available and no Pace, and Fill
+  // stays only while some row can show its share of the planned reach instead.
+  const client = useIsClient();
+  const noSize = client && d.segments.every((s) => s.available.value == null);
+  const noFill = noSize && d.segments.every((s) => s.vs_plan == null);
   return (
     <Card>
       <CardHeader><CardTitle>Planned segments</CardTitle><CardDescription>Each planned audience: how big it is, how many of its people were reached in {periodLabel(d.period)}, and where it is heading. The tick on a bar is the planned reach.</CardDescription></CardHeader>
       <CardContent className="overflow-x-auto p-0">
         <Table>
-          <THead><TR><TH>Segment</TH><TH className="text-right">Available</TH><TH className="text-right">Reached</TH><TH className="min-w-44">Fill</TH><TH className="text-right">Frequency</TH><TH className="text-right">Spend</TH><TH className="text-right">Per 1,000 reached</TH><TH>Pace</TH></TR></THead>
+          <THead><TR><TH>Segment</TH>{!noSize && <TH className="text-right">Available</TH>}<TH className="text-right">Reached</TH>{!noFill && <TH className="min-w-44">Fill</TH>}<TH className="text-right">Frequency</TH><TH className="text-right">Spend</TH><TH className="text-right">Per 1,000 reached</TH>{!noSize && <TH>Pace</TH>}</TR></THead>
           <TBody>
             {d.segments.map((s) => {
               const color = stageColor(s.funnel_stage), p = paceLine(s.pace, s.fill), isOpen = open === s.id;
@@ -257,25 +273,25 @@ function SegmentBoard({ d }: { d: Data }) {
                         </div>
                       </div>
                     </TD>
-                    <TD className="text-right">
+                    {!noSize && <TD className="text-right">
                       {s.available.value == null ? <Tip content="No available audience size has been entered for this segment, so its fill cannot be computed."><span className="cursor-help"><Badge variant="warning">No size</Badge></span></Tip> : (
                         <div><p className="font-semibold tabular">{people(s.available.value)}</p><p className="flex items-center justify-end gap-1 text-[11px] text-muted-foreground"><BasisBadge basis={s.available.basis} note={s.available.note} /><span className="max-w-32 truncate" title={s.available.note}>{s.available.note || "source not given"}</span></p></div>
                       )}
-                    </TD>
+                    </TD>}
                     <TD className="text-right"><Reach m={s.reached} /><div className="mt-0.5 flex justify-end"><BasisBadge basis={s.reached.value == null ? undefined : s.reached.basis} note={s.reached.note} /></div></TD>
-                    <TD>
+                    {!noFill && <TD>
                       {s.available.value == null ? <span className="text-xs text-muted-foreground">{s.vs_plan != null ? `${pctText(s.vs_plan)} of planned reach` : "—"}</span> : (
                         <div><FillBar fill={s.fill} high={s.fill_high} plan={s.planned_reach != null ? s.planned_reach / s.available.value : null} color={color} />
                           <p className="mt-1 flex justify-between text-xs tabular"><span className="font-semibold">{pctText(s.fill)}{s.fill_high != null && s.fill != null && s.fill_high > s.fill + 0.005 ? ` – ${pctText(s.fill_high)}` : ""}</span>{s.vs_plan != null && <span className="text-muted-foreground">{pctText(s.vs_plan)} of plan</span>}</p></div>
                       )}
-                    </TD>
+                    </TD>}
                     <TD className="text-right tabular">{s.frequency == null ? "—" : `${s.reached.basis === "estimated" ? "≤ " : ""}${s.frequency.toFixed(1)}x`}</TD>
                     <TD className="text-right tabular">{show(s.spend, "money", cur, true)}</TD>
                     <TD className="text-right tabular">{s.cost_per_1000_reached == null ? "—" : `${s.reached.basis === "estimated" ? "≤ " : ""}${show(s.cost_per_1000_reached, "money", cur)}`}</TD>
-                    <TD><Tip content={<span className="block max-w-xs">{p.tip}</span>}><span className={cn("cursor-help text-xs", p.tone === "warn" ? "font-semibold text-amber-600 dark:text-amber-400" : p.tone === "ok" ? "font-semibold text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>{p.text}</span></Tip></TD>
+                    {!noSize && <TD><Tip content={<span className="block max-w-xs">{p.tip}</span>}><span className={cn("cursor-help text-xs", p.tone === "warn" ? "font-semibold text-amber-600 dark:text-amber-400" : p.tone === "ok" ? "font-semibold text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>{p.text}</span></Tip></TD>}
                   </TR>
                   {isOpen && (
-                    <TR><TD colSpan={8} className="bg-muted/30">
+                    <TR><TD colSpan={8 - (noSize ? 2 : 0) - (noFill ? 1 : 0)} className="bg-muted/30">
                       <div className="space-y-2 py-1 text-sm">
                         <p className="text-xs text-muted-foreground">{s.reached.note}{s.notes ? ` ${s.notes}` : ""}</p>
                         {s.to_date && d.to_date_period && d.to_date_period.from !== d.period.from && <p className="text-xs">Flight to date ({periodLabel(d.to_date_period)}): <Reach m={s.to_date.reached} /> reached, fill {pctText(s.to_date.fill)}.</p>}
