@@ -16,7 +16,7 @@ import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/pe
 import { STAGES } from "@/lib/measure";
 import { cn } from "@/lib/utils";
 import { dayLabel, platformLabel, type CampaignRow, type PerfSummary } from "@/components/measure/perf/shared";
-import { DeltaChip, KpiTile, Method, PlatformChip, Segmented, SortTH, show, useSort } from "@/components/measure/perf/ui";
+import { DeltaChip, FoldRows, KpiTile, Method, PlatformChip, Segmented, SortTH, show, useSort } from "@/components/measure/perf/ui";
 import { CampaignDrawer } from "@/components/measure/perf/campaign-drawer";
 
 const ACCENT = "var(--m-builder)";
@@ -80,7 +80,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
       </div>
 
       {/* Campaigns run + pacing */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader><CardTitle>Campaigns run</CardTitle><CardDescription>{periodLabel(d.period)}</CardDescription></CardHeader>
           <CardContent>
@@ -132,7 +132,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
       </Card>
 
       {/* Platform + medium */}
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Card className="xl:col-span-3">
           <CardHeader><CardTitle>Spend by platform</CardTitle><CardDescription>Share, efficiency and change against the comparison period</CardDescription></CardHeader>
           <CardContent className="space-y-4">
@@ -156,7 +156,11 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
         <Card className="xl:col-span-2">
           <CardHeader><CardTitle>Spend by medium</CardTitle><CardDescription>Where the ads appeared</CardDescription></CardHeader>
           <CardContent>
-            {d.mediums.length ? <BarList color="var(--c3)" unit={unit} items={d.mediums.slice(0, 12).map((x) => ({ label: x.label, value: x.spend, sub: `${show(x.spend_share, "pct")} of spend · CTR ${show(x.ctr, "pct")} · ${show(x.cpa, "money", cur)} per conversion` }))} />
+            {d.mediums.length ? (
+              <FoldRows rows={d.mediums.slice(0, 12)} measure={(x) => x.spend}>
+                {(rows) => <BarList color="var(--c3)" unit={unit} items={rows.map((x) => ({ label: x.label, value: x.spend, sub: `${show(x.spend_share, "pct")} of spend · CTR ${show(x.ctr, "pct")} · ${show(x.cpa, "money", cur)} per conversion` }))} />}
+              </FoldRows>
+            )
               : <EmptyState title="No medium breakdown" body="The platforms' breakdown rows hold no medium for these campaigns." />}
           </CardContent>
         </Card>
@@ -167,7 +171,8 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
         <CardHeader><CardTitle>Funnel-stage split by platform</CardTitle><CardDescription>How each platform's spend divides between awareness, consideration, conversion and retargeting</CardDescription></CardHeader>
         <CardContent>
           <Chart spec={{ type: "stacked", x: "label", unit: unit as "₹" | "", height: 220,
-            data: d.stage_split.rows.map((r) => ({ label: r.label, ...Object.fromEntries(d.stage_split.stages.map((s) => [s || "none", r.by[s] ?? 0])) })),
+            // A platform with nothing in any stage (a feed that sent no spend) is an empty column: left out.
+            data: d.stage_split.rows.filter((r) => d.stage_split.stages.some((s) => r.by[s])).map((r) => ({ label: r.label, ...Object.fromEntries(d.stage_split.stages.map((s) => [s || "none", r.by[s] ?? 0])) })),
             series: d.stage_split.stages.map((s) => ({ key: s || "none", label: stageLabel(s), color: stage(s)?.color ?? "var(--c8)" })) }} />
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {d.stage_split.stages.map((s) => { const t = d.stage_split.rows.reduce((a, r) => a + (r.by[s] ?? 0), 0), all = d.stage_split.rows.reduce((a, r) => a + r.total, 0); return <span key={s}><StageTag k={s} /> <span className="tabular font-semibold text-foreground">{show(all ? t / all : null, "pct")}</span> of spend</span>; })}
@@ -178,7 +183,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
       <CampaignTable rows={d.campaigns} cur={cur} onOpen={onOpen} />
 
       {/* Trend, unusual days, movers */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Trend and unusual days</CardTitle><CardDescription>Direction inside the period, and days that the trend and the weekday pattern do not explain</CardDescription></CardHeader>
           <CardContent>

@@ -46,8 +46,8 @@ export function money(n: number | null | undefined, currency = "INR", short = fa
   const s = SYM[currency] ?? `${currency} `;
   if (short && currency === "INR") {
     const a = Math.abs(n);
-    if (a >= 1e7) return `${s}${(n / 1e7).toFixed(a >= 1e8 ? 1 : 2)} Cr`;
-    if (a >= 1e5) return `${s}${(n / 1e5).toFixed(a >= 1e6 ? 1 : 2)} L`;
+    if (a >= 1e7) return `${s}${(n / 1e7).toFixed(a >= 1e8 ? 1 : 2)}\u00a0Cr`; // non-breaking: "₹1.25 Cr" never wraps
+    if (a >= 1e5) return `${s}${(n / 1e5).toFixed(a >= 1e6 ? 1 : 2)}\u00a0L`;
     if (a >= 1e3) return `${s}${(n / 1e3).toFixed(1)}K`;
   }
   if (short) return `${s}${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n)}`;
@@ -68,7 +68,7 @@ export function num(v: number | null | undefined, unit: NumUnit, o: { currency?:
     : unit === "score" ? fmt(v, 1)
     : unit === "num" ? fmt(v, 2)
     : short && Math.abs(v) >= 100000 ? compact(v) : fmtInt(v);
-  return o.bound === "floor" ? `≥ ${s}` : o.bound === "ceiling" ? `up to ${s}` : s;
+  return o.bound === "floor" ? `≥\u00a0${s}` : o.bound === "ceiling" ? `up to ${s}` : s;
 }
 
 /** Rows whose measure is 0 or missing, set apart from the rest (order kept) so a list can fold them away. */

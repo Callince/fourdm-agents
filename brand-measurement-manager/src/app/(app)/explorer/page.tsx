@@ -17,7 +17,7 @@ import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, useMeasure, type MeasureState } from "@/lib/period";
 import { LENSES, type LensKey, type LensRow } from "@/lib/measure";
 import { DRILL_NEXT, METRICS, lensLabel, TIME_LENSES, metricOf, type LensResult, type MetricKey, type Significance } from "@/components/measure/perf/shared";
-import { GapNote, Method, Segmented, SigBadge, SortTH, show, useSort } from "@/components/measure/perf/ui";
+import { FoldRows, GapNote, Method, Segmented, SigBadge, SortTH, show, useSort } from "@/components/measure/perf/ui";
 
 const ACCENT = "var(--m-keywords)";
 const GROUPS = ["Where", "Structure", "Who", "What was said", "When"] as const;
@@ -198,6 +198,8 @@ function Result({ d, v, sig, sigLoading, sigError, mdef }: { d: LensResult; v: R
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {/* A row with neither the figure nor any spend folds away; a day or week in a timeline never does. */}
+          <FoldRows rows={sorted} measure={(r) => (time ? 1 : (r[v.metric] as number | null) || r.spend)}>{(visible) => (
           <div className="rounded-xl border">
             <Table>
               <thead className="[&_tr]:border-b"><tr>
@@ -207,7 +209,7 @@ function Result({ d, v, sig, sigLoading, sigError, mdef }: { d: LensResult; v: R
                 <th className="w-8" />
               </tr></thead>
               <TBody>
-                {sorted.map((r) => (
+                {visible.map((r) => (
                   <TR key={r.key} className="group cursor-pointer" tabIndex={0} role="button" aria-label={`Drill into ${r.label}`} onClick={() => drill(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); drill(r); } }}>
                     <TD className="min-w-44 max-w-80"><p className="truncate font-medium" title={r.label}>{r.label}</p>
                       {(d.lens === "adset" || d.lens === "ad") && <p className="truncate text-[11px] text-muted-foreground" title={r.key}>{r.key.split("::").slice(1, -1).join(" › ")}</p>}</TD>
@@ -223,6 +225,7 @@ function Result({ d, v, sig, sigLoading, sigError, mdef }: { d: LensResult; v: R
               </TBody>
             </Table>
           </div>
+          )}</FoldRows>
           {next.length > 1 && sorted.length > 0 && (
             <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">After choosing a row you can also regroup by
               {next.map((n) => <Badge key={n} variant="outline" className="cursor-pointer hover:bg-muted" role="button" tabIndex={0} onClick={() => v.set({ lens: n })} onKeyDown={(e) => { if (e.key === "Enter") v.set({ lens: n }); }}>{lensName(n)}</Badge>)}</p>

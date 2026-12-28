@@ -79,16 +79,18 @@ export function WaitingCard({ label, missing, dense }: { label: string; missing:
   );
 }
 
-/** A ranked list whose zero rows fold under "Show N with nothing recorded" (0 may mean the source sent nothing). */
-export function FoldRows<T>({ rows, measure, render }: { rows: T[]; measure: (r: T) => number | null | undefined; render: (r: T) => React.ReactNode }) {
+/**
+ * A ranked list or table whose zero rows fold under "Show N with nothing recorded" (0 may mean the source sent
+ * nothing). `children` draws the rows it is given: the non-zero ones, then the folded ones once opened.
+ */
+export function FoldRows<T>({ rows, measure, children }: { rows: T[]; measure: (r: T) => number | null | undefined; children: (visible: T[]) => React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   const { shown, folded } = foldZero(rows, measure);
   return (
     <>
-      {shown.map(render)}
-      {folded.length > 0 && open && folded.map(render)}
+      {children(open ? [...shown, ...folded] : shown)}
       {folded.length > 0 && (
-        <button type="button" className="mt-1 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <button type="button" className="mt-2 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           {open ? "Hide the rows with nothing recorded" : `Show ${folded.length} with nothing recorded`}
         </button>
       )}
