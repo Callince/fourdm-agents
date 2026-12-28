@@ -16,7 +16,7 @@ const Input = z.object({
 export const POST = publicRoute(async ({ req }) => {
   const input = await body(req, Input);
   const existing = await sysOne<{ n: number }>(`select count(*)::int n from users`);
-  if ((existing?.n ?? 0) > 0) throw conflict("This Campaign Manager workspace is already set up", "Sign in instead, or ask your agency admin for an invite.");
+  if ((existing?.n ?? 0) > 0) throw conflict("This Performance Audit Manager workspace is already set up", "Sign in instead, or ask your agency admin for an invite.");
   const user = await sysTx(async (q) => {
     const a = await q.one<{ id: string }>(`insert into agencies (name) values ($1) returning id`, [input.agencyName]);
     return q.one<{ id: string; agency_id: string }>(

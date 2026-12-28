@@ -169,7 +169,7 @@ export function AppShell({ auth, children }: { auth: ShellAuth; children: React.
           <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/80 px-4 py-3 backdrop-blur lg:hidden">
             <button onClick={() => setOpen(true)} className="rounded-lg p-2 hover:bg-muted" aria-label="Open navigation"><Menu className="size-5" /></button>
             <Logo compact />
-            <span className="truncate text-sm font-semibold">{active?.name ?? "Campaign Manager"}</span>
+            <span className="truncate text-sm font-semibold">{active?.name ?? "Content Generation Manager"}</span>
           </header>
           {active?.isDemo && (
             <div className="border-b bg-secondary/60 px-4 py-1.5 text-center text-xs font-medium text-secondary-foreground">
