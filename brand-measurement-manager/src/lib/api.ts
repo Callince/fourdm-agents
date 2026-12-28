@@ -71,7 +71,9 @@ export function useApi<T>(url: string | null, opts: { poll?: number } = {}): Api
   const [error, setError] = useState<ApiClientError | null>(null);
   const [loading, setLoading] = useState<boolean>(!!url);
   const [tick, setTick] = useState(0);
-  const first = useRef(true);
+  // The URL the current answer is for. `loading` turns on for a new URL (a changed period, say) but not for a poll or a
+  // reload of the same one, and `data` keeps the old answer meanwhile, so a page can show either.
+  const loadedFor = useRef<string | null>(null);
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export function useApi<T>(url: string | null, opts: { poll?: number } = {}): Api
       return;
     }
     const ac = new AbortController();
-    if (first.current) setLoading(true);
+    if (loadedFor.current !== url) setLoading(true);
     api
       .get<T>(url, ac.signal)
       .then((d) => {
@@ -93,15 +95,11 @@ export function useApi<T>(url: string | null, opts: { poll?: number } = {}): Api
       .finally(() => {
         if (!ac.signal.aborted) {
           setLoading(false);
-          first.current = false;
+          loadedFor.current = url;
         }
       });
     return () => ac.abort();
   }, [url, tick]);
-
-  useEffect(() => {
-    first.current = true;
-  }, [url]);
 
   useEffect(() => {
     if (!opts.poll || !url) return;

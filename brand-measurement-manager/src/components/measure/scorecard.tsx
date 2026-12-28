@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, MessagesSquare, Sparkles } from "lucide-react";
+import { ArrowRight, Loader2, MessagesSquare, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,11 +36,13 @@ export function Scorecard() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="font-display text-xl font-bold">Brand scorecard</h2>
-          <p className="text-sm text-muted-foreground">{m.period ? periodLabel(m.period) : ""}{m.compare ? ` · against ${periodLabel(m.compare)}` : ""}</p>
+          <p className="text-sm text-muted-foreground">{m.period ? periodLabel(m.period) : ""}{m.compare ? ` · against ${periodLabel(m.compare)}` : ""}
+            {state.loading && <span className="ml-2 inline-flex items-center gap-1 align-middle text-xs text-primary" aria-live="polite"><Loader2 className="size-3.5 animate-spin" /> Loading figures for this period…</span>}</p>
         </div>
         <MeasureBar m={m} />
       </div>
-      {state.loading && !d ? <LoadingBlock rows={6} /> : state.error && !d ? <ErrorState error={state.error} onRetry={state.reload} /> : d ? (
+      {/* A changed period loads afresh: the old period's figures never sit under the new period's label. */}
+      {state.loading ? <LoadingBlock rows={6} /> : state.error && !d ? <ErrorState error={state.error} onRetry={state.reload} /> : d ? (
         <>
           <Card className="overflow-hidden border-0 text-white shadow-lg" style={{ background: "linear-gradient(135deg, var(--m-settings), var(--m-overview))" }}>
             <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
