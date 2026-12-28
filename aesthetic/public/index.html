@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aesthetic+</title>
+<meta name="description" content="Six specialist agents redesign how a website looks and feels, from measurements of the site and the category's best work.">
+<meta name="theme-color" content="#f5f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12110f" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=Instrument+Serif:ital@0;1&display=swap">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23111318'/><path d='M10 23L16 8l6 15' stroke='%23f5f6f8' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12.6 18.4h6.8' stroke='%23e8734a' stroke-width='2.6' stroke-linecap='round'/></svg>">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -29,8 +35,16 @@
 <!-- ============================ FORM 1 ============================ -->
 <section class="view on" id="view-new">
   <div class="hero">
-    <h1>Six specialists redesign how your site looks and feels</h1>
-    <p>Selenium opens your site in a real Chrome and measures its typography, its rhythm, every button and its true hover and focus states, the scroll timeline of every section and its whole aesthetic layer — on a desktop and on a phone. Scrapy and a second browser assemble fifty to sixty reference sites for your category: the market leaders, the global leaders, the award winners, the galleries, European brands and the developer sources. Then six agents, each on a model you choose, design five or six fully specified options for each aspect — and take any one of them down to shippable code.</p>
+    <span class="eyebrow">Look &amp; feel studio</span>
+    <h1>Six specialists redesign how your site <em>looks and feels</em></h1>
+    <div class="hero-grid">
+      <p class="lead">Measurements of your own site, a corpus of the best work in your category, and six specialist agents — each designing five or six fully specified options you can see, compare and take down to shippable code.</p>
+      <ol class="steps">
+        <li><span>01</span><div><b>Measure</b><p>Selenium opens your site in a real Chrome, on a desktop and on a phone: type, rhythm, every button with its true hover and focus states, and the scroll timeline of each section.</p></div></li>
+        <li><span>02</span><div><b>Reference</b><p>Scrapy and a second browser assemble fifty to sixty reference sites for your category — market and global leaders, award winners, galleries, European brands.</p></div></li>
+        <li><span>03</span><div><b>Design</b><p>Six agents, each on a model you choose, design the options for every aspect; the Design visualiser then turns your choices into pages, a website and a Figma file.</p></div></li>
+      </ol>
+    </div>
   </div>
 
   <form id="form" class="card" autocomplete="off">
@@ -81,7 +95,7 @@
       </details>
 
       <div class="actions">
-        <button class="primary" type="submit" id="go">Run the study</button>
+        <button class="primary" type="submit" id="go">Run the study <span aria-hidden="true">→</span></button>
         <span class="muted small" id="goNote"></span>
       </div>
     </div>
