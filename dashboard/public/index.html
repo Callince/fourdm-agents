@@ -63,9 +63,14 @@
     background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='4' y='4' width='92' height='92' rx='18' fill='%23FFD23F' stroke='white' stroke-width='8'/><path d='M26 52l16 16 32-36' fill='none' stroke='%23000' stroke-width='12'/></svg>") center/contain no-repeat}
   .onb:hover::after{rotate:0deg;scale:1.08}
   .onb > *{position:relative;z-index:1}
+  /* the banner can be hidden for good (this browser): the Onboard a client tab does the same job */
+  .onbw{position:relative;margin-bottom:22px}.onbw .onb{margin-bottom:0}
+  .onbw .x{position:absolute;z-index:2;top:-11px;right:-9px;width:30px;height:30px;border:var(--bd);border-radius:50%;background:var(--slab);color:var(--ink);font:900 17px/1 var(--font);cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+  .onbw .x:hover{background:var(--red)}
 
   /* ---- find bar ---- */
   .bar{background:var(--slab);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:12px;margin-bottom:14px}
+  @media (min-width:641px){.bar{position:sticky;top:12px;z-index:5}}   /* search stays in reach while scrolling 30 apps */
   .bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .srch{flex:1;min-width:220px;position:relative;display:flex}
   .srch input{flex:1;width:100%;border:var(--bd);border-radius:var(--r-md);-webkit-appearance:none;appearance:none;background:var(--paper);padding:11px 46px 11px 14px;font:inherit;font-weight:700;font-size:16px;color:var(--ink)}
@@ -99,8 +104,8 @@
   .card{position:relative;overflow:hidden;padding:16px 16px 12px;cursor:pointer;color:var(--ink);background:var(--slab);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh);min-height:214px;display:flex;flex-direction:column;gap:7px;transition:transform .1s,box-shadow .1s}
   .card:hover{transform:translate(-3px,-3px);box-shadow:var(--sh-lg)}
   .card:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
-  .card::before{content:"";position:absolute;z-index:0;width:132px;height:132px;right:-58px;top:26px;border-radius:50%;background:var(--dc);border:var(--bd)}
-  .card::after{content:attr(data-ic);position:absolute;z-index:0;width:86px;right:-20px;top:50px;font-size:68px;line-height:84px;text-align:center;pointer-events:none;rotate:-12deg;filter:drop-shadow(3px 3px 0 var(--ink));transition:rotate .6s,scale .6s}
+  .card::before{content:"";position:absolute;z-index:0;width:132px;height:132px;right:-58px;top:62px;border-radius:50%;background:var(--dc);border:var(--bd)}
+  .card::after{content:attr(data-ic);position:absolute;z-index:0;width:86px;right:-20px;top:86px;font-size:68px;line-height:84px;text-align:center;pointer-events:none;rotate:-12deg;filter:drop-shadow(3px 3px 0 var(--ink));transition:rotate .6s,scale .6s}
   .card:hover::after{rotate:0deg;scale:1.08}
   .card > *{position:relative;z-index:1}
   .card.off{background:var(--sleep)}
@@ -114,7 +119,7 @@
   .stat.busy::before{background:var(--yellow);animation:blink .8s steps(1) infinite}
   @keyframes blink{50%{background:var(--ink)}}
   .card .top kbd{margin-left:auto;background:var(--yellow)}
-  .nm{font-weight:900;font-stretch:108%;font-size:19px;letter-spacing:-.01em;line-height:1.1;margin-top:4px;padding-right:66px}
+  .nm{font-weight:900;font-stretch:108%;font-size:19px;letter-spacing:-.01em;line-height:1.1;margin-top:4px;padding-right:28px}   /* clears the disc, which starts narrow at this height */
   .ds{font-size:13.5px;font-weight:500;padding-right:66px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .tags{display:flex;gap:5px;flex-wrap:wrap;padding-right:66px}
   .tags span{font-size:11.5px;font-weight:800;border:2px solid var(--ink);border-radius:var(--pill);padding:0 8px;background:var(--c)}
@@ -136,7 +141,8 @@
   .toast.bad{background:var(--red);color:var(--ink);box-shadow:var(--sh)}
   @media (max-width:640px){
     .hero{padding:20px 16px 22px}.hero .in{gap:14px;align-items:center}.hero .mark{width:46px;height:46px;padding:6px;gap:4px}
-    .hero .mark + div{flex:1;min-width:0}.hero h1{font-size:34px}.hero p{font-size:14px}.hero .right{margin-left:0}
+    .hero .mark + div{flex:1;min-width:0}.hero h1{font-size:34px}.hero p{display:none}.hero .right{margin-left:0}
+    .ring{display:none}                                     /* the Awake chip under the search shows the same count */
     .tabs{flex-wrap:wrap}.tabs a{padding:8px 12px;font-size:13px}
     main{padding:18px 14px 80px}
     .onb{padding-right:22px}.onb::after{display:none}.onb .go{margin-left:0}
@@ -167,10 +173,13 @@
 </header>
 <iframe id="onb" title="Onboard a client" hidden></iframe>
 <main id="apps">
-  <a class="onb adm" href="#onboard" hidden>
-    <div><b>New client? One brief sets up six tools.</b><small>Connect Search Console, GA4 and the ad accounts once, then press Implement.</small></div>
-    <span class="go">Start onboarding</span>
-  </a>
+  <div class="onbw adm" id="onbw" hidden>
+    <a class="onb" href="#onboard">
+      <div><b>New client? One brief sets up six tools.</b><small>Connect Search Console, GA4 and the ad accounts once, then press Implement.</small></div>
+      <span class="go">Start onboarding</span>
+    </a>
+    <button class="x" id="onbx" title="Hide this banner (Onboard a client stays in the top bar)" aria-label="Hide the onboarding banner">×</button>
+  </div>
   <div class="bar">
     <div class="row">
       <label class="srch"><input id="q" type="search" placeholder="Find an app or department" aria-label="Find an app" aria-keyshortcuts="/" autocomplete="off"><kbd title="Press / to search">/</kbd></label>
@@ -330,6 +339,9 @@ async function start(){
   // A department with no entry in LOOK still gets a look.
   DEPTS = j.departments.map(d => ({ ...d, ...(LOOK[d.id] || { e:'🗂️', c:ADMIN_ONLY.c }) }));
   document.querySelectorAll('.adm').forEach(el => el.hidden = !ME.isAdmin);
+  const ONB = 'dash.onbHidden';
+  try { if (localStorage.getItem(ONB)) $('#onbw').hidden = true; } catch {}
+  $('#onbx').onclick = () => { $('#onbw').hidden = true; try { localStorage.setItem(ONB, '1'); } catch {} toast('Banner hidden. Onboard a client is in the top bar.'); };
   const dept = DEPTS.find(d => d.id === ME.department);
   $('#who').innerHTML = `${ME.picture ? `<img src="${esc(ME.picture)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${esc(ME.name[0].toUpperCase())}</span>`}
     <div>${esc(ME.name)}<small>${[ME.isAdmin ? 'Admin' : '', dept ? dept.name : ''].filter(Boolean).map(esc).join(', ')}</small></div>

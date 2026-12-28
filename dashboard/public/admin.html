@@ -50,7 +50,8 @@
   .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
   .btn:active{transform:translate(3px,3px);box-shadow:none}
   .btn.primary{background:var(--yellow);border-width:3px}
-  .btn.danger{background:var(--red)}
+  .btn.danger{color:#B3140C}   /* quiet until pointed at: a red block on every row shouted over the rest of the table */
+  .btn.danger:hover:not([disabled]){background:var(--red);color:var(--ink)}
   .btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
   .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
   .acts{display:flex;gap:8px;justify-content:flex-end}
