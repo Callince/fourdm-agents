@@ -75,7 +75,7 @@ function Body({ d, m, reload }: { d: Data; m: MeasureState; reload: () => void }
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <KpiTile label="Narratives in play" value={String(t.in_play.now ?? 0)} delta={t.in_play} good="none" icon={Layers} color="var(--c2)" sub={<span>{d.classified.distinct} distinct messages</span>} />
-        <KpiTile label="Spend on working narratives" value={pctText(t.working_spend_share.now, 0)} delta={t.working_spend_share} icon={ThumbsUp} color="var(--c5)"
+        <KpiTile label="Spend on working narratives" value={t.working_spend_share.now == null ? null : pctText(t.working_spend_share.now, 0)} delta={t.working_spend_share} icon={ThumbsUp} color="var(--c5)"
           sub={t.judged_spend_share != null ? <span>{pctText(t.judged_spend_share, 0)} of spend has a verdict</span> : undefined} />
         <KpiTile label="Best narrative" value={t.best ? t.best.label : "None yet"} icon={Trophy} color="var(--c4)"
           sub={t.best?.lead ? <span>{platformLabel(t.best.platform)} · {t.best.lead.label.toLowerCase()} {signed(t.best.lead.delta)} vs the rest</span> : <span>no narrative clearly beats the rest</span>} />

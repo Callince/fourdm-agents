@@ -10,13 +10,13 @@ import { Guard } from "@/components/ui/states";
 import { PALETTE } from "@/components/ui/charts";
 import { api, useApi } from "@/lib/api";
 import { useCanEdit } from "@/components/shell/app-shell";
-import { cn, compact, fmtInt } from "@/lib/utils";
+import { cn, compact, fmtInt, num } from "@/lib/utils";
 import type { CrawlState, FlowView, Idx, Rate, Sig } from "./types";
 import { PAGE_TYPE_LABEL } from "./types";
 
-export const pctText = (v: number | null | undefined, digits?: number) => (v == null ? "—" : `${(v * 100).toFixed(digits ?? (Math.abs(v) < 0.1 ? 1 : 0))}%`);
+export const pctText = (v: number | null | undefined, digits?: number) => (digits == null ? num(v, "pct") : v == null ? "—" : `${(v * 100).toFixed(digits)}%`);
 export const secsText = (v: number | null | undefined) => (v == null ? "—" : v >= 90 ? `${(v / 60).toFixed(1)} min` : `${Math.round(v)} s`);
-export const numText = (v: number | null | undefined) => (v == null ? "—" : v >= 100000 ? compact(v) : fmtInt(Math.round(v)));
+export const numText = (v: number | null | undefined) => num(v == null ? v : Math.round(v), "int", { short: true });
 /** Own keys only: a page called "constructor" or "toString" must not pick up an object method. */
 export const typeLabel = (k: string) => (Object.prototype.hasOwnProperty.call(PAGE_TYPE_LABEL, k) ? PAGE_TYPE_LABEL[k] : String(k ?? ""));
 

@@ -27,18 +27,18 @@ export function AchievementsTab({ a, onOpenAi }: { a: SeoAchievements; onOpenAi?
         </p>
       </div>
       <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-3">
-        <Tile {...t} label="Non-brand clicks" value={int(V.non_brand?.clicks.vs_compare.now, true)} two={V.non_brand?.clicks} icon={MousePointerClick} color="var(--c1)"
+        <Tile {...t} label="Non-brand clicks" value={V.non_brand?.clicks.vs_compare.now == null ? null : int(V.non_brand.clicks.vs_compare.now, true)} missing="Search Console has no rows for this period." two={V.non_brand?.clicks} icon={MousePointerClick} color="var(--c1)"
           sub={V.available ? <>People who did not search for the brand and still arrived.</> : <>Search Console has no rows for this period.</>} />
-        <Tile {...t} label="Impressions" value={int(V.totals?.impressions.vs_compare.now, true)} two={V.totals?.impressions} icon={Eye} color="var(--c2)"
+        <Tile {...t} label="Impressions" value={V.totals?.impressions.vs_compare.now == null ? null : int(V.totals.impressions.vs_compare.now, true)} missing="Search Console has no rows for this period." two={V.totals?.impressions} icon={Eye} color="var(--c2)"
           sub={V.source === "query_rows" ? <>{V.source_label}</> : undefined} />
-        <Tile {...t} hasBaseline={false} label={R.implicit ? "Top queries on page one" : "Keywords on page one"} value={R.available ? int(R.page_one.now) : "—"} cmp={R.available ? R.page_one : null} icon={Search} color="var(--c3)"
+        <Tile {...t} hasBaseline={false} label={R.implicit ? "Top queries on page one" : "Keywords on page one"} value={R.available && R.page_one.now != null ? int(R.page_one.now) : null} missing="No position reading in this period." cmp={R.available ? R.page_one : null} icon={Search} color="var(--c3)"
           sub={R.available ? <>{int(R.page_one.before)} at the start of the period, of {int(R.tracked)} {R.implicit ? "queries read" : "tracked"}.</> : <>No position reading in this period.</>} />
-        <Tile {...t} label="Organic key events" value={int(TV.organic?.key_events.vs_compare.now, true)} two={TV.organic?.key_events} icon={Target} color="var(--c4)"
+        <Tile {...t} label="Organic key events" value={TV.organic?.key_events.vs_compare.now == null ? null : int(TV.organic.key_events.vs_compare.now, true)} missing="GA4 has no rows for this period." two={TV.organic?.key_events} icon={Target} color="var(--c4)"
           sub={TV.organic ? <>{int(TV.organic.leads.vs_compare.now)} of them leads.</> : <>GA4 has no rows for this period.</>} />
-        <Tile {...t} hasBaseline={false} label="Equivalent media value" value={cash(mv.value, mv.currency)} cmp={mv.value == null ? undefined : { now: mv.value, before: mv.before, change: mv.change }} icon={Wallet} color="var(--c5)"
+        <Tile {...t} hasBaseline={false} label="Equivalent media value" value={mv.value == null ? null : cash(mv.value, mv.currency)} missing={mv.gap ?? undefined} cmp={mv.value == null ? undefined : { now: mv.value, before: mv.before, change: mv.change }} icon={Wallet} color="var(--c5)"
           basis="estimated" note={mv.note ?? mv.gap ?? undefined} range={mv.value != null ? `range ${cash(mv.low, mv.currency)} – ${cash(mv.high, mv.currency)}` : undefined}
           sub={mv.value == null ? <>{mv.gap ?? "Not available."}</> : undefined} />
-        <Tile {...t} hasBaseline={false} label="Referring domains gained" value={AU.available && AU.net != null ? `${AU.net > 0 ? "+" : ""}${int(AU.net)}` : "—"} cmp={AU.available ? AU.net_delta : undefined} icon={Link2} color="var(--c6)"
+        <Tile {...t} hasBaseline={false} label="Referring domains gained" value={AU.available && AU.net != null ? `${AU.net > 0 ? "+" : ""}${int(AU.net)}` : null} missing={AU.gaps[0] ?? "No authority snapshots are stored."} cmp={AU.available ? AU.net_delta : undefined} icon={Link2} color="var(--c6)"
           basis={AU.available ? "estimated" : undefined} note="Counts from a third-party link index, between the snapshot at the start of the period and the one at its end."
           sub={AU.available ? <>{int(AU.ref_domains.before)} → {int(AU.ref_domains.now)} referring domains.</> : <>{AU.gaps[0] ?? "No authority snapshots are stored."}</>} />
       </div>
@@ -162,7 +162,7 @@ function Outcome({ a }: { a: SeoAchievements }) {
         <p className="mt-1 text-xs text-muted-foreground">{mv.value != null ? mv.note : mv.gap}</p>
         {mv.top.length > 0 && (
           <ul className="mt-2 space-y-1 text-xs">{mv.top.slice(0, 4).map((q) => (
-            <li key={q.query} className="flex items-center justify-between gap-3"><span className="truncate">“{q.query}” <span className="text-muted-foreground">· {int(q.clicks)} clicks at {cash(q.cpc, mv.currency, false)} ({q.match === "exact" ? "its own CPC" : q.match === "nearest" ? `CPC of “${q.matched_term}”` : "an average CPC"})</span></span><span className="font-semibold tabular">{cash(q.value, mv.currency)}</span></li>
+            <li key={q.query} className="flex items-center justify-between gap-3"><span className="truncate" title={`“${q.query}” · ${int(q.clicks)} clicks`}>“{q.query}” <span className="text-muted-foreground">· {int(q.clicks)} clicks at {cash(q.cpc, mv.currency, false)} ({q.match === "exact" ? "its own CPC" : q.match === "nearest" ? `CPC of “${q.matched_term}”` : "an average CPC"})</span></span><span className="shrink-0 font-semibold tabular">{cash(q.value, mv.currency)}</span></li>
           ))}</ul>
         )}
       </div>
