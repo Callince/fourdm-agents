@@ -4,7 +4,10 @@ import * as D from "@radix-ui/react-dialog";
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronDown, Info, Minus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tip } from "@/components/ui/tooltip";
-import { cn, num } from "@/lib/utils";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { useCanEdit, useIsClient } from "@/components/shell/app-shell";
+import { cn, foldZero, num } from "@/lib/utils";
 import type { Basis, Delta } from "@/lib/measure";
 import { PLATFORM_COLOR, SIG_BADGE, platformLabel, type MetricUnit, type SigRow } from "./shared";
 
@@ -13,7 +16,8 @@ export const show = (v: number | null | undefined, unit: MetricUnit, currency = 
 
 /** Change against the comparison period, coloured by whether up is good. */
 export function DeltaChip({ d, good = "up", className, compactText }: { d: Delta | null | undefined; good?: "up" | "down" | "none"; className?: string; compactText?: boolean }) {
-  if (!d || d.change == null) return <span className={cn("text-xs text-muted-foreground", className)}>{compactText ? "—" : d && d.before == null ? "no comparison" : "—"}</span>;
+  // A card shows no chip without a comparison; a table or list cell keeps the usual "—" for a missing value.
+  if (!d || d.change == null) return compactText ? <span className={cn("text-xs text-muted-foreground", className)}>—</span> : null;
   const c = d.change, flat = Math.abs(c) < 0.0005;
   const positive = good === "none" || flat ? null : (c > 0) === (good === "up");
   const Icon = flat ? Minus : c > 0 ? ArrowUpRight : ArrowDownRight;
@@ -30,24 +34,64 @@ export function BasisBadge({ basis, note }: { basis?: Basis; note?: string }) {
   return note ? <Tip content={<span className="block max-w-xs">{note}</span>}><span className="cursor-help">{b}</span></Tip> : b;
 }
 
-export function KpiTile({ label, value, delta, good, icon: Icon, color, sub, basis, note, range }: {
-  label: string; value: string; delta?: Delta | null; good?: "up" | "down" | "none"; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; color: string;
-  sub?: React.ReactNode; basis?: Basis; note?: string; range?: string;
+export type Missing = { reason: string; action?: { label: string; href?: string; onClick?: () => void } };
+
+/**
+ * The headline card every page uses. `value: null` is a missing figure: a client never sees the card; staff see the
+ * waiting card with the reason (and the fix, when they may edit).
+ */
+export function KpiTile({ label, value, delta, good, icon: Icon, color, sub, basis, note, range, missing }: {
+  label: string; value: string | null; delta?: Delta | null; good?: "up" | "down" | "none"; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; color: string;
+  sub?: React.ReactNode; basis?: Basis; note?: string; range?: string; missing?: Missing;
 }) {
+  const client = useIsClient();
+  if (value == null) return client ? null : <WaitingCard label={label} missing={missing ?? { reason: "Not measured for this period" }} />;
   return (
     <div className="glow-card flex min-w-0 items-start gap-3 rounded-2xl border bg-card p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)` }}><Icon className="size-5" style={{ color }} /></span>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="truncate">{label}</span><BasisBadge basis={basis} note={note} /></p>
-        <p className="font-display text-2xl font-bold leading-tight tabular">{value}</p>
+        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="truncate" title={label}>{label}</span><BasisBadge basis={basis} note={note} /></p>
+        <p className="whitespace-nowrap font-display text-2xl font-bold leading-tight tabular">{value}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-          {delta !== undefined && <DeltaChip d={delta} good={good} />}
+          {delta && <DeltaChip d={delta} good={good} />}
           {delta?.change != null && delta.before != null && <span className="truncate">vs comparison</span>}
-          {range && <span className="tabular">{range}</span>}
+          {range && <span className="whitespace-nowrap tabular">{range}</span>}
           {sub}
         </div>
       </div>
     </div>
+  );
+}
+
+/** Staff only: a figure that cannot be shown yet, why, and the button that fixes it (for those who may edit). */
+export function WaitingCard({ label, missing, dense }: { label: string; missing: Missing; dense?: boolean }) {
+  const canEdit = useCanEdit();
+  const a = canEdit ? missing.action : undefined;
+  return (
+    <div className={cn("flex min-w-0 flex-col items-start gap-1.5 border border-dashed bg-muted/30 text-muted-foreground", dense ? "h-full rounded-none border-0 px-4 py-3" : "rounded-2xl p-4")}>
+      <p className="truncate text-xs font-medium" title={label}>{label}</p>
+      <p className="text-xs leading-snug">{missing.reason}</p>
+      {a && (a.href
+        ? <Button asChild size="sm" variant="outline"><Link href={a.href}>{a.label}</Link></Button>
+        : <Button size="sm" variant="outline" onClick={a.onClick}>{a.label}</Button>)}
+    </div>
+  );
+}
+
+/** A ranked list whose zero rows fold under "Show N with nothing recorded" (0 may mean the source sent nothing). */
+export function FoldRows<T>({ rows, measure, render }: { rows: T[]; measure: (r: T) => number | null | undefined; render: (r: T) => React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
+  const { shown, folded } = foldZero(rows, measure);
+  return (
+    <>
+      {shown.map(render)}
+      {folded.length > 0 && open && folded.map(render)}
+      {folded.length > 0 && (
+        <button type="button" className="mt-1 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? "Hide the rows with nothing recorded" : `Show ${folded.length} with nothing recorded`}
+        </button>
+      )}
+    </>
   );
 }
 
