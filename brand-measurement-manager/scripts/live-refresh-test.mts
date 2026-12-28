@@ -108,6 +108,27 @@ void live.then(() => (liveDone = true));
 await pullAll(t);
 assert.ok(liveDone, "a full pull started during a refresh ran after it");
 
+// 5. The five-minute pass: brands whose brief runs today, backing off after a failure.
+const { liveRefresh, freshAt } = await import("@/server/connect/api");
+const ended = (await createTenant(agencyId, { name: "Ended Brand", domain: "ended.example", industry: "Test", isDemo: false })).id;
+await sys(`insert into campaigns (tenant_id, name, brand, start_date, end_date) values ($1, 'Ended brief', 'Ended', $2, $3)`, [ended, D(-30), D(-1)]);
+await tx([ended], (q) => putCredential(q, ended, "windsor", { api_key: "test-key-for-the-local-stand-in-0002" }));
+await Store.saveConnection(ended, "meta_ads", "windsor", [{ id: "act_111", name: "Ended Meta" }]);
+await Store.setStatus(ended, "meta_ads", "ready");
+flags.metaSpend = 150;
+const now = Date.now();
+assert.deepEqual(await liveRefresh(now), { brands: 1, refreshed: 1, changed: 1, failed: 0 }, "the live brand is refreshed and its new spend noticed; the ended brief is left alone");
+assert.deepEqual((await ads("meta", TODAY)).map((x) => x.spend), [150], "today's new spend is stored");
+assert.deepEqual(await liveRefresh(now), { brands: 1, refreshed: 1, changed: 0, failed: 0 }, "nothing new: no totals rebuild");
+const fresh = await freshAt(t);
+assert.ok(fresh && Date.now() - Date.parse(fresh) < 120e3, `the brand shows when it was last updated (${fresh})`);
+flags.down = true;
+assert.deepEqual(await liveRefresh(now), { brands: 1, refreshed: 1, changed: 0, failed: 1 }, "Windsor failing is a failed refresh");
+assert.deepEqual(await liveRefresh(now + 4 * 60e3), { brands: 1, refreshed: 0, changed: 0, failed: 0 }, "four minutes after a failure the brand waits");
+flags.down = false;
+assert.deepEqual(await liveRefresh(now + 6 * 60e3), { brands: 1, refreshed: 1, changed: 0, failed: 0 }, "after five minutes it is tried again");
+assert.equal(await freshAt(ended), (await Store.listConnections(ended))[0].config?.last_pull?.at ?? null, "a brand that was never refreshed shows its last pull");
+
 console.log("THE FIVE-MINUTE REFRESH READS TODAY WITHOUT WIPING ANYTHING");
 server.close();
 process.exit(0);

@@ -37,7 +37,7 @@ export type Gap = { kind: string; from: string; to: string; why: string; tries: 
  * on from there instead of starting again. Cleared when the pull ends. `gaps`: see Gap.
  */
 /** `leads`: what the last lead-sheet load mapped (lead_sheet connection only). */
-export type ConnConfig = { leads?: Record<string, unknown> | null; last_pull?: LastPull; /** the brief-brief dates this source was last read for in full */ brief_span?: { from: string; to: string; ok: boolean; at: string } | null; resume?: { at: string; days: number; done: Record<string, number> } | null; gaps?: Gap[] | null; /** the exact days the stored platform totals cover */ totals_span?: { from: string; to: string } | null };
+export type ConnConfig = { leads?: Record<string, unknown> | null; last_pull?: LastPull; /** the brief-brief dates this source was last read for in full */ brief_span?: { from: string; to: string; ok: boolean; at: string } | null; resume?: { at: string; days: number; done: Record<string, number> } | null; gaps?: Gap[] | null; /** the exact days the stored platform totals cover */ totals_span?: { from: string; to: string } | null; /** the last good five-minute refresh (connect/api liveRefresh) */ live_at?: string };
 export type Connection = {
   key: string; route: Route; accounts: Account[]; status: "pending" | "checking" | "ready" | "error"; check_result: CheckResult | null; config: ConnConfig; updated_at: string;
 };

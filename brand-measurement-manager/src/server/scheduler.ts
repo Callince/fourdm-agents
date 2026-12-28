@@ -72,6 +72,17 @@ export function startScheduler() {
       }
     })();
   }, 10 * 60_000).unref?.();
+  // Every five minutes: yesterday and today for each brand whose brief runs today (connect/api liveRefresh). Off with BMM_LIVE=off.
+  let living = false;
+  setInterval(() => {
+    if (living || process.env.BMM_LIVE === "off") return;
+    living = true;
+    void import("./connect/api")
+      .then((api) => api.liveRefresh())
+      .then((r) => { if (r.failed) record("five-minute refresh", false, `${r.failed} of ${r.brands} brand(s) could not be refreshed`); })
+      .catch((e) => record("five-minute refresh", false, (e as Error).message))
+      .finally(() => (living = false));
+  }, 5 * 60_000).unref?.();
   // First run shortly after boot is skipped on purpose: a restart should not trigger paid work.
   state.last.hourly = Date.now();
   state.last.daily = Date.now();

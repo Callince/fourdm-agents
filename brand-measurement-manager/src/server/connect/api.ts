@@ -5,8 +5,9 @@ import { keepAwake } from "../awake";
 import { ApiError, unprocessable } from "../http";
 import { catalogItem } from "./catalog";
 import { ConnectError } from "./google";
-import { pullAll, type PullResult } from "./pull";
-import { isDemoTenant, listConnections } from "./store";
+import { latestCampaign } from "../campaigns";
+import { pullAll, pullLive, type PullResult } from "./pull";
+import { isDemoTenant, listConnections, mergeConfig } from "./store";
 
 /** A ConnectError is the user's to fix (bad key, missing permission…): surface it as a 422 with its hint. */
 export async function guard<T>(fn: () => Promise<T>): Promise<T> {
@@ -159,6 +160,75 @@ export async function dailyPulls(): Promise<{ brands: number; started: number }>
     }
   }
   return { brands: tenants.length, started };
+}
+
+// ───────────── the five-minute refresh ─────────────
+
+const gl = globalThis as unknown as { __bmmLive?: Map<string, { fails: number; next: number }> };
+const liveFails = (gl.__bmmLive ??= new Map());
+/** Ready ad accounts and GA4 properties: what the five-minute refresh reads. */
+const liveSources = async (tenantId: string) => (await pullable(tenantId)).filter((c) => ["ads", "ga4"].includes(catalogItem(c.key)!.feeds));
+/** Row count and sums of the stored ad and GA4 rows of `w`: equal before and after means the refresh changed nothing. */
+const fingerprint = async (tenantId: string, w: { from: string; to: string }) => (await tx([tenantId], (q) => q.one<{ v: string }>(
+  `select concat_ws('|',
+     (select concat_ws(':', count(*), sum(spend), sum(impressions), sum(clicks), sum(conversions)) from ad_rows where tenant_id = $1 and date between $2::date and $3::date),
+     (select concat_ws(':', count(*), sum(sessions)) from ga4_rows where tenant_id = $1 and date between $2::date and $3::date)) v`, [tenantId, w.from, w.to])))?.v ?? "";
+
+/** The brief's dates include today: the brand is refreshed every five minutes (when it has a ready ad account or GA4). */
+export async function runsToday(tenantId: string): Promise<{ from: string; to: string } | null> {
+  const day = new Date().toISOString().slice(0, 10), prev = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  const c = await latestCampaign(tenantId).catch(() => null);
+  if (!c?.start_date || !c.end_date || c.start_date > day || c.end_date < day) return null;
+  return { from: c.start_date > prev ? c.start_date : prev, to: day };
+}
+
+/**
+ * The scheduler's five-minute pass: yesterday and today (connect/pull pullLive) for every real brand whose brief runs
+ * today. One brand at a time; a brand with a pull running is left to that pull; a brand whose refresh failed waits 5,
+ * 10, 20, 40, then 60 minutes. When the stored rows changed, the page totals are written again, as after a pull.
+ * ponytail: one brand after another; run them a few at a time if a pass ever takes longer than five minutes.
+ */
+export async function liveRefresh(now = Date.now()): Promise<{ brands: number; refreshed: number; changed: number; failed: number }> {
+  const out = { brands: 0, refreshed: 0, changed: 0, failed: 0 };
+  for (const t of await sys<{ id: string }>(`select id from tenants where not is_demo`)) {
+    try {
+      const win = await runsToday(t.id);
+      const conns = win ? await liveSources(t.id) : [];
+      if (!win || !conns.length) continue;
+      out.brands++;
+      const fail = liveFails.get(t.id);
+      if ((fail && now < fail.next) || jobs.get(t.id)?.state === "running") continue;
+      const before = await fingerprint(t.id, win);
+      const p = pullLive(t.id, win);
+      if (!p) continue;
+      const r = await p;
+      out.refreshed++;
+      if (r.ok) {
+        liveFails.delete(t.id);
+        const at = new Date().toISOString();
+        for (const c of conns) await mergeConfig(t.id, c.key, { live_at: at });
+      } else {
+        const fails = (fail?.fails ?? 0) + 1;
+        liveFails.set(t.id, { fails, next: now + Math.min(5 * 2 ** (fails - 1), 60) * 60e3 });
+        out.failed++;
+        console.log(`[refresh live · ${t.id.slice(0, 8)}] failed (${fails} in a row): ${r.messages.join(" | ").slice(0, 300)}`);
+      }
+      // What did arrive is shown even when a part failed.
+      if ((await fingerprint(t.id, win)) !== before) {
+        out.changed++;
+        await afterPull(t.id, "daily");
+      }
+    } catch (e) {
+      console.error("[connect] live refresh:", (e as Error).message);
+    }
+  }
+  return out;
+}
+
+/** When the brand's ad and GA4 data was last read in full or in part: the later of the last good pull and the last refresh. */
+export async function freshAt(tenantId: string): Promise<string | null> {
+  const at = (await liveSources(tenantId)).flatMap((c) => [c.config?.live_at, c.config?.last_pull?.ok ? c.config.last_pull.at : undefined]).filter((x): x is string => !!x);
+  return at.length ? at.reduce((a, b) => (a > b ? a : b)) : null;
 }
 
 // ───────────── staying connected ─────────────
