@@ -3,7 +3,7 @@ import { brandDomain, latestCampaign } from "../campaigns";
 import { tx } from "../db";
 import { isOnline, isUnreachable, waitOnline } from "../awake";
 import { breathe, mark } from "../lag";
-import { adsSpan, noAdsRows, pullAds, pullSocial, type AdsRows } from "./ads";
+import { adsSpan, noAdsRows, pullAds, pullAdsLive, pullSocial, type AdsRows } from "./ads";
 import { trimToBrief } from "./trim";
 import { analyzeAdTables } from "./adstore";
 import { bigQueryPaths } from "./bigquery";
@@ -489,7 +489,7 @@ export async function pullPaths(tenantId: string, ga4: Connection, access: Acces
 // ───────────── orchestration ─────────────
 
 /** `ads`: undefined = the full span the brief needs (see ads.adsSpan); a number = a top-up of that many days; 0 = not this time. */
-type Plan = { ga4: number; gsc: number; ads: number | undefined; mode: "full" | "hourly"; record: boolean };
+type Plan = { ga4: number; gsc: number; ads: number | undefined; mode: "full" | "hourly"; record: boolean; /** the five-minute refresh: these days of daily ad rows only */ live?: Win };
 const FEED_LABEL: Record<string, string> = { ga4: "GA4", gsc: "Search Console", ads: "ad accounts", social: "organic social" };
 
 async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResult> {
@@ -498,7 +498,7 @@ async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResu
   const conns = (await listConnections(tenantId)).filter((c) => c.status === "ready");
   const all = conns.map((c) => ({ conn: c, item: catalogItem(c.key) })).filter((x): x is { conn: Connection; item: CatalogItem } => !!x.item && x.item.feeds !== "none");
   // A source with 0 days in the plan is not due this time (Search Console in most hourly refreshes).
-  const due = (f: string) => (f === "ga4" ? plan.ga4 > 0 : f === "gsc" ? plan.gsc > 0 : plan.ads !== 0);
+  const due = (f: string) => (f === "ga4" ? plan.ga4 > 0 : f === "gsc" ? plan.gsc > 0 : f === "social" && plan.live ? false : plan.ads !== 0);
   const work = all.filter((x) => due(x.item.feeds));
   if (!all.length) return { ...out, messages: ["No ad account, GA4 property or Search Console property is connected and ready — nothing was pulled."] };
   // ONE period for every source. When the measurement brief has dates, GA4, Search Console, the ad accounts and organic
@@ -538,7 +538,7 @@ async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResu
       try {
         access = await resolveAccess(tenantId, item, conn.route);
         if (isAds) {
-          const a = item.feeds === "ads" ? await pullAds(tenantId, conn, item, access, plan.ads, log, led) : await pullSocial(tenantId, conn, item, access, plan.ads, log, led);
+          const a = item.feeds === "ads" ? await (plan.live ? pullAdsLive(tenantId, conn, item, access, plan.live, log) : pullAds(tenantId, conn, item, access, plan.ads, log, led)) : await pullSocial(tenantId, conn, item, access, plan.ads, log, led);
           for (const k of Object.keys(a.counts) as (keyof AdsRows)[]) out.rows[k] += a.counts[k];
           o = { ok: a.ok, rows: a.rows, from: a.from, to: a.to, notes: a.notes, failures: a.failures };
         } else o = item.feeds === "ga4" ? await pullGa4(tenantId, conn, item, access, plan.ga4, plan.mode, log, led, span) : await pullGsc(tenantId, conn, item, access, plan.gsc, plan.mode === "full", log, led, span);
@@ -618,7 +618,21 @@ export function pullAll(tenantId: string, opts: { days?: number; onLog?: PullLog
   const d = opts.days && opts.days > 0 ? Math.min(Math.round(opts.days), FULL_DAYS) : FULL_DAYS;
   const log = opts.onLog ?? (() => {});
   const ads = opts.days && opts.days > 0 ? Math.round(opts.days) : undefined;
-  return once(`all:${tenantId}`, async () => withInstagram(tenantId, await run(tenantId, { ga4: d, gsc: d, ads, mode: "full", record: true }, log), ads, log));
+  return once(`all:${tenantId}`, async () => {
+    // A five-minute refresh writing the same days finishes first: two writers on one window could duplicate rows.
+    await inflight.get(`live:${tenantId}`)?.catch(() => {});
+    return withInstagram(tenantId, await run(tenantId, { ga4: d, gsc: d, ads, mode: "full", record: true }, log), ads, log);
+  });
+}
+
+/**
+ * The five-minute refresh: the daily ad rows and GA4 (hourly grain) of `win`, which ends today. It records nothing in
+ * the pull history, owes nothing and leaves the brief's "read in full" mark alone, so the daily pull is unchanged.
+ * Null while a full pull of the brand runs (that pull is rewriting these days already).
+ */
+export function pullLive(tenantId: string, win: Win, opts: { onLog?: PullLog } = {}): Promise<PullResult> | null {
+  if (inflight.has(`all:${tenantId}`)) return null;
+  return once(`live:${tenantId}`, () => run(tenantId, { ga4: win.from === win.to ? 1 : 2, gsc: 0, ads: 2, mode: "hourly", record: false, live: win }, opts.onLog ?? (() => {})));
 }
 
 /**

@@ -47,6 +47,27 @@ async function keepIfShort(o: { tenantId: string; table: string; where: string; 
 }
 
 /** Ad rows of one platform for a date window. Rows of the brand's other platforms on the same dates are not touched. */
+const DETAIL = ["narrative", "audience", "format", "landing_url", "creative_url"] as const;
+/**
+ * The five-minute refresh reads no creative copy, targeting or headlines (the nightly pull does): each row takes them
+ * from what is stored for the same ad since `since`, the stored value first, so a refresh never blanks them.
+ * ponytail: max() picks one version when an ad's copy changed within the period; the nightly pull settles it.
+ */
+export async function withStoredDetail(tenantId: string, platform: string, since: string, rows: AdRow[]): Promise<AdRow[]> {
+  const held = await tx([tenantId], (q) => q.q<Pick<AdRow, "account_id" | "campaign" | "adset" | "ad" | (typeof DETAIL)[number]>>(
+    `select account_id, campaign, adset, ad, ${DETAIL.map((f) => `max(${f}) ${f}`).join(", ")} from ad_rows
+      where tenant_id = $1 and source in ${OURS} and platform = $2 and date >= $3::date group by 1, 2, 3, 4`, [tenantId, platform, since]));
+  const key = (r: Pick<AdRow, "account_id" | "campaign" | "adset" | "ad">) => [normAccount(r.account_id), r.campaign, r.adset, r.ad].join("\u0001");
+  const by = new Map(held.map((h) => [key(h), h]));
+  return rows.map((r) => {
+    const h = by.get(key(r));
+    if (!h) return r;
+    const out = { ...r };
+    for (const f of DETAIL) if (h[f]) out[f] = h[f];
+    return out;
+  });
+}
+
 export async function replaceAdRows(tenantId: string, source: Route, platform: string, from: string, to: string, rows: AdRow[], accounts?: string[]) {
   if (accounts) await keepIfShort({ tenantId, table: "ad_rows", where: `date between $2 and $3 and platform = $4`, params: [from, to, platform], accounts, measure: "sum(spend)",
     rows: rows.filter((r) => r.date >= from && r.date <= to), of: (r: AdRow) => r.spend, half: true, what: `${from} → ${to} (spend)` });

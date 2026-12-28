@@ -1,6 +1,7 @@
 import "server-only";
 import { tx } from "../db";
 import { breathe, mark } from "../lag";
+import { latestCampaign } from "../campaigns";
 import { adsSpan } from "./ads";
 import { churn, isDemoTenant } from "./store";
 
@@ -52,7 +53,10 @@ export async function trimToBrief(tenantId: string, log: (line: string) => void 
   if (await isDemoTenant(tenantId)) return none;
   const s = await adsSpan(tenantId).catch(() => null);
   if (!s?.brief || s.start > s.end) return none;
-  const span = { from: s.start, to: s.end };
+  // The pulls read up to yesterday, but today is inside the brief too: the five-minute refresh stores it (connect/pull pullLive).
+  const day = new Date().toISOString().slice(0, 10);
+  const end = (await latestCampaign(tenantId).catch(() => null))?.end_date ?? s.end;
+  const span = { from: s.start, to: end < day ? end : day };
   const removed: Record<string, number> = {};
   let total = 0;
   for (const t of TABLES) {

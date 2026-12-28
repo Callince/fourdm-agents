@@ -8,9 +8,9 @@ import type { Access } from "./creds";
 import { ConnectError } from "./google";
 import {
   googleAudienceLookup, googleHeadlineLookup, metaCreativeLookup, normalizeAccountTotals, normalizeGenericAds, normalizeGoogleAds, normalizeImpressionShare, normalizeKeywords, normalizeMetaAds, normalizeReach,
-  normalizeSearchTerms, normalizeSocial, normalizeSocialPosts, type CreativeLookup, type HeadlineLookup,
+  normalizeSearchTerms, normalizeSocial, normalizeSocialPosts, type AdRow, type CreativeLookup, type HeadlineLookup,
 } from "./adnorm";
-import { replaceAccountTotals, replaceAdRows, replaceImpressionShare, replaceKeywords, replaceReach, replaceSearchTerms, replaceSocial, replaceSocialPosts } from "./adstore";
+import { replaceAccountTotals, replaceAdRows, replaceImpressionShare, replaceKeywords, replaceReach, replaceSearchTerms, replaceSocial, replaceSocialPosts, withStoredDetail } from "./adstore";
 import { eachChunk, windows, type Ledger, type PullLog } from "./pull";
 import { windsorFail, type Fetched } from "./sources";
 import { mergeConfig, type Account, type Connection } from "./store";
@@ -409,6 +409,32 @@ export async function pullAds(tenantId: string, conn: Connection, item: CatalogI
   }, 2, led));
   if (!failures.some(isAuth)) await soft(notes, "The account's own monthly totals", async () => { counts.totals = await pullTotals(tenantId, conn, item, access, connector, platform, span, notes); });
   return out();
+}
+
+/**
+ * The five-minute refresh of one ad connection: the daily ad rows of `win` (yesterday and today), one request a day so
+ * the short-answer check in replaceAdRows guards each day. Nothing else — copy, reach, totals and breakdowns stay in
+ * the nightly pull; the copy is kept from the stored rows (withStoredDetail).
+ */
+export async function pullAdsLive(tenantId: string, conn: Connection, item: CatalogItem, access: Access, win: Win, log: PullLog): Promise<AdsOutcome> {
+  const sel = conn.accounts.map((a) => a.id);
+  const connector = item.windsor[0];
+  const platform = item.platform ?? connector;
+  const counts = noAdsRows();
+  const since = iso(Date.parse(`${win.from}T00:00:00Z`) - 60 * DAY);
+  const r = await eachChunk(null, windows(win.from, win.to, 1), item.label, log, async (c) => {
+    const o = { from: c.from, to: c.to, timeoutMs: 120_000 };
+    let rows: AdRow[];
+    if (platform === "meta") rows = normalizeMetaAds((await wAds(access, item, connector, [...W_META_ADS, ...W_META_ADS_EXTRA], conn.accounts, o)).rows, sel).rows;
+    else if (platform === "google_ads") {
+      const [a, k] = await Promise.all([wAds(access, item, connector, [...W_GADS_ADGROUP, ...W_GADS_EXTRA], conn.accounts, o), wAds(access, item, connector, [...W_GADS_CAMPAIGN, ...W_GADS_EXTRA], conn.accounts, o)]);
+      rows = normalizeGoogleAds(a.rows, k.rows, sel).rows;
+    } else rows = normalizeGenericAds(platform, item.label, (await wAds(access, item, connector, W_GENERIC_ADS, conn.accounts, o)).rows, sel).rows;
+    await replaceAdRows(tenantId, conn.route, platform, c.from, c.to, await withStoredDetail(tenantId, platform, since, rows), sel);
+    return rows.length;
+  }, 2);
+  counts.ads = r.rows;
+  return { ok: !r.failures.length, rows: r.rows, counts, from: win.from, to: win.to, notes: [], failures: r.failures };
 }
 
 /** The brand's own pages and profiles: account-day totals and posts, one connector at a time. A connector with no account selected is skipped. */
