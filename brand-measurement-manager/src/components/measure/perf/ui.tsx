@@ -48,9 +48,10 @@ export function KpiTile({ label, value, delta, good, icon: Icon, color, sub, bas
   if (value == null) return client ? null : <WaitingCard label={label} missing={missing ?? { reason: "Not measured for this period" }} />;
   return (
     <div className="glow-card flex min-w-0 items-start gap-3 rounded-2xl border bg-card p-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)` }}><Icon className="size-5" style={{ color }} /></span>
+      {/* On a phone the icon gives way so two cards fit side by side. */}
+      <span className="hidden size-10 shrink-0 place-items-center rounded-xl sm:grid" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)` }}><Icon className="size-5" style={{ color }} /></span>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="truncate" title={label}>{label}</span><BasisBadge basis={basis} note={note} /></p>
+        <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="truncate" title={label}>{label}</span><BasisBadge basis={basis} note={note} /></p>
         <p className="whitespace-nowrap font-display text-2xl font-bold leading-tight tabular">{value}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           {delta && <DeltaChip d={delta} good={good} />}
@@ -69,7 +70,7 @@ export function WaitingCard({ label, missing, dense }: { label: string; missing:
   const a = canEdit ? missing.action : undefined;
   return (
     <div className={cn("flex min-w-0 flex-col items-start gap-1.5 border border-dashed bg-muted/30 text-muted-foreground", dense ? "h-full rounded-none border-0 px-4 py-3" : "rounded-2xl p-4")}>
-      <p className="truncate text-xs font-medium" title={label}>{label}</p>
+      <p className="line-clamp-2 w-full text-xs font-medium" title={label}>{label}</p>
       <p className="text-xs leading-snug">{missing.reason}</p>
       {a && (a.href
         ? <Button asChild size="sm" variant="outline"><Link href={a.href}>{a.label}</Link></Button>

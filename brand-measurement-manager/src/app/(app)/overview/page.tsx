@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { api, useApi, type ApiClientError } from "@/lib/api";
 import { OBJECTIVES } from "@/lib/audit";
 import { fmtInt } from "@/lib/utils";
+import { useIsClient, useShell } from "@/components/shell/app-shell";
 
 type Coverage = { table: "ad_rows" | "ga4_rows" | "gsc_rows"; label: string; rows: number; from: string | null; to: string | null };
 type Overview = {
@@ -59,6 +60,7 @@ export default function OverviewPage() {
   const [poll, setPoll] = React.useState(0);
   const state = useApi<Overview>("/api/overview", { poll: poll || undefined });
   const [busy, setBusy] = React.useState(false);
+  const client = useIsClient(), shell = useShell();
   React.useEffect(() => setPoll(state.data?.demo?.state === "running" || state.data?.brief?.building ? 3000 : 0), [state.data]);
 
   async function loadDemo() {
@@ -100,7 +102,8 @@ export default function OverviewPage() {
         ];
         return (
           <div className="space-y-6">
-            <DemoCard o={o} onLoad={loadDemo} onOpen={openDemo} busy={busy} />
+            {/* The demo prompt is for trying the app: not on a real brand's overview once one exists, never for a client. */}
+            {!client && (o.brand?.is_demo || !shell.tenants.some((t) => !t.isDemo)) && <DemoCard o={o} onLoad={loadDemo} onOpen={openDemo} busy={busy} />}
 
             {b && o.stages.done > 0 && <Scorecard />}
 

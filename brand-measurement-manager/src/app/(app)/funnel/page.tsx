@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 import { BadgeIndianRupee, ChevronDown, ChevronRight, FileUp, Filter, Gauge, Info, Layers, ListChecks, Plus, Radar, RefreshCw, Repeat, Sparkles, Users } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,7 +80,10 @@ export default function FunnelPage() {
   const state = useApi<Data>(m.withP("/api/measure/funnel"));
   const [editor, setEditor] = React.useState<{ open: boolean; start: EditorStart }>({ open: false, start: "list" });
   const open = (start: EditorStart) => setEditor({ open: true, start });
+  // ?plan=edit (the Overview's "Add audience sizes") opens the plan editor once, for those who may edit.
+  const sp = useSearchParams(), wantsEditor = sp.get("plan") === "edit", opened = React.useRef(false);
   const canEdit = state.data?.can_edit ?? false;
+  React.useEffect(() => { if (wantsEditor && canEdit && state.data?.has_plan && !opened.current) { opened.current = true; open("list"); } }, [wantsEditor, canEdit, state.data?.has_plan]);
   const header = (
     <PageHeader icon={Filter} accent={ACCENT} title="Funnel fill"
       description="How much of each planned audience the campaigns have actually reached, stage by stage — unique people reached against the people available."
