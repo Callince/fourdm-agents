@@ -5,7 +5,8 @@ import { RefreshCw, UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Async, EmptyState, LoadingBlock } from "@/components/ui/states";
+import { Async, EmptyState, LoadingBlock, NothingYet } from "@/components/ui/states";
+import { useIsClient } from "@/components/shell/app-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, useApi } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
@@ -53,6 +54,10 @@ export default function SegmentsPage() {
 function Body({ b, m, reload, onFit, busy }: { b: Board; m: MeasureState; reload: () => void; onFit: (() => void) | null; busy: boolean }) {
   const r = b.result;
   const showJob = b.job && (b.job.status !== "done" || !b.fitted);
+  const unfitted = !r?.fitted || !r.overall;
+  // A client sees no reasons and no buttons where nothing is fitted; staff read the reason once, in the empty state.
+  if (useIsClient() && unfitted) return <NothingYet />;
+  const gaps = [...new Set(b.gaps)].filter((g) => !(unfitted && g === b.gaps[0]));
   return (
     <div>
       <DepthBanner b={b} />
@@ -95,10 +100,10 @@ function Body({ b, m, reload, onFit, busy }: { b: Board; m: MeasureState; reload
           <TabsContent value="nurture"><NurtureProgramme n={r.nurture} /></TabsContent>
         </Tabs>
       )}
-      {b.gaps.length > 0 && (
+      {gaps.length > 0 && (
         <div className="mt-5 rounded-2xl border bg-card p-4 text-sm">
           <p className="mb-1 font-semibold">What could not be measured</p>
-          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">{[...new Set(b.gaps)].map((g) => <li key={g}>{g}</li>)}</ul>
+          <ul className="list-disc space-y-1 pl-5 text-muted-foreground">{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
         </div>
       )}
     </div>

@@ -7,12 +7,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/form";
-import { Async, EmptyState } from "@/components/ui/states";
+import { Async, EmptyState, NothingYet } from "@/components/ui/states";
+import { useIsClient } from "@/components/shell/app-shell";
 import { api, useApi, type ApiClientError } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure } from "@/lib/period";
 import type { CouncilFinding, CouncilRun, CouncilSection, Fact, Period } from "@/lib/measure";
-import { ago, cn, money } from "@/lib/utils";
+import { ago, cn, money, num } from "@/lib/utils";
+
+/** A fact in the app's number style where its unit is certain; otherwise the text the server wrote.
+ *  ponytail: currency facts carry no currency code and percentage facts mix fractions and whole percents, so both keep `display`. */
+const factText = (f: Fact) =>
+  f.value == null || !isFinite(f.value) ? f.display
+  : f.unit === "count" || f.unit === "people" ? num(f.value, "int", { short: true })
+  : f.unit === "x" ? num(f.value, "x")
+  : f.display;
 
 const A = "var(--m-settings)";
 type Seat = { seat: string; provider: string; model: string };
@@ -85,7 +94,7 @@ function FindingCard({ f, facts }: { f: CouncilFinding; facts: Map<string, Fact>
                 {ev.map((e) => (
                   <li key={e.id} className="flex items-baseline justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-xs">
                     <span className="text-muted-foreground">{e.label}{e.basis && e.basis !== "observed" ? ` (${e.basis})` : ""}</span>
-                    <span className="tabular font-semibold">{e.display}</span>
+                    <span className="tabular font-semibold whitespace-nowrap">{factText(e)}</span>
                   </li>
                 ))}
               </ul>
@@ -187,7 +196,7 @@ function RunView({ run }: { run: CouncilRun }) {
                     {fs.map((f) => (
                       <li key={f.id} className="flex items-baseline justify-between gap-3 px-3 py-1.5 text-xs">
                         <span className="text-muted-foreground">{f.label}{f.basis && f.basis !== "observed" ? <Badge variant="warning" className="ml-1.5">{f.basis}</Badge> : null}</span>
-                        <span className="tabular font-semibold">{f.display}</span>
+                        <span className="tabular font-semibold whitespace-nowrap">{factText(f)}</span>
                       </li>
                     ))}
                   </ul>
@@ -202,6 +211,7 @@ function RunView({ run }: { run: CouncilRun }) {
 }
 
 export default function InsightsPage() {
+  const client = useIsClient();
   const m = useMeasure();
   const [section, setSection] = React.useState<CouncilSection>("overview");
   const [question, setQuestion] = React.useState("");
@@ -256,14 +266,16 @@ export default function InsightsPage() {
                           style={!asked && section === s.key ? { background: A } : undefined}>{s.label}</button>
                       ))}
                     </div>
+                    {/* A client reads past reads: the section tabs only, no question box, no buttons. */}
+                    {!client && <>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <Textarea value={question} onChange={(e) => setQuestion(e.target.value)} rows={1} maxLength={600} placeholder="Or ask the council a question — for example: which narrative should carry next quarter's awareness push?" className="min-h-10 flex-1" aria-label="A question for the council" />
-                      <div className="flex gap-2">
-                        {question.trim() && <Button variant="outline" disabled={!d.can_run || running || starting} onClick={() => convene(question)}><MessagesSquare /> Ask</Button>}
-                        <Button variant="brand" disabled={!d.can_run || running || starting} onClick={() => convene("")}>
+                      {d.can_run && <div className="flex gap-2">
+                        {question.trim() && <Button variant="outline" disabled={running || starting} onClick={() => convene(question)}><MessagesSquare /> Ask</Button>}
+                        <Button variant="brand" disabled={running || starting} onClick={() => convene("")}>
                           {running || starting ? <Loader2 className="animate-spin" /> : <Play />} {d.run && !asked ? "Read again" : "Convene the council"}
                         </Button>
-                      </div>
+                      </div>}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {noKeys ? (
@@ -281,6 +293,7 @@ export default function InsightsPage() {
                       )}
                     </div>
                     {!d.can_run && <p className="text-xs text-muted-foreground">Your role can read past council reads but cannot start one.</p>}
+                    </>}
                   </CardContent>
                 </Card>
 
@@ -305,7 +318,7 @@ export default function InsightsPage() {
                 )}
 
                 {past && <div className="flex items-center gap-2 text-sm"><Badge variant="info"><History /> A past read</Badge><button className="font-semibold underline-offset-2 hover:underline" onClick={() => setPast(null)}>Back to the current one</button></div>}
-                {run ? <RunView run={run} /> : !running && (
+                {run ? <RunView run={run} /> : !running && (client ? <NothingYet /> :
                   <EmptyState icon={MessagesSquare} title="No read of this section for this period yet"
                     body="Convene the council to get the findings, the decisions they point to, and how many analysts agree on each."
                     action={d.can_run ? <Button variant="brand" onClick={() => convene("")} disabled={starting}><Play /> Convene the council</Button> : undefined} />

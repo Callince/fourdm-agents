@@ -5,7 +5,7 @@ import { ArrowRight, Filter, HeartHandshake, IndianRupee, Loader2, MessagesSquar
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ErrorState, LoadingBlock } from "@/components/ui/states";
+import { ErrorState, LoadingBlock, NothingYet } from "@/components/ui/states";
 import { useApi } from "@/lib/api";
 import { MeasureBar, periodLabel, useMeasure } from "@/lib/period";
 import type { Basis, Delta, Period } from "@/lib/measure";
@@ -72,7 +72,7 @@ export function Scorecard() {
       {/* A changed period loads afresh: the old period's figures never sit under the new period's label. */}
       {state.loading ? <LoadingBlock rows={6} /> : state.error && !d ? <ErrorState error={state.error} onRetry={state.reload} /> : d ? (
         <>
-          {nothing && <p className="rounded-2xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">Nothing to show for this period yet.</p>}
+          {nothing && <NothingYet />}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {HEADLINE.map(([g, k, label, Icon]) => {
               const t = tileOf(g, k), group = d.groups.find((x) => x.key === g);

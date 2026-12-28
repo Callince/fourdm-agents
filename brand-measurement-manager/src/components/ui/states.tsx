@@ -51,6 +51,11 @@ export function EmptyState({
   );
 }
 
+/** What a client sees where nothing has been measured yet: no reasons, no buttons. */
+export function NothingYet({ className }: { className?: string }) {
+  return <p className={cn("rounded-2xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground", className)}>Nothing to show for this period yet.</p>;
+}
+
 export function ErrorState({ error, onRetry, className, compact }: { error: ApiClientError | Error | string; onRetry?: () => void; className?: string; compact?: boolean }) {
   const e = typeof error === "string" ? { message: error } : (error as ApiClientError);
   return (
