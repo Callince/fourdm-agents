@@ -8,7 +8,7 @@ process.env.STEADY_FAST = "1";
 type Row = Record<string, unknown>;
 const D = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const TODAY = D(0), YESTERDAY = D(-1);
-const flags = { metaTodayEmpty: false, down: false, metaSpend: 100 };
+const flags = { metaTodayEmpty: false, ga4TodayEmpty: false, down: false, metaSpend: 100, metaYesterday: 500 };
 const asked: { connector: string; fields: string[]; from: string; to: string }[] = [];
 
 function answer(connector: string, q: URLSearchParams): { status?: number; body: unknown } {
@@ -22,11 +22,11 @@ function answer(connector: string, q: URLSearchParams): { status?: number; body:
   if (connector === "facebook" && has("date") && has("ad_name"))
     return data(days.filter((d) => !(flags.metaTodayEmpty && d === TODAY)).map((date) => ({
       account_id: "111", campaign: "C1", campaign_objective: "OUTCOME_TRAFFIC", adset_name: "S1", ad_name: "A1", publisher_platform: "facebook", platform_position: "feed",
-      date, spend: date === TODAY ? flags.metaSpend : 500, impressions: 1000, reach: 800, clicks: 40, link_clicks: 30 })));
+      date, spend: date === TODAY ? flags.metaSpend : flags.metaYesterday, impressions: 1000, reach: 800, clicks: 40, link_clicks: 30 })));
   if (connector === "google_ads" && has("date"))
     return data(days.map((date) => ({ account_id: "2223334444", campaign: "G1", advertising_channel_type: "SEARCH", ...(has("ad_group_name") ? { ad_group_name: "AG1" } : {}), date, spend: 70, impressions: 700, clicks: 7, conversions: 1, conversion_value: 0 })));
-  if (connector === "googleanalytics4" && has("hour"))
-    return data(days.map((date) => ({ account_id: "4001", date, hour: "10", session_default_channel_group: "Paid Social", session_source_medium: "facebook / cpc", campaign: "C1", landing_page: "/", devicecategory: "mobile", city: "Pune", sessions: 12, engaged_sessions: 6, totalusers: 10, newusers: 4, screen_page_views: 30, conversions: 0, ecommerce_purchases: 0, purchase_revenue: 0, user_engagement_duration: 60 })));
+  if (connector === "googleanalytics4" && has("sessions") && has("date") && has("landing_page"))
+    return data(days.filter((d) => !(flags.ga4TodayEmpty && d === TODAY)).map((date) => ({ account_id: "4001", date, ...(has("hour") ? { hour: "10" } : {}), session_default_channel_group: "Paid Social", session_source_medium: "facebook / cpc", campaign: "C1", landing_page: "/", devicecategory: "mobile", city: "Pune", sessions: 12, engaged_sessions: 6, totalusers: 10, newusers: 4, screen_page_views: 30, conversions: 0, ecommerce_purchases: 0, purchase_revenue: 0, user_engagement_duration: 60 })));
   return data([]);
 }
 const server = http.createServer((req, res) => {
@@ -78,8 +78,9 @@ const y = (await ads("meta", YESTERDAY))[0];
 assert.equal(y.spend, 500, "yesterday's Meta row is updated from the answer");
 assert.deepEqual([y.narrative, y.audience, y.format, y.landing_url, y.creative_url], ["Stored copy", "Women 25-34", "video", "https://live.example/", "https://cdn.example/a1.jpg"], "the ad's copy and detail are kept from the stored row");
 assert.equal((await ads("meta", TODAY))[0].narrative, "Stored copy", "today's row of the same ad gets the stored copy too");
-const ga4 = await rows(`select count(*)::int n from ga4_rows where tenant_id = $1 and date = '${TODAY}'`);
+const ga4 = await rows(`select count(*)::int n, count(hour)::int hourly from ga4_rows where tenant_id = $1 and date = '${TODAY}'`);
 assert.ok(Number(ga4[0].n) > 0, "today's GA4 sessions are stored");
+assert.equal(Number(ga4[0].hourly), 0, "at daily grain, as the brief's other days (users are not summed over hours)");
 const SLOW = ["frequency", "body", "title", "adset_targeting", "ad_group_ad_ad_responsive_search_ad_headlines", "ad_group_criterion_type", "search_term", "keyword_text", "age", "gender", "country", "region"];
 const slow = asked.filter((a) => a.fields.some((f) => SLOW.includes(f)));
 assert.equal(slow.length, 0, `no slow read rides along: ${JSON.stringify(slow.map((a) => `${a.connector}:${a.fields.join(",")}`))}`);
@@ -93,6 +94,13 @@ const short = await (await pullLive(t, { from: YESTERDAY, to: TODAY }))!;
 assert.equal(short.ok, false, "a short answer is a failed refresh");
 assert.deepEqual((await ads("meta", TODAY)).map((x) => x.spend), [100], "today's Meta rows are kept");
 flags.metaTodayEmpty = false;
+const ga4Today = async () => Number((await rows(`select coalesce(sum(sessions),0)::int s from ga4_rows where tenant_id = $1 and date = '${TODAY}'`))[0].s);
+const heldSessions = await ga4Today();
+flags.ga4TodayEmpty = true;
+const shortGa4 = await (await pullLive(t, { from: YESTERDAY, to: TODAY }))!;
+assert.equal(shortGa4.ok, false, "GA4 answering today with nothing is a failed refresh");
+assert.equal(await ga4Today(), heldSessions, "today's GA4 sessions are kept");
+flags.ga4TodayEmpty = false;
 
 // 3. The trim after a recorded pull keeps today (it lies inside the brief).
 await trimToBrief(t);
@@ -109,7 +117,18 @@ await pullAll(t);
 assert.ok(liveDone, "a full pull started during a refresh ran after it");
 
 // 5. The five-minute pass: brands whose brief runs today, backing off after a failure.
-const { liveRefresh, freshAt } = await import("@/server/connect/api");
+const { liveRefresh, freshAt, runsToday } = await import("@/server/connect/api");
+const liveCampaign = String((await rows(`select id from campaigns where tenant_id = $1`))[0].id);
+// The full pulls above read up to yesterday with the platforms' own totals (S1 checks the rows against them): from
+// then on the refresh leaves yesterday alone and reads today only.
+assert.deepEqual(await runsToday(t), { from: TODAY, to: TODAY, campaignId: liveCampaign }, "after the nightly pull, today only");
+const meta = (await Store.listConnections(t)).find((c) => c.key === "meta_ads")!;
+await Store.mergeConfig(t, "meta_ads", { last_pull: { ...meta.config!.last_pull!, to: D(-2) } });
+assert.deepEqual(await runsToday(t), { from: YESTERDAY, to: TODAY, campaignId: liveCampaign }, "before it, yesterday too");
+await Store.mergeConfig(t, "meta_ads", { last_pull: meta.config!.last_pull! });
+const rebuilt: string[] = [];
+const rebuild = async (_t: string, c: string) => { rebuilt.push(c); return true; };
+flags.metaYesterday = 777;
 const ended = (await createTenant(agencyId, { name: "Ended Brand", domain: "ended.example", industry: "Test", isDemo: false })).id;
 await sys(`insert into campaigns (tenant_id, name, brand, start_date, end_date) values ($1, 'Ended brief', 'Ended', $2, $3)`, [ended, D(-30), D(-1)]);
 await tx([ended], (q) => putCredential(q, ended, "windsor", { api_key: "test-key-for-the-local-stand-in-0002" }));
@@ -117,16 +136,22 @@ await Store.saveConnection(ended, "meta_ads", "windsor", [{ id: "act_111", name:
 await Store.setStatus(ended, "meta_ads", "ready");
 flags.metaSpend = 150;
 const now = Date.now();
-assert.deepEqual(await liveRefresh(now), { brands: 1, refreshed: 1, changed: 1, failed: 0 }, "the live brand is refreshed and its new spend noticed; the ended brief is left alone");
+assert.deepEqual(await liveRefresh(now, rebuild), { brands: 1, refreshed: 1, changed: 1, failed: 0, rebuilt: 1 }, "the live brand is refreshed and its new spend noticed; the ended brief is left alone");
 assert.deepEqual((await ads("meta", TODAY)).map((x) => x.spend), [150], "today's new spend is stored");
-assert.deepEqual(await liveRefresh(now), { brands: 1, refreshed: 1, changed: 0, failed: 0 }, "nothing new: no totals rebuild");
+assert.deepEqual((await ads("meta", YESTERDAY)).map((x) => x.spend), [500], "yesterday stays as the nightly pull read it");
+assert.deepEqual(rebuilt, [liveCampaign], "only the brief that runs today has its totals written again");
+assert.deepEqual(await liveRefresh(now, rebuild), { brands: 1, refreshed: 1, changed: 0, failed: 0, rebuilt: 0 }, "nothing new: no totals rebuild");
+flags.metaSpend = 160;
+assert.deepEqual(await liveRefresh(now + 60e3, rebuild), { brands: 1, refreshed: 1, changed: 1, failed: 0, rebuilt: 0 }, "a change within 15 minutes of the last rebuild waits");
+assert.deepEqual(await liveRefresh(now + 16 * 60e3, rebuild), { brands: 1, refreshed: 1, changed: 0, failed: 0, rebuilt: 1 }, "and is written at the first pass after them");
 const fresh = await freshAt(t);
 assert.ok(fresh && Date.now() - Date.parse(fresh) < 120e3, `the brand shows when it was last updated (${fresh})`);
 flags.down = true;
-assert.deepEqual(await liveRefresh(now), { brands: 1, refreshed: 1, changed: 0, failed: 1 }, "Windsor failing is a failed refresh");
-assert.deepEqual(await liveRefresh(now + 4 * 60e3), { brands: 1, refreshed: 0, changed: 0, failed: 0 }, "four minutes after a failure the brand waits");
+const later = now + 20 * 60e3;
+assert.deepEqual(await liveRefresh(later, rebuild), { brands: 1, refreshed: 1, changed: 0, failed: 1, rebuilt: 0 }, "Windsor failing is a failed refresh");
+assert.deepEqual(await liveRefresh(later + 4 * 60e3, rebuild), { brands: 1, refreshed: 0, changed: 0, failed: 0, rebuilt: 0 }, "four minutes after a failure the brand waits");
 flags.down = false;
-assert.deepEqual(await liveRefresh(now + 6 * 60e3), { brands: 1, refreshed: 1, changed: 0, failed: 0 }, "after five minutes it is tried again");
+assert.deepEqual(await liveRefresh(later + 6 * 60e3, rebuild), { brands: 1, refreshed: 1, changed: 0, failed: 0, rebuilt: 0 }, "after five minutes it is tried again");
 assert.equal(await freshAt(ended), (await Store.listConnections(ended))[0].config?.last_pull?.at ?? null, "a brand that was never refreshed shows its last pull");
 
 console.log("THE FIVE-MINUTE REFRESH READS TODAY WITHOUT WIPING ANYTHING");

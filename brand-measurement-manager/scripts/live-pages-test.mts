@@ -8,6 +8,7 @@ const at = new Date(2026, 11, 28, 12, 0, 0); // 28 Dec, noon local time (presetP
 assert.deepEqual(presetPeriod("brief", { start_date: "2026-12-01", end_date: "2026-12-31" }, at), { from: "2026-12-01", to: "2026-12-28" }, "a running brief's window runs to today");
 assert.deepEqual(presetPeriod("brief", { start_date: "2026-12-01", end_date: "2026-12-20" }, at), { from: "2026-12-01", to: "2026-12-20" }, "an ended brief's window ends on its end date");
 assert.deepEqual(presetPeriod("brief", { start_date: "2026-12-28", end_date: "2026-12-31" }, at), { from: "2026-12-28", to: "2026-12-28" }, "a brief that starts today is today");
+assert.deepEqual(presetPeriod("brief", { start_date: "2026-12-01", end_date: null }, at), { from: "2026-12-01", to: "2026-12-27" }, "a brief with no end date is not refreshed, so it still ends yesterday");
 assert.deepEqual(presetPeriod("28d", { start_date: "2026-12-01", end_date: "2026-12-31" }, at), { from: "2026-11-30", to: "2026-12-27" }, "the last 28 days still end yesterday (whole days to compare)");
 
 const dec = { from: "2026-12-01", to: "2026-12-31" };

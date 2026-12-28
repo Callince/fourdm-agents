@@ -164,8 +164,13 @@ export async function dailyPulls(): Promise<{ brands: number; started: number }>
 
 // ───────────── the five-minute refresh ─────────────
 
-const gl = globalThis as unknown as { __bmmLive?: Map<string, { fails: number; next: number }> };
+const refreshTotalsOf = async (tenantId: string, campaignId: string) => (await import("../agents/pipeline")).refreshTotals(tenantId, campaignId);
+
+const gl = globalThis as unknown as { __bmmLive?: Map<string, { fails: number; next: number }>; __bmmLiveTotals?: Map<string, { dirty: boolean; at: number }> };
 const liveFails = (gl.__bmmLive ??= new Map());
+const liveTotals = (gl.__bmmLiveTotals ??= new Map());
+/** The page totals are written again at most this often by the refresh (S2 clears and rewrites them, so less is kinder). */
+const TOTALS_EVERY_MS = 15 * 60e3;
 /** Ready ad accounts and GA4 properties: what the five-minute refresh reads. */
 const liveSources = async (tenantId: string) => (await pullable(tenantId)).filter((c) => ["ads", "ga4"].includes(catalogItem(c.key)!.feeds));
 /** Row count and sums of the stored ad and GA4 rows of `w`: equal before and after means the refresh changed nothing. */
@@ -174,12 +179,18 @@ const fingerprint = async (tenantId: string, w: { from: string; to: string }) =>
      (select concat_ws(':', count(*), sum(spend), sum(impressions), sum(clicks), sum(conversions)) from ad_rows where tenant_id = $1 and date between $2::date and $3::date),
      (select concat_ws(':', count(*), sum(sessions)) from ga4_rows where tenant_id = $1 and date between $2::date and $3::date)) v`, [tenantId, w.from, w.to])))?.v ?? "";
 
-/** The brief's dates include today: the brand is refreshed every five minutes (when it has a ready ad account or GA4). */
-export async function runsToday(tenantId: string): Promise<{ from: string; to: string } | null> {
+/**
+ * The brief's dates include today: the brand is refreshed every five minutes (when it has a ready ad account or GA4).
+ * Yesterday is read too until the nightly pull has read it — that pull reads the platforms' own totals with it, which
+ * S1 checks the rows against, so the refresh must not move yesterday's rows after it.
+ */
+export async function runsToday(tenantId: string): Promise<{ from: string; to: string; campaignId: string } | null> {
   const day = new Date().toISOString().slice(0, 10), prev = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const c = await latestCampaign(tenantId).catch(() => null);
   if (!c?.start_date || !c.end_date || c.start_date > day || c.end_date < day) return null;
-  return { from: c.start_date > prev ? c.start_date : prev, to: day };
+  const ads = (await liveSources(tenantId)).filter((x) => catalogItem(x.key)!.feeds === "ads");
+  const settled = ads.length > 0 && ads.every((x) => (x.config?.last_pull?.to ?? "") >= prev);
+  return { from: settled || c.start_date > prev ? day : prev, to: day, campaignId: c.id };
 }
 
 /**
@@ -188,8 +199,8 @@ export async function runsToday(tenantId: string): Promise<{ from: string; to: s
  * 10, 20, 40, then 60 minutes. When the stored rows changed, the page totals are written again, as after a pull.
  * ponytail: one brand after another; run them a few at a time if a pass ever takes longer than five minutes.
  */
-export async function liveRefresh(now = Date.now()): Promise<{ brands: number; refreshed: number; changed: number; failed: number }> {
-  const out = { brands: 0, refreshed: 0, changed: 0, failed: 0 };
+export async function liveRefresh(now = Date.now(), rebuild: (tenantId: string, campaignId: string) => Promise<boolean> = refreshTotalsOf): Promise<{ brands: number; refreshed: number; changed: number; failed: number; rebuilt: number }> {
+  const out = { brands: 0, refreshed: 0, changed: 0, failed: 0, rebuilt: 0 };
   for (const t of await sys<{ id: string }>(`select id from tenants where not is_demo`)) {
     try {
       const win = await runsToday(t.id);
@@ -213,11 +224,12 @@ export async function liveRefresh(now = Date.now()): Promise<{ brands: number; r
         out.failed++;
         console.log(`[refresh live · ${t.id.slice(0, 8)}] failed (${fails} in a row): ${r.messages.join(" | ").slice(0, 300)}`);
       }
-      // What did arrive is shown even when a part failed.
-      if ((await fingerprint(t.id, win)) !== before) {
-        out.changed++;
-        await afterPull(t.id, "daily");
-      }
+      // What did arrive is shown even when a part failed. Only the brief that runs today, at most every 15 minutes;
+      // a change that has to wait (or a rebuild that could not run, e.g. beside a build) is written at a later pass.
+      const tot = liveTotals.get(t.id) ?? { dirty: false, at: 0 };
+      if ((await fingerprint(t.id, win)) !== before) { out.changed++; tot.dirty = true; }
+      if (tot.dirty && now - tot.at >= TOTALS_EVERY_MS && (await rebuild(t.id, win.campaignId))) { out.rebuilt++; tot.dirty = false; tot.at = now; }
+      liveTotals.set(t.id, tot);
     } catch (e) {
       console.error("[connect] live refresh:", (e as Error).message);
     }

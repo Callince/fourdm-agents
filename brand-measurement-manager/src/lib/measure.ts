@@ -56,9 +56,10 @@ export function presetPeriod(key: PresetKey, brief: { start_date: string | null;
   const yd = iso(y);
   switch (key) {
     case "brief": {
-      // To today while the brief runs: the five-minute refresh keeps today's figures (still changing) coming in.
+      // To today while the brief runs: the five-minute refresh keeps today's figures (still changing) coming in. A brief
+      // with no end date is not refreshed (connect/api runsToday), so it ends yesterday as before.
       if (!brief.start_date) return null;
-      const td = iso(today);
+      const td = brief.end_date ? iso(today) : yd;
       const to = brief.end_date && brief.end_date < td ? brief.end_date : td;
       return to >= brief.start_date ? { from: brief.start_date, to } : { from: brief.start_date, to: brief.end_date ?? brief.start_date };
     }

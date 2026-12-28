@@ -331,7 +331,8 @@ async function pullGsc(tenantId: string, conn: Connection, item: CatalogItem, ac
 
 // ───────────── GA4 ─────────────
 
-async function pullGa4(tenantId: string, conn: Connection, item: CatalogItem, access: Access, days: number, mode: "full" | "hourly", log: PullLog, led?: Ledger, span?: Win | null): Promise<Outcome> {
+/** `guard`: the five-minute refresh — a day Windsor answers with nothing, or under half the stored sessions, keeps its stored rows. */
+async function pullGa4(tenantId: string, conn: Connection, item: CatalogItem, access: Access, days: number, mode: "full" | "hourly", log: PullLog, led?: Ledger, span?: Win | null, guard = false): Promise<Outcome> {
   const sel = conn.accounts.map((a) => a.id);
   const notes = new Set<string>();
   const failures: string[] = [];
@@ -389,7 +390,7 @@ async function pullGa4(tenantId: string, conn: Connection, item: CatalogItem, ac
       const f = await foldGa4Paced(n.rows, weekly ? CAP.ga4Weekly : CAP.ga4Daily, breathe);
       mark("between statements");
       if (f.folded.length) notes.add(`To keep the table loadable, ${f.folded.join(" and ")} are grouped as “(other)”; totals are unchanged`);
-      await replaceGa4(tenantId, conn.route, c.from, c.to, f.rows);
+      await replaceGa4(tenantId, conn.route, c.from, c.to, f.rows, guard);
       mark(`index landing pages of ${n.rows.length} GA4 rows`);
       const landing = landingIndex(n.rows);
       mark("between statements");
@@ -397,7 +398,8 @@ async function pullGa4(tenantId: string, conn: Connection, item: CatalogItem, ac
       await pagesAndEvents(c, landing);
       return f.rows.length;
     };
-    const d = await eachChunk("ga4:daily", windows(t.daily.from, t.daily.to, 7), `${item.label} (daily)`, log, (c) => sessions(c, false), 2, led);
+    // The refresh asks one day at a time, so the guard weighs each day on its own (today is not hidden behind yesterday).
+    const d = await eachChunk("ga4:daily", windows(t.daily.from, t.daily.to, guard ? 1 : 7), `${item.label} (daily)`, log, (c) => sessions(c, false), 2, led);
     rows += d.rows;
     failures.push(...d.failures);
     if (!d.failures.some((f) => /rejected|no access|isn't attached/i.test(f))) {
@@ -541,7 +543,7 @@ async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResu
           const a = item.feeds === "ads" ? await (plan.live ? pullAdsLive(tenantId, conn, item, access, plan.live, log) : pullAds(tenantId, conn, item, access, plan.ads, log, led)) : await pullSocial(tenantId, conn, item, access, plan.ads, log, led);
           for (const k of Object.keys(a.counts) as (keyof AdsRows)[]) out.rows[k] += a.counts[k];
           o = { ok: a.ok, rows: a.rows, from: a.from, to: a.to, notes: a.notes, failures: a.failures };
-        } else o = item.feeds === "ga4" ? await pullGa4(tenantId, conn, item, access, plan.ga4, plan.mode, log, led, span) : await pullGsc(tenantId, conn, item, access, plan.gsc, plan.mode === "full", log, led, span);
+        } else o = item.feeds === "ga4" ? await pullGa4(tenantId, conn, item, access, plan.ga4, plan.live ? "full" : plan.mode, log, led, plan.live ?? span, !!plan.live) : await pullGsc(tenantId, conn, item, access, plan.gsc, plan.mode === "full", log, led, span);
       } catch (e) {
         o = { ok: false, rows: 0, from: span?.from ?? iso(today() - plan.gsc * DAY), to: span?.to ?? iso(today() - DAY), notes: [], failures: [why(e)] };
         log(`${item.label}: FAILED — ${why(e)}`);
@@ -594,6 +596,8 @@ async function run(tenantId: string, plan: Plan, log: PullLog): Promise<PullResu
     if (t?.message) out.messages.push(t.message);
   }
   // Only the tables rows were actually removed from are cleaned; an hourly refresh that changed nothing costs nothing here.
+  // Not after a five-minute refresh: a few rows a day do not move the planner's statistics, and it runs all day.
+  if (plan.live) return out;
   await analyzeTables(false);
   if (work.some((w) => w.item.feeds === "ads" || w.item.feeds === "social")) await analyzeAdTables(false);
   return out;

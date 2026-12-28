@@ -2,6 +2,7 @@ import "server-only";
 import { sys, sysOne, tx, type Q } from "../db";
 import { breathe, mark } from "../lag";
 import type { Route } from "./catalog";
+import { ConnectError } from "./google";
 import type { Ga4EventRow, Ga4PageRow, Ga4PathRow, Ga4Row, GscPageRow, GscRow } from "./normalize";
 
 /** Database side of the Connect slice: the `connections` rows and the window-replacing writers. */
@@ -197,7 +198,13 @@ export async function replaceDays<T extends { date: string }>(o: {
 
 const DATED = `tenant_id = $1 and source in ${OURS} and date between $2 and $3`;
 
-export async function replaceGa4(tenantId: string, source: Route, from: string, to: string, rows: Ga4Row[]) {
+export async function replaceGa4(tenantId: string, source: Route, from: string, to: string, rows: Ga4Row[], guard = false) {
+  if (guard) {
+    const held = (await tx([tenantId], (q) => q.one<{ s: number }>(`select coalesce(sum(sessions), 0)::float8 s from ga4_rows where tenant_id = $1 and source in ('windsor','direct','oauth') and date between $2::date and $3::date`, [tenantId, from, to])))?.s ?? 0;
+    const now = rows.reduce((t, r) => t + (r.sessions || 0), 0);
+    if (held > 0 && now < held / 2)
+      throw new ConnectError(`Windsor answered GA4 ${from} → ${to} with ${Math.round(now).toLocaleString("en-IN")} sessions against ${Math.round(held).toLocaleString("en-IN")} stored: the stored rows are kept and the day is read again later`);
+  }
   await replaceDays({
     tenantId, table: "ga4_rows", source, from, to, rows, cond: DATED,
     sums: [["sessions", (r) => r.sessions], ["views", (r) => r.views], ["engagement_seconds", (r) => r.engagement_seconds], ["users", (r) => r.users], ["coalesce(hour, -1)", (r) => r.hour ?? -1]],
