@@ -33,6 +33,12 @@ declare -A EXTRA=(
   [performance-audit-manager]="FIXER_ALLOW_REMOTE=1" [content-generation-manager]="FIXER_ALLOW_REMOTE=1"
 )
 
+# Each app's own https address behind the dashboard's gateway (https://<key>.<dashboard host>), as APP_PUBLIC_URL —
+# what dashboard/server.js gave every app it started before k3s. Apps that check their Host header (Website Factory)
+# refuse the gateway's requests without it.
+pub=$(sed -n 's/^DASHBOARD_PUBLIC_URL=["'\'']\{0,1\}\([^"'\'']*\).*/\1/p' dashboard/.env 2>/dev/null | tail -1)
+pubHost=${pub#*://}; pubHost=${pubHost%%/*}
+
 keys=("${!PORT[@]}")
 [ "$#" -gt 0 ] && keys=("$@")
 
@@ -54,6 +60,8 @@ for key in "${keys[@]}"; do
   echo "---" >> "$OUT/$key.yaml"
 
   extraEnvYaml=""
+  [ -n "$pubHost" ] && [ "$key" != dashboard ] && extraEnvYaml="
+            - {name: APP_PUBLIC_URL, value: \"https://$key.$pubHost\"}"
   for kv in ${EXTRA[$key]:-}; do
     extraEnvYaml="$extraEnvYaml
             - {name: ${kv%%=*}, value: \"${kv#*=}\"}"
