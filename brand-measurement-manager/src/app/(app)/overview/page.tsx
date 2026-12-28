@@ -121,7 +121,7 @@ export default function OverviewPage() {
                   </dl>
                 ) : (
                   <EmptyState icon={ClipboardList} title="No measurement brief yet" body="Write the brief first: every page works on a brief."
-                    action={<Button asChild variant="brand"><Link href="/brief">Write the brief <ArrowRight /></Link></Button>} />
+                    action={client ? undefined : <Button asChild variant="brand"><Link href="/brief">Write the brief <ArrowRight /></Link></Button>} />
                 )}
               </CardContent>
             </Card>
@@ -151,7 +151,8 @@ export default function OverviewPage() {
               )}
             </section>
 
-            <section className="grid gap-3 md:grid-cols-3">
+            {/* The set-up steps open staff pages; a client has none of them. */}
+            {!client && <section className="grid gap-3 md:grid-cols-3">
               {links.map((s) => (
                 <Link key={s.href} href={s.href} className="group rounded-2xl border bg-card p-5 transition hover:bg-muted/50">
                   <span className="grid size-10 place-items-center rounded-xl" style={{ background: `color-mix(in oklab, ${s.color} 15%, transparent)` }}><s.icon className="size-5" style={{ color: s.color }} /></span>
@@ -159,7 +160,7 @@ export default function OverviewPage() {
                   <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
                 </Link>
               ))}
-            </section>
+            </section>}
           </div>
         );
       }}</Async>

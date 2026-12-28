@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/form";
 import { Async, EmptyState } from "@/components/ui/states";
 import { api, useApi, type ApiClientError } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
+import { useIsClient } from "@/components/shell/app-shell";
 import { MeasureBar, periodLabel, useMeasure } from "@/lib/period";
 import type { Period } from "@/lib/measure";
 import { ago, cn, dateTime } from "@/lib/utils";
@@ -35,6 +36,7 @@ const KIND: Record<string, { label: string; what: string; icon: React.ComponentT
 const size = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export default function ReportsPage() {
+  const client = useIsClient();
   const m = useMeasure();
   const url = m.withP("/api/measure/report");
   const [polling, setPolling] = React.useState(false);
@@ -106,7 +108,7 @@ export default function ReportsPage() {
                         <p className="text-xs text-muted-foreground">
                           {d.reads.council_sections.length > 0 ? `Sections with a council read: ${d.reads.council_sections.join(", ")}. ` : "No section has a council read for this period. "}
                           {d.reads.rules_sections.length > 0 && d.reads.council_sections.length > 0 ? `Rules read: ${d.reads.rules_sections.join(", ")}. ` : ""}
-                          <Link href={m.href("/insights")} className="font-semibold text-foreground underline-offset-2 hover:underline">Convene the council first</Link> to have its findings in the report.
+                          {!client && <><Link href={m.href("/insights")} className="font-semibold text-foreground underline-offset-2 hover:underline">Convene the council first</Link> to have its findings in the report.</>}
                         </p>
                       </div>
                     </div>

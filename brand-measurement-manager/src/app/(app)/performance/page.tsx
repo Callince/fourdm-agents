@@ -14,9 +14,10 @@ import { useApi } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/period";
 import { STAGES } from "@/lib/measure";
-import { cn } from "@/lib/utils";
+import { cn, ink } from "@/lib/utils";
 import { dayLabel, platformLabel, type CampaignRow, type PerfSummary } from "@/components/measure/perf/shared";
 import { DeltaChip, FoldRows, KpiTile, Method, PlatformChip, Segmented, SortTH, show, useSort } from "@/components/measure/perf/ui";
+import { useIsClient } from "@/components/shell/app-shell";
 import { CampaignDrawer } from "@/components/measure/perf/campaign-drawer";
 
 const ACCENT = "var(--m-builder)";
@@ -24,7 +25,7 @@ const stage = (k: string) => STAGES.find((s) => s.key === k);
 const stageLabel = (k: string) => stage(k)?.label ?? (k ? k : "Not classified");
 function StageTag({ k }: { k: string }) {
   const c = stage(k)?.color ?? "var(--c8)";
-  return <span className="inline-flex whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={{ color: c, background: `color-mix(in oklab, ${c} 12%, transparent)` }}>{stageLabel(k)}</span>;
+  return <span className="ink inline-flex whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold" style={ink(c, { background: `color-mix(in oklab, ${c} 12%, transparent)` })}>{stageLabel(k)}</span>;
 }
 type Series = "spend" | "impressions" | "clicks" | "conversions";
 
@@ -48,6 +49,7 @@ export default function PerformancePage() {
 }
 
 function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: { platform: string; campaign: string }) => void }) {
+  const client = useIsClient();
   const cur = d.currency, k = d.kpis;
   const [series, setSeries] = React.useState<Series>("spend");
   const unit = cur === "INR" ? "₹" : "";
@@ -55,7 +57,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
     return (
       <div className="space-y-4">
         <EmptyState icon={CalendarClock} title="No paid delivery in this period" body={d.gaps[0] ?? "Nothing is stored for these dates."}
-          action={<Button asChild variant="outline"><Link href={m.href("/builder")}>Open Refresh data</Link></Button>} />
+          action={client ? undefined : <Button asChild variant="outline"><Link href={m.href("/builder")}>Open Refresh data</Link></Button>} />
         <Method method={d.method} gaps={d.gaps} />
       </div>
     );
@@ -66,17 +68,17 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
   const C = d.campaigns_run;
   return (
     <div className="space-y-5">
-      {/* KPI tiles */}
+      {/* KPI tiles: a missing figure is null, so the card rule applies (hidden for clients, a waiting card for staff) */}
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-        <KpiTile label="Spend" value={show(k.spend.now, "money", cur, true)} delta={k.spend} good="none" icon={BadgeIndianRupee} color="var(--c1)" />
-        <KpiTile label="Reach" value={show(k.reach.now, "int", cur, true)} delta={k.reach.basis === "observed" ? k.reach : undefined} icon={Users} color="var(--c2)" basis={k.reach.basis} note={k.reach.note} range={reachRange}
-          sub={k.reach.now == null ? <span>not reported for these dates</span> : undefined} />
-        <KpiTile label="Impressions" value={show(k.impressions.now, "int", cur, true)} delta={k.impressions} icon={Eye} color="var(--c3)" />
-        <KpiTile label="Clicks" value={show(k.clicks.now, "int", cur, true)} delta={k.clicks} icon={MousePointerClick} color="var(--c4)" />
-        <KpiTile label="CTR" value={show(k.ctr.now, "pct")} delta={k.ctr} icon={Percent} color="var(--c5)" />
-        <KpiTile label="Conversions" value={show(k.conversions.now, "int", cur, true)} delta={k.conversions} icon={Target} color="var(--c6)" />
-        <KpiTile label="Cost per conversion" value={show(k.cpa.now, "money", cur)} delta={k.cpa} good="down" icon={TrendingDown} color="var(--c7)" />
-        <KpiTile label="ROAS" value={show(k.roas.now, "x")} delta={k.roas.now == null ? undefined : k.roas} icon={TrendingUp} color="var(--c8)" sub={k.roas.now == null ? <span>no revenue recorded by the platforms</span> : undefined} />
+        <KpiTile label="Spend" value={k.spend.now == null ? null : show(k.spend.now, "money", cur, true)} delta={k.spend} good="none" icon={BadgeIndianRupee} color="var(--c1)" />
+        <KpiTile label="Reach" value={k.reach.now == null ? null : show(k.reach.now, "int", cur, true)} delta={k.reach.basis === "observed" ? k.reach : undefined} icon={Users} color="var(--c2)" basis={k.reach.basis} note={k.reach.note} range={reachRange}
+          missing={{ reason: "Not reported for these dates" }} />
+        <KpiTile label="Impressions" value={k.impressions.now == null ? null : show(k.impressions.now, "int", cur, true)} delta={k.impressions} icon={Eye} color="var(--c3)" />
+        <KpiTile label="Clicks" value={k.clicks.now == null ? null : show(k.clicks.now, "int", cur, true)} delta={k.clicks} icon={MousePointerClick} color="var(--c4)" />
+        <KpiTile label="CTR" value={k.ctr.now == null ? null : show(k.ctr.now, "pct")} delta={k.ctr} icon={Percent} color="var(--c5)" />
+        <KpiTile label="Conversions" value={k.conversions.now == null ? null : show(k.conversions.now, "int", cur, true)} delta={k.conversions} icon={Target} color="var(--c6)" />
+        <KpiTile label="Cost per conversion" value={k.cpa.now == null ? null : show(k.cpa.now, "money", cur)} delta={k.cpa} good="down" icon={TrendingDown} color="var(--c7)" />
+        <KpiTile label="ROAS" value={k.roas.now == null ? null : show(k.roas.now, "x")} delta={k.roas} icon={TrendingUp} color="var(--c8)" missing={{ reason: "No revenue recorded by the platforms" }} />
       </div>
 
       {/* Campaigns run + pacing */}
@@ -84,7 +86,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
         <Card>
           <CardHeader><CardTitle>Campaigns run</CardTitle><CardDescription>{periodLabel(d.period)}</CardDescription></CardHeader>
           <CardContent>
-            <p className="font-display text-4xl font-bold tabular" style={{ color: ACCENT }}>{C.count}</p>
+            <p className="ink font-display text-4xl font-bold tabular" style={ink(ACCENT)}>{C.count}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <Badge variant="success">{C.active_now} live at the end</Badge>
               {C.started_in_period > 0 && <Badge variant="info">{C.started_in_period} started</Badge>}
