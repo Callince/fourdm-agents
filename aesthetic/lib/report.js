@@ -185,7 +185,7 @@ function runBlocks(run, brand, rows, dives = [], shots = {}) {
   const b = [{ type: 'title', text: `${brand.brand} — Aesthetic+ design study` }];
   b.push({ type: 'p', text: [brand.url || 'No website yet', brand.category, `study #${run.id}`, when(run.started_at)].filter(Boolean).join(' · ') });
   const s = run.summary || {};
-  b.push({ type: 'p', text: `${s.options || 0} design options across ${(s.agents || {}).done || 0} agents. ${(s.refs || {}).catalogued || 0} reference sites catalogued, ${(s.refs || {}).measured || 0} measured. ${brand.url ? `${s.pages || 0} pages of the brand's own site measured.` : 'The brand has no website, so none was measured.'}${Math.floor((s.seconds || 0) / 60)}m ${(s.seconds || 0) % 60}s, $${Number(run.cost || 0).toFixed(3)}.` });
+  b.push({ type: 'p', text: `${s.options || 0} design options across ${(s.agents || {}).done || 0} agents. ${(s.refs || {}).catalogued || 0} reference sites catalogued, ${(s.refs || {}).measured || 0} measured. ${brand.url ? `${s.pages || 0} pages of the brand's own site measured.` : 'The brand has no website, so none was measured.'} ${Math.floor((s.seconds || 0) / 60)}m ${(s.seconds || 0) % 60}s, $${Number(run.cost || 0).toFixed(3)}.` });
   const scored = rows.filter(r => r.score != null);
   if (scored.length) {
     b.push({ type: 'h1', text: 'Scorecard' });
