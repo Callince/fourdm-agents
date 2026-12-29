@@ -303,7 +303,7 @@ $('#form').addEventListener('submit', async e => {
 
 async function loadBrands() {
   const list = await api('/api/brands');
-  $('#brandPick').innerHTML = '<option value="">— new brand —</option>' + list.map(b => `<option value="${b.id}">${esc(b.brand)} — ${esc(b.url)}</option>`).join('');
+  $('#brandPick').innerHTML = '<option value="">— new brand —</option>' + list.map(b => `<option value="${b.id}">${esc(b.brand)} — ${esc(b.url || 'no website')}</option>`).join('');
   $('#catlist').innerHTML = [...new Set(list.map(b => b.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   $('#loadBrand').onclick = () => $('#brandPick').classList.toggle('hidden');
   $('#brandPick').onchange = () => {
@@ -349,7 +349,7 @@ async function refreshRun() {
   // reads from the stored measurements and hands over directly.
   S.runStack = arr(d.stack);
   const spent = Number(d.run.cost || 0) || d.results.reduce((t, r) => t + (Number(r.cost) || 0), 0);
-  $('#runMeta').textContent = [d.brand.url, d.brand.category, `study #${d.run.id}`,
+  $('#runMeta').textContent = [d.brand.url || 'No website yet', d.brand.category, `study #${d.run.id}`,
     s.refs ? `${s.refs.catalogued} references (${s.refs.measured} measured)` : null,
     s.pages ? `${s.pages} pages measured` : null,
     `$${spent.toFixed(3)}${d.running ? ' so far' : ''}`].filter(Boolean).join(' · ');

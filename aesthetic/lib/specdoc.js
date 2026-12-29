@@ -29,7 +29,7 @@ function render(spec, doc) {
       ${s.counts.chosen} of ${s.counts.values} values come from the options chosen in the Design Visualiser;
       ${s.counts.resolved} had to be resolved and every one is listed with its reason.</p>
     ${s.principle ? `<blockquote>${esc(s.principle)}</blockquote>` : ''}
-    <p class="meta">Generated ${esc(s.generatedAt.slice(0, 16).replace('T', ' '))} · ${esc(s.brand.url)}</p>
+    <p class="meta">Generated ${esc(s.generatedAt.slice(0, 16).replace('T', ' '))} · ${esc(s.brand.url || 'no website yet')}</p>
   </header>`);
 
   B.push(`<section><h2>1 · What was chosen</h2>

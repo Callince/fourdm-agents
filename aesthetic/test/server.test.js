@@ -64,6 +64,10 @@ test('a study is refused without the things it cannot work without', async () =>
   assert.match((await post('/api/runs', { brand: { brand: 'X', url: 'not a url' } })).body.error, /valid brand URL/);
   const noScope = await post('/api/runs', { brand: { brand: 'X', url: 'https://example.com' }, scope: [] });
   assert.match(noScope.body.error, /at least one of the six aspects/);
+  // No URL at all is a brand without a website, not an error: it gets past the
+  // URL check and is stopped only by the next thing missing (the scope).
+  const noSite = await post('/api/runs', { brand: { brand: 'X', url: '' }, scope: [] });
+  assert.match(noSite.body.error, /at least one of the six aspects/);
 });
 
 test('private addresses are refused unless deliberately allowed', async () => {

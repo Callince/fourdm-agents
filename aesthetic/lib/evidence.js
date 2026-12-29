@@ -608,7 +608,7 @@ function brand(site, dir) {
   const F = new Facts();
   const R = new RefFacts();
   const c = site.client;
-  F.add('Form 1', `Brand: ${c.brand}. Category: ${c.category || '(not given)'}. Site: ${c.url}. Competitors: ${list(c.competitors) || '(none given)'}. Declared font family: ${c.font_family || '(none given)'}`);
+  F.add('Form 1', `Brand: ${c.brand}. Category: ${c.category || '(not given)'}. Site: ${c.url || 'NONE — the brand has no website yet, so nothing was measured; the brief must come from what it supplied'}. Competitors: ${list(c.competitors) || '(none given)'}. Declared font family: ${c.font_family || '(none given)'}`);
   const g = site.guideline || {};
   if (g.text) {
     F.add('guideline document', `A brand guideline document was uploaded (${g.filename || 'file'}, ${g.pages || '?'} pages, ${Math.round((g.text || '').length / 1024)} KB of text extracted).`);
@@ -640,9 +640,11 @@ function brand(site, dir) {
     F.add('web research', `The brand research pass did not run (${site.researchError}); this study reads the brand from its own site, its guideline and its competitors only.`);
   }
   const fams = merge(S.typeCombos.map(x => ({ v: x.fam, n: x.count })), 'v');
-  F.add('site', `Families painting text: ${fams.slice(0, 5).map(f => f.v).join(', ')}. Built with: ${list((S.stack || {}).detected)}`);
   const palette = D.paletteRoles(merge(S.aesthetics.flatMap(a => (a.colours || []).map(x => ({ v: x.hex, n: x.area }))), 'v').map(x => ({ hex: x.v, area: x.n })));
-  F.add('site', `Palette: ${palette.slice(0, 8).map(p => `${p.hex} (${p.role})`).join(', ')}`);
+  if (S.pages.length) {
+    F.add('site', `Families painting text: ${fams.slice(0, 5).map(f => f.v).join(', ')}. Built with: ${list((S.stack || {}).detected)}`);
+    F.add('site', `Palette: ${palette.slice(0, 8).map(p => `${p.hex} (${p.role})`).join(', ')}`);
+  }
   for (const comp of site.competitors || []) {
     const cp = pagesOf(comp.probe)[0];
     if (!cp) { F.add(`competitor ${comp.host}`, 'could not be measured'); continue; }
@@ -714,9 +716,13 @@ function critic(site, dir) {
   const rmMeasured = S.pages.map(p => p.reducedMotion).filter(Boolean)[0];
 
   F.add('computed', `WCAG 2.2 AA thresholds these options must clear: 4.5:1 for body text, 3:1 for text at 24px+ (or 18.66px bold) and for control boundaries, 24x24 CSS px minimum target size (44px is the platform guidance).`);
+  if (S.pages.length) {
   F.add('computed', `As measured TODAY on the brand site: ${ca.fails} of ${ca.checked} controls fail AA contrast; ${tg.under24} of ${tg.total} are under 24px and ${tg.under44} under 44px; ${cover.noFocus || 0} of ${cover.measured || 0} controls show nothing to a keyboard user.`);
   F.add('computed', `Body measure today: ${D.median(measures) || '?'} characters on desktop, ${D.median(mobMeasures) || '?'} on the phone. The readable band is 45-85 and 30-45.`);
   F.add('computed', `Font payload today: ${fontKb} KB. prefers-reduced-motion: ${rmRules} CSS rules${rmMeasured ? `; with it ON, ${rmMeasured.animatedSections} of ${rmMeasured.totalSections} sections still move` : ''}.`);
+  } else {
+    F.add('Form 1', `${site.client.brand} has no website yet, so there is no "today" to compare against: judge every option on its own merits, against the thresholds above and the references.`);
+  }
   for (const [aspect, r] of Object.entries(results)) {
     for (const o of r.options || []) {
       F.add(aspect, `${aspect} ${o.ref} "${o.name}": ${o.one_liner || ''}. Claimed accessibility: ${String(o.accessibility || 'not stated').slice(0, 260)}. Claimed cost: ${String(o.performance_cost || 'not stated').slice(0, 220)}. Spec: ${JSON.stringify(o.spec || {}).slice(0, 900)}`);
@@ -741,7 +747,7 @@ function architect(site, dir) {
   const { R } = refFacts(site, null);
   const c = site.client;
 
-  F.add('Form 1', `Brand: ${c.brand}. Category: ${c.category || '(not given)'}. Site: ${c.url}.`);
+  F.add('Form 1', `Brand: ${c.brand}. Category: ${c.category || '(not given)'}. Site: ${c.url || 'NONE — the brand has no website yet, so nothing was measured; the brief must come from what it supplied'}.`);
   const b = site.brandResult || {};
   const dna = b.brand_dna || {};
   if (dna.what_it_sells) {
@@ -765,6 +771,8 @@ function architect(site, dir) {
     for (let i = 0; i < crawled.length; i += 12) {
       F.add('crawled pages', crawled.slice(i, i + 12).map(line).join('\n'));
     }
+  } else if (!S.pages.length && !c.url) {
+    F.add('whole site', `${c.brand} has NO WEBSITE yet, so there are no existing pages to keep, merge or retire. Plan the site a ${c.category || 'brand like this'} needs from scratch: every page and every section is new (present_today false), justified by the brand brief, the chosen design system and what the best sites in the category carry.`);
   } else {
     F.add('whole site', `The Scrapy content inventory is not available for this study${site.inventoryError ? ` (${site.inventoryError})` : ''}. Plan only from the ${S.pages.length} pages the browser measured, and say in data_gaps that the rest of the site was not seen.`);
   }
@@ -833,7 +841,7 @@ function renderEvidence(site, dir, { pictures = false } = {}) {
   const b = site.brandResult || {};
   const dna = b.brand_dna || {};
 
-  F.add('Form 1', `Brand: ${c.brand}. Category: ${c.category || '(not given)'}. Site: ${c.url}.`);
+  F.add('Form 1', `Brand: ${c.brand}. Category: ${c.category || '(not given)'}. Site: ${c.url || 'NONE — the brand has no website yet, so nothing was measured; the brief must come from what it supplied'}.`);
   if (dna.what_it_sells) F.add('brand brief', `Sells: ${dna.what_it_sells}. Audience: ${dna.audience || '?'}. Promise: ${dna.promise || '?'}. Tone of voice: ${dna.tone || '?'}.`);
   if (((b.constraints || {}).hard || []).length) F.add('brand brief', `HARD constraints you may not break: ${list(b.constraints.hard)}`);
 
@@ -907,5 +915,37 @@ function renderEvidence(site, dir, { pictures = false } = {}) {
 const visualdirector = (site, dir) => renderEvidence(site, dir, { pictures: true });
 const visualcopy = (site, dir) => renderEvidence(site, dir, { pictures: true });
 
-module.exports = { Facts, RefFacts, type, rhythm, cta, transitions, buttons, aesthetics, brand, reference, artdirection, critic, architect, visualdirector, visualcopy, renderEvidence,
+/* A brand with no website yet. The aspect builders above would describe an
+   empty site ("CSS grids in use: 0") and score it 0/100 — facts about nothing,
+   and a number that reads as a verdict. What the brand DID supply becomes its
+   evidence instead, so every option still has real E-ids to stand on, and the
+   aspect says it was not measured rather than pretending to a score. */
+const noSite = site => !pagesOf(site.brand).length;
+function suppliedFacts(site) {
+  const F = new Facts(), c = site.client, g = site.guideline || {};
+  F.add('Form 1', `${c.brand} has NO WEBSITE yet — no URL was given, so nothing here is a measurement. Design the site it will have, from what the brand supplied. Category: ${c.category || '(not given)'}. Declared font family: ${c.font_family || '(none given)'}.`);
+  if (g.text) {
+    if ((g.fonts || []).length) F.add('guideline document', `Typefaces named: ${g.fonts.map(f => f.name + (f.use ? ' (' + f.use + ')' : '')).join('; ')}`);
+    if ((g.colours || []).length) F.add('guideline document', `Colours named: ${g.colours.map(x => x.hex + (x.name ? ' (' + x.name + ')' : '')).join(', ')}`);
+    if ((g.rules || []).length) F.add('guideline document', `Stated rules: ${g.rules.slice(0, 15).map(String).join(' | ')}`);
+    F.add('guideline document', `Extract (first 2,000 characters):\n${g.text.slice(0, 2000)}`);
+  } else {
+    F.add('Form 1', 'No brand guideline document was uploaded either: the name, the category and the declared font family are all the brand has said about itself. Every other decision is yours to justify from the references.');
+  }
+  for (const comp of site.competitors || []) {
+    const cp = pagesOf(comp.probe)[0];
+    if (!cp) continue;
+    const cc = C(cp);
+    F.add(`competitor ${comp.host}`, `"${(cc.doc || {}).title || ''}"; families ${((cc.type || {}).families || []).slice(0, 2).map(f => f.v).join(' + ')}; palette ${((cc.aesthetics || {}).colours || []).slice(0, 4).map(x => x.hex).join(' ')}; ${(cc.controls || []).length} controls — what the brand will be measured against`);
+  }
+  return F;
+}
+const orSupplied = build => (site, dir) => {
+  const ev = build(site, dir);
+  return noSite(site) ? { ...ev, facts: suppliedFacts(site), score: null, scoreNote: 'not scored — the brand has no website to measure', images: [] } : ev;
+};
+
+module.exports = { Facts, RefFacts, brand, reference, artdirection, critic, architect, visualdirector, visualcopy, renderEvidence,
+  type: orSupplied(type), rhythm: orSupplied(rhythm), cta: orSupplied(cta), transitions: orSupplied(transitions),
+  buttons: orSupplied(buttons), aesthetics: orSupplied(aesthetics), noSite,
   siteShape, refFacts, refAggregate, imagesFor, pagesOf, mobileOf, pathOf, hostOf };

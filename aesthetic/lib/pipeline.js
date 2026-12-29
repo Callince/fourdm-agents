@@ -249,6 +249,16 @@ async function run(runId) {
     if (models.panel().some(p => p.provider === 'anthropic')) await catalogue.refreshAnthropic();
 
     // ---- 1 read -----------------------------------------------------------
+    /* A brand with no website yet has nothing to measure or crawl. The study
+       then stands on what the brand supplied — Form 1, the guideline, the
+       research, its competitors — and on the corpus, and the evidence builders
+       and the Site Architect are told so. */
+    let ok = 0;
+    if (!client.url) {
+      await setPhase('reading', `Reading ${client.brand}'s brief`);
+      site.brand = { pages: [], mobile: [], noSite: true };
+      L(`${client.brand} has no website to measure — this study designs from Form 1, the guideline document, the brand research, the competitors and the reference corpus.`, 'warn');
+    } else {
     await setPhase('reading', `Measuring ${client.brand}'s site`);
     const pages = Math.max(1, Number(opt.brand_pages) || config.num('brand_pages'));
     L(`Opening ${client.url} in Chrome: up to ${pages} pages at 1440x900, the top ${opt.mobile_pages ?? 2} again on a 390px phone. Measuring typography, rhythm, every control and its real hover and focus states, the scroll timeline of every section, and the whole aesthetic layer.`);
@@ -260,9 +270,10 @@ async function run(runId) {
       if (ev.type === 'page') L(`  ${ev.viewport === 'mobile' ? 'phone' : 'desktop'} ${ev.url}${ev.error ? ` — ${ev.error}` : ` (${Math.round((ev.ms || 0) / 1000)}s)`}`, ev.error ? 'warn' : undefined);
       if (ev.type === 'phase') L(`  ${ev.phase} pass`);
     });
-    const ok = (site.brand.pages || []).filter(p => !p.error).length;
-    if (!ok) throw new Error(`Not one page of ${client.url} could be measured — check the URL is reachable.`);
+    ok = (site.brand.pages || []).filter(p => !p.error).length;
+    if (!ok) throw new Error(`Not one page of ${client.url} could be measured — check the URL is reachable, or leave it blank to study the brand without a website.`);
     L(`Measured ${ok} pages (${(site.brand.mobile || []).length} on the phone) in ${Math.round((site.brand.ms || 0) / 1000)}s`);
+    }
     saveSite(runId, site);
 
     if (opt.guideline_file && fs.existsSync(opt.guideline_file)) {
@@ -280,7 +291,7 @@ async function run(runId) {
     /* Scrapy walks the whole site while Chrome is busy elsewhere: 300 pages of
        content shape costs seconds and tells the rhythm agent what it is really
        designing for. A failure here is a missing input, never a failed run. */
-    try {
+    if (client.url) try {
       L('Crawling the whole site with Scrapy for its content inventory (what content the design has to carry)');
       site.inventory = await probe.inventory({ url: client.url, out: path.join(dir, 'inventory.json'),
         limit: opt.inventory_pages || 300, deadline: opt.inventory_deadline || 180 },
