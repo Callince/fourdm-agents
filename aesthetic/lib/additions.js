@@ -233,7 +233,7 @@ async function suggestSections({ name, purpose = '', existing = [], brand = {}, 
       const r = await llm.chat({
         model, maxTokens: 3500, effort: 'low', temperature: 0.4, budgetMs: 90000,
         system: 'You are the Site Architect of a web design studio. You plan the sections of web pages: what each section is for and what goes in it. Reply with ONE JSON object and nothing else.',
-        user: `Brand: ${clip(brand.name, 80)} (${clip(brand.category, 80) || 'category not given'}), ${clip(brand.url, 120)}.
+        user: `Brand: ${clip(brand.name, 80)} (${clip(brand.category, 80) || 'category not given'}), ${clip(brand.url, 120) || 'no website yet'}.
 ${siteType ? `Site type: ${clip(siteType, 160)}.\n` : ''}Pages already planned: ${pages.map(p => clip(p, 40)).join(', ') || 'none'}.
 
 The client wants to add a page: "${pageName}"${purpose ? ` — ${clip(purpose, 300)}` : ''}.

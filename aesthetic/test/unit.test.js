@@ -973,3 +973,28 @@ test('a one-page export does not introduce itself as a seventeen-page site', () 
   // Responsiveness is stated as a range, not as three fixed widths.
   assert.match(all, /320px to 2560px/);
 });
+
+test('a brand with no website is designed from what it supplied, and not scored', () => {
+  const E = require('../lib/evidence');
+  const site = { client: { brand: 'Nuvo', category: 'boutique hotels', url: '', font_family: 'Canela', competitors: [] },
+    brand: { pages: [], mobile: [] }, competitors: [], guideline: { text: 'Use Canela for display.', fonts: [{ name: 'Canela' }], colours: [{ hex: '#1f3a2e' }], rules: ['Never set body below 16px'] },
+    refs: { corpus: [{ id: 1, url: 'https://ref.example', host: 'ref.example', class: 'award', why: 'SOTD', score: 9 }], measured: [] }, scope: [] };
+  for (const k of ASPECT_KEYS) {
+    const ev = E[k](site, '.');
+    assert.strictEqual(ev.score, null, `${k} must not score a site that does not exist`);
+    const text = ev.facts.list.map(f => f.text).join('\n');
+    assert.match(text, /NO WEBSITE/, `${k} says there is no site`);
+    assert.match(text, /Canela/, `${k} carries the guideline`);
+    assert.doesNotMatch(text, /CSS grids in use: 0|0 of 0/, `${k} states nothing about an empty site`);
+    // The supplied facts are real E-ids, so an option anchored to them survives.
+    const out = verify(k, { options: [{ ref: 'O1', spec: { a: 1 }, evidence_refs: ['E1', 'R1'] }] }, ev);
+    assert.strictEqual(out.options.length, 1, `${k} keeps an option cited to supplied facts`);
+  }
+  // The Site Architect plans the site from scratch instead of from "0 measured pages".
+  const arch = E.architect(site, '.').facts.list.map(f => f.text).join('\n');
+  assert.match(arch, /NO WEBSITE yet/);
+  assert.match(arch, /from scratch/);
+  assert.doesNotMatch(arch, /Plan only from the 0 pages/);
+  // A measured site is untouched by the no-site path.
+  assert.strictEqual(E.noSite({ brand: { pages: [{ url: 'https://x.com/', collect: { doc: {} } }] } }), false);
+});

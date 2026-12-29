@@ -367,9 +367,12 @@ async function route(req, res) {
     const c = b.brand || {};
     const brand = String(c.brand || '').trim(), url = normUrl(c.url);
     if (!brand) return fail(res, 400, 'Brand name is required');
-    if (!url) return fail(res, 400, 'A valid brand URL is required');
-    const competitors = [...new Set((c.competitors || []).map(normUrl).filter(Boolean))].filter(x => new URL(x).hostname !== new URL(url).hostname).slice(0, 6);
-    for (const t of [url, ...competitors]) { try { await guard.assertPublic(t); } catch (e) { return fail(res, 400, e.message); } }
+    // The URL is optional: a brand with no website yet is studied from what it
+    // supplied. But something typed that is not an address is a mistake, not a
+    // request to skip the site.
+    if (String(c.url || '').trim() && !url) return fail(res, 400, 'That is not a valid brand URL — correct it, or leave it blank for a brand with no website');
+    const competitors = [...new Set((c.competitors || []).map(normUrl).filter(Boolean))].filter(x => !url || new URL(x).hostname !== new URL(url).hostname).slice(0, 6);
+    for (const t of [url, ...competitors].filter(Boolean)) { try { await guard.assertPublic(t); } catch (e) { return fail(res, 400, e.message); } }
     try { ops.assertDisk(DATA_DIR); } catch (e) { return fail(res, e.status || 507, e.message); }
     if (jobs.running().length >= Number(process.env.AP_MAX_QUEUE || 10)) return fail(res, 429, 'Too many runs are already queued — try again when some have finished');
     const scope = [...new Set((b.scope || []).filter(k => KEYS.includes(k)))].filter(k => ASPECT_KEYS.includes(k));
@@ -382,7 +385,8 @@ async function route(req, res) {
     const ready = await keys.providerReady(used.length > 1 ? 'both' : (used[0] || 'openrouter'));
     if (!ready.ok) return fail(res, 400, ready.message);
 
-    let brandId = c.id && brands.get(+c.id) ? +c.id : (brands.findByUrl(url) || {}).id;
+    // Matching on an empty URL would fold every brand without a site into one.
+    let brandId = c.id && brands.get(+c.id) ? +c.id : url ? (brands.findByUrl(url) || {}).id : undefined;
     const rec = { brand, category: String(c.category || '').trim(), url, competitors,
       font_family: String(c.font_family || '').trim(), guideline: c.guideline || {} };
     if (brandId) brands.update(brandId, rec); else brandId = brands.create(rec);

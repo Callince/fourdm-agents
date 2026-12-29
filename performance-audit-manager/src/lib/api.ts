@@ -28,7 +28,7 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new ApiClientError(0, "network", "Can't reach the Campaign Manager server", "Check that the app is running and your connection is up.");
+    throw new ApiClientError(0, "network", "Can't reach the Performance Audit Manager server", "Check that the app is running and your connection is up.");
   }
   const text = await res.text();
   let data: unknown = null;

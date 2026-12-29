@@ -272,7 +272,9 @@ export async function collect(tenantId: string, opts: { dryRun?: boolean; kind?:
       const { data } = await ahrefsGet<{ keywords?: { keyword: string; best_position?: number | null; volume?: number | null }[] }>(tenantId, "site-explorer/organic-keywords", {
         target: ctx.domain,
         country: "in",
-        date: ctx.today,
+        // Ahrefs' calendar is UTC: the India date runs ahead of it until 05:30 IST (the nightly pull runs at ~02:30)
+        // and Ahrefs refuses that future day with "bad 'date'".
+        date: new Date().toISOString().slice(0, 10),
         select: "keyword,best_position,volume",
         limit: "1000",
         order_by: "volume:desc",

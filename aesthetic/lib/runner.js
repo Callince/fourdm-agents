@@ -99,7 +99,7 @@ function brief(site) {
   return [
     `Brand: ${c.brand}`,
     `Category: ${c.category || '(not given)'}`,
-    `Website: ${c.url}`,
+    `Website: ${c.url || 'none — the brand has no website yet, so this study designs the site it will have'}`,
     `Competitors given: ${(c.competitors || []).join(', ') || '(none)'}`,
     `Font family per the brand guidelines: ${c.font_family || '(none given)'}`,
     `Brand guideline document: ${(site.guideline && site.guideline.text) ? `uploaded (${site.guideline.filename || 'file'})` : 'not supplied'}`,
@@ -156,7 +156,9 @@ function buildPrompt(agent, site, ev, opts = {}) {
   parts.push(ev.score == null
     ? `This agent is not scored.`
     : `MEASURED SCORE for ${agent.name}: ${ev.score}/100 — computed by Aesthetic+ in code from: ${ev.scoreNote}`, '');
-  parts.push(`EVIDENCE — ${ev.facts.list.length} measurements of ${site.client.brand}'s own site. Cite these E-ids:`,
+  parts.push(E.noSite(site)
+    ? `EVIDENCE — ${site.client.brand} has no website, so these ${ev.facts.list.length} facts are what the brand supplied (Form 1, its guideline, its competitors). They take the place of measurements: cite these E-ids:`
+    : `EVIDENCE — ${ev.facts.list.length} measurements of ${site.client.brand}'s own site. Cite these E-ids:`,
     ev.facts.render(opts.factBudget || 52000), '');
   if (ev.refs && ev.refs.list.length) {
     parts.push(`REFERENCE CORPUS — ${ev.refs.list.length} records. Cite these R-ids:`,

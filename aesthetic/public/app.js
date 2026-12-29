@@ -7,7 +7,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const arr = x => Array.isArray(x) ? x : [];
 const txt = v => typeof v === 'string' ? v : v == null ? '' : JSON.stringify(v);
 
-const S = { state: null, run: null, runData: null, es: null, view: 'new', guideline: null, models: null, refs: null, vis: null, visLoading: false };
+const S = { state: null, run: null, runData: null, es: null, view: 'new', guideline: null, models: null, refs: null, vis: null, visLoading: null };
 
 /* Every call the interface makes.
    A request that cannot reach the server is not an error to show the user —
@@ -29,6 +29,7 @@ async function api(path, opts = {}) {
       const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });
       const ct = r.headers.get('content-type') || '';
       const body = ct.includes('json') ? await r.json() : await r.text();
+      if (r.status === 401 && await signIn()) continue;
       if (!r.ok) {
         // 502/503/504 from a proxy mean the server is not there yet, which is
         // the same situation as a dropped connection.
@@ -47,6 +48,51 @@ async function api(path, opts = {}) {
     }
   }
 }
+
+/* A deployed copy runs with AP_TOKEN, and every API call answers 401 until the
+   browser holds the session cookie. One dialog serves every call that hit it,
+   so a page load asks once rather than once per request. It resolves only on a
+   token the server accepted; there is nothing to do here without one. */
+let signingIn = null;
+function signIn() {
+  return signingIn || (signingIn = new Promise(resolve => {
+    const d = document.createElement('dialog');
+    d.innerHTML = '<form><p><b>Sign in</b> — this Aesthetic+ is protected by an access token.</p>' +
+      '<p><input type="password" autocomplete="current-password" aria-label="Access token" placeholder="Access token" required></p>' +
+      '<p class="err" role="alert" hidden>That is not the access token.</p><button>Sign in</button></form>';
+    d.oncancel = e => e.preventDefault();
+    d.querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: d.querySelector('input').value.trim() }) }).catch(() => null);
+      if (!r || !r.ok) { d.querySelector('.err').hidden = false; return; }
+      d.close(); d.remove(); signingIn = null; resolve(true);
+    };
+    document.body.append(d);
+    d.showModal();
+  }));
+}
+
+/* A page preview is rendered at desktop width (1200px) and scaled to its box.
+   A fixed scale left an empty strip beside it on a wide card and cut the page
+   off on a narrow one, so the scale is set from the box's real width (--fit),
+   and kept right as the window or the layout changes. One observer serves
+   every preview, wherever it is drawn. */
+const PREVIEW_W = 1200;
+const previewFit = new ResizeObserver(entries => {
+  for (const e of entries) e.target.style.setProperty('--fit', (e.contentRect.width / PREVIEW_W).toFixed(4));
+});
+let previewScan = 0;
+new MutationObserver(() => {
+  if (previewScan) return;
+  previewScan = requestAnimationFrame(() => {
+    previewScan = 0;
+    for (const el of document.querySelectorAll('.opt-thumb:not([data-fit]), .pv-stage:not([data-fit])')) {
+      el.dataset.fit = '1';
+      previewFit.observe(el);
+    }
+  });
+}).observe(document.body, { childList: true, subtree: true });
 
 // ---- connection state -------------------------------------------------------
 const CONN = { offline: false, since: 0, attempt: 0, timer: null };
@@ -141,10 +187,20 @@ function renderPills() {
   const h = s.harness || {};
   const or = s.keys.openrouter_key || {}, an = s.keys.anthropic_key || {};
   const p = [];
-  p.push(`<span class="pill ${h.ok ? (h.warning ? 'warn' : 'ok') : 'bad'}" title="${esc(h.warning || h.error || h.python || '')}">${h.ok ? `Chrome + Selenium${h.scrapy ? ' + Scrapy' : ' (no Scrapy)'}` : 'harness not ready'}</span>`);
-  p.push(`<span class="pill ${or.set && !or.bad ? 'ok' : 'bad'}">OpenRouter ${or.set ? (or.bad ? 'bad key' : 'ready') : 'missing'}</span>`);
-  if (an.set) p.push(`<span class="pill ${an.bad ? 'bad' : 'ok'}">Anthropic ${an.bad ? 'bad key' : 'ready'}</span>`);
-  p.push(`<span class="pill">${s.catalogue.count} models</span>`);
+  const harness = { cls: h.ok ? (h.warning ? 'warn' : 'ok') : 'bad', title: h.warning || h.error || h.python || '',
+    text: h.ok ? `Chrome + Selenium${h.scrapy ? ' + Scrapy' : ' (no Scrapy)'}` : 'harness not ready' };
+  const openrouter = { cls: or.set && !or.bad ? 'ok' : 'bad', text: `OpenRouter ${or.set ? (or.bad ? 'bad key' : 'ready') : 'missing'}` };
+  const anthropic = an.set ? { cls: an.bad ? 'bad' : 'ok', text: `Anthropic ${an.bad ? 'bad key' : 'ready'}` } : null;
+  const all = [harness, openrouter, anthropic].filter(Boolean);
+  /* Four green pills say one thing — "ready" — and crowd the tabs out of the
+     bar. When everything is healthy it is said once, with the detail on hover;
+     anything that needs attention still gets a pill of its own. */
+  if (all.every(x => x.cls === 'ok')) {
+    p.push(`<span class="pill ok" tabindex="0" title="${esc(all.map(x => x.text).join(' · ') + ` · ${s.catalogue.count} models`)}">Ready · ${s.catalogue.count} models</span>`);
+  } else {
+    for (const x of all) if (x.cls !== 'ok') p.push(`<span class="pill ${x.cls}" title="${esc(x.title || '')}">${esc(x.text)}</span>`);
+    p.push(`<span class="pill">${s.catalogue.count} models</span>`);
+  }
   $('#pills').innerHTML = p.join('');
 }
 function renderChecks() {
@@ -247,7 +303,7 @@ $('#form').addEventListener('submit', async e => {
 
 async function loadBrands() {
   const list = await api('/api/brands');
-  $('#brandPick').innerHTML = '<option value="">— new brand —</option>' + list.map(b => `<option value="${b.id}">${esc(b.brand)} — ${esc(b.url)}</option>`).join('');
+  $('#brandPick').innerHTML = '<option value="">— new brand —</option>' + list.map(b => `<option value="${b.id}">${esc(b.brand)} — ${esc(b.url || 'no website')}</option>`).join('');
   $('#catlist').innerHTML = [...new Set(list.map(b => b.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   $('#loadBrand').onclick = () => $('#brandPick').classList.toggle('hidden');
   $('#brandPick').onchange = () => {
@@ -293,12 +349,15 @@ async function refreshRun() {
   // reads from the stored measurements and hands over directly.
   S.runStack = arr(d.stack);
   const spent = Number(d.run.cost || 0) || d.results.reduce((t, r) => t + (Number(r.cost) || 0), 0);
-  $('#runMeta').textContent = [d.brand.url, d.brand.category, `study #${d.run.id}`,
+  $('#runMeta').textContent = [d.brand.url || 'No website yet', d.brand.category, `study #${d.run.id}`,
     s.refs ? `${s.refs.catalogued} references (${s.refs.measured} measured)` : null,
     s.pages ? `${s.pages} pages measured` : null,
     `$${spent.toFixed(3)}${d.running ? ' so far' : ''}`].filter(Boolean).join(' · ');
   $('#phaseFill').style.width = (PHASE[d.run.status] || 10) + '%';
-  $('#phaseLabel').textContent = d.run.phase || d.run.status;
+  const phase = String(d.run.phase || d.run.status || '');
+  $('#phaseLabel').textContent = phase.charAt(0).toUpperCase() + phase.slice(1);
+  // The bar's colour says how it ended (or that it is still going), not just how far.
+  $('.phasebar').dataset.state = d.running ? 'running' : (d.run.status || '');
   renderActions(d);
   renderScores(d);
   renderAspects(d);
@@ -306,7 +365,21 @@ async function refreshRun() {
 function renderActions(d) {
   const running = d.running;
   const btn = (label, fn, cls = 'chip') => { const b = document.createElement('button'); b.className = cls; b.textContent = label; b.onclick = fn; return b; };
-  const box = $('#runActions'); box.innerHTML = '';
+  const root = $('#runActions'); root.innerHTML = '';
+  /* Eleven equal buttons read as one undifferentiated row. They are four
+     different kinds of thing: the next step, the run's controls, the exports,
+     and the one destructive action — so they are laid out as four groups. */
+  const group = (cls, label) => {
+    const g = document.createElement('div'); g.className = `act-group ${cls}`;
+    if (label) { g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); }
+    root.appendChild(g); return g;
+  };
+  const next = group('act-next'), controls = group('act-controls', 'Run controls');
+  const exportsLabel = group('act-exports', 'Export');
+  exportsLabel.innerHTML = '<span class="act-label" aria-hidden="true">Export</span>';
+  const exports = document.createElement('div'); exports.className = 'act-seg'; exportsLabel.appendChild(exports);
+  const danger = group('act-danger');
+  let box = next;
 
   /* The way out of the Studio: once any aspect has options, the Visualiser is
      where the choosing and the building happen, and it says how far that has
@@ -323,13 +396,18 @@ function renderActions(d) {
      at any time. They are deliberately different things and the labels say so:
      Restart measures the site again and re-runs everything; Resume finishes
      what did not complete, from the measurements already on disk. */
-  box.appendChild(btn(running ? 'Stop' : 'Stop (not running)', async () => {
+  box = controls;
+  const stop = btn('Stop', async () => {
     if (!running) return toast('This study is not running.');
     try {
       await api(`/api/runs/${d.run.id}/stop`, { method: 'POST' });
       toast('Stopping — everything measured so far is saved, and Resume will pick it up.');
     } catch (e) { toast(e.message, true); }
-  }, running ? 'chip danger' : 'chip'));
+  }, running ? 'chip danger' : 'chip is-idle');
+  // Still always present, as the controls are meant to be — but plainly idle
+  // when there is nothing to stop, rather than a live button labelled "not".
+  if (!running) { stop.setAttribute('aria-disabled', 'true'); stop.title = 'This study is not running'; }
+  box.appendChild(stop);
 
   box.appendChild(btn('Restart', async () => {
     const unfinishedNow = (d.run.scope || []).filter(k => !d.results.some(r => r.agent === k && r.status === 'done')).length;
@@ -360,11 +438,14 @@ function renderActions(d) {
       catch (e) { toast(e.message, true); }
     }, 'chip'));
   }
-  box.appendChild(btn('Open the report', () => window.open(`/api/runs/${d.run.id}/report.html`, '_blank')));
+  box = exports;
+  box.appendChild(btn('Report', () => window.open(`/api/runs/${d.run.id}/report.html`, '_blank')));
   for (const f of ['pdf', 'docx', 'xlsx']) box.appendChild(btn(f.toUpperCase(), () => { window.location = `/api/runs/${d.run.id}/export?format=${f}`; }));
-  box.appendChild(btn('Tokens (CSS)', () => window.open(`/api/runs/${d.run.id}/tokens?format=css`, '_blank')));
-  box.appendChild(btn('Tokens (Figma/DTCG)', () => window.open(`/api/runs/${d.run.id}/tokens?format=dtcg`, '_blank')));
-  box.appendChild(btn('Delete', async () => {
+  box.appendChild(btn('Tokens CSS', () => window.open(`/api/runs/${d.run.id}/tokens?format=css`, '_blank')));
+  box.appendChild(btn('Tokens DTCG', () => window.open(`/api/runs/${d.run.id}/tokens?format=dtcg`, '_blank')));
+  [...exports.children].forEach((b, i) => { b.title = ['Open the full report in a new tab', 'Download as PDF', 'Download as Word', 'Download as Excel', 'Design tokens as CSS custom properties', 'Design tokens as W3C DTCG JSON (Figma, Tokens Studio)'][i]; });
+  box = danger;
+  box.appendChild(btn('Delete study', async () => {
     if (!confirm(`Delete study #${d.run.id} and its measurements? This cannot be undone.`)) return;
     await api(`/api/runs/${d.run.id}`, { method: 'DELETE' });
     localStorage.removeItem('ap-run'); S.run = null;
@@ -1174,17 +1255,32 @@ async function loadVis(force) {
   if (!S.run) { $('#visEmpty').classList.remove('hidden'); $('#visBody').classList.add('hidden'); return; }
   $('#visEmpty').classList.add('hidden'); $('#visBody').classList.remove('hidden');
   if (S.vis && !force) return renderVis();
-  if (S.visLoading) return;
-  S.visLoading = true;
-  if (!S.vis) $('#visChosen').innerHTML = `<p class="muted">Reading your choices…</p>`;
-  try { S.vis = await api(`/api/runs/${S.run}/visualiser`); renderVis(); }
-  catch (e) { $('#visChosen').innerHTML = `<div class="callout bad">${esc(e.message)}</div>`; }
-  finally { S.visLoading = false; }
+  // One request at a time. A reload asked for while another is in flight (a
+  // choice made during the 15-second refresh) waits for it and then runs, so
+  // a choice is never drawn from the answer to an earlier request.
+  if (S.visLoading) { await S.visLoading.catch(() => {}); return loadVis(true); }
+  // "Reading…" only for a study that is not on screen yet. Every edit used to
+  // blank the study being edited first (S.vis = null), which emptied the page
+  // and made the browser jump back to the top.
+  if (VIS.shown !== S.run) { $('#visChosen').innerHTML = `<p class="muted">Reading your choices…</p>`; VIS.cards = null; }
+  const run = S.run;
+  S.visLoading = api(`/api/runs/${run}/visualiser`);
+  try { S.vis = await S.visLoading; if (run === S.run) { VIS.shown = run; renderVis(); } }
+  catch (e) { $('#visChosen').innerHTML = `<div class="callout bad">${esc(e.message)}</div>`; VIS.cards = null; }
+  finally { S.visLoading = null; }
 }
 
 function renderVis() {
   const v = S.vis;
   if (!v) return;
+  // A redraw must never move the reader: not after a choice, not on the
+  // refresh that runs every 15 seconds while something is building.
+  const y = window.scrollY;
+  renderVisSections(v);
+  if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
+}
+
+function renderVisSections(v) {
   const d = v.doc || {};
   $('#visBrand').textContent = v.brand.brand;
   const decided = (d.chosen || []).filter(c => c.chosen).length;
@@ -1261,8 +1357,46 @@ function renderLiveHead() {
 
 const ASPECT_ORDER = ['type', 'rhythm', 'cta', 'transitions', 'buttons', 'aesthetics'];
 
+/* Each card carries a live preview, so redrawing all six on every choice
+   reloaded six previews and made the page flash and jump. Only a card whose
+   markup actually changed is replaced; the rest are left exactly as they are. */
 function renderChosenGrid(v) {
-  $('#visChosen').innerHTML = ASPECT_ORDER.map(key => {
+  const box = $('#visChosen');
+  const cards = ASPECT_ORDER.map(key => [key, chosenCard(v, key)]);
+  const onScreen = box.querySelectorAll('article[data-key]');
+  if (onScreen.length !== cards.length || !VIS.cards) {
+    box.innerHTML = cards.map(([, html]) => html).join('');
+  } else {
+    for (const [key, html] of cards) {
+      if (VIS.cards[key] === html) continue;
+      const el = box.querySelector(`article[data-key="${key}"]`);
+      if (el) el.outerHTML = html;
+    }
+  }
+  VIS.cards = Object.fromEntries(cards);
+
+  $$('[data-swap]').forEach(b => { b.onclick = async () => {
+    const card = b.closest('.chosen-card');
+    const wasOn = b.classList.contains('on');
+    // Show the choice at once; the server and the redraw follow.
+    card.querySelectorAll('.swap:not(.ghost)').forEach(x => { x.classList.toggle('on', x === b && !wasOn); x.disabled = true; });
+    card.classList.add('saving');
+    try {
+      await api(`/api/options/${b.dataset.swap}/select`, { method: 'POST', body: JSON.stringify({ toggle: true }) });
+      S.runData = null;
+      await loadVis(true);            // the current screen stays up until the new one is ready
+      // A card whose markup came back unchanged was not redrawn: give it back its buttons.
+      if (card.isConnected && VIS.cards) { delete VIS.cards[card.dataset.key]; renderChosenGrid(S.vis); }
+      toast('Design system updated');
+    } catch (e) {
+      toast(e.message, true);
+      VIS.cards = null; renderChosenGrid(S.vis);   // put the card back as it was
+    }
+  }; });
+  $$('[data-open]').forEach(b => { b.onclick = () => { if (b.dataset.open) openOption(+b.dataset.open, 'specs'); }; });
+}
+
+function chosenCard(v, key) {
     const a = (v.aspects || []).find(x => x.key === key) || { options: [], status: 'pending' };
     const chosen = a.options.find(o => o.chosen);
     const rec = a.options.find(o => o.ref === ((a.recommended || {}).option));
@@ -1294,17 +1428,6 @@ function renderChosenGrid(v) {
         <button class="swap ghost" data-open="${show ? show.id : ''}">Open</button>
       </div>
     </article>`;
-  }).join('');
-
-  $$('[data-swap]').forEach(b => { b.onclick = async () => {
-    try {
-      await api(`/api/options/${b.dataset.swap}/select`, { method: 'POST', body: JSON.stringify({ toggle: true }) });
-      S.vis = null; if (S.runData) { S.runData = null; }
-      await loadVis(true);
-      toast('Design system updated');
-    } catch (e) { toast(e.message, true); }
-  }; });
-  $$('[data-open]').forEach(b => { b.onclick = () => { if (b.dataset.open) openOption(+b.dataset.open, 'specs'); }; });
 }
 
 function renderSystem(v) {
