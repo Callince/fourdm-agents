@@ -310,7 +310,8 @@ async function run(runId) {
         site.research = await probe.research({ brand: client.brand, category: client.category, url: client.url,
           out: path.join(dir, 'research.json'), deadline: opt.research_deadline || 180 },
           ev => { if (ev.type === 'query') L(`  ${ev.kind}: ${ev.found} results`); });
-        L(`Brand research: ${site.research.found} results across ${(site.research.queries || []).length} searches`);
+        cost += site.research.cost || 0;
+        L(`Brand research: ${site.research.found} results across ${(site.research.queries || []).length} searches${site.research.error ? ` — ${site.research.error.slice(0, 160)}` : ''}`, site.research.found ? undefined : 'warn');
       } catch (e) {
         if (e.cancelled) throw e;
         site.researchError = e.message;
@@ -340,6 +341,7 @@ async function run(runId) {
 
     // ---- 2 reference ------------------------------------------------------
     await buildCorpus(site, dir, opt, L, setPhase);
+    cost += (((site.refs || {}).discovery || {}).stats || {}).searchCost || 0;
     saveSite(runId, site);
 
     // ---- 3 brief ----------------------------------------------------------

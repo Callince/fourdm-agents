@@ -50,8 +50,8 @@ EU_TLDS = ('.eu', '.de', '.fr', '.nl', '.se', '.ch', '.dk', '.no', '.fi', '.es',
 # read. Bing and Mojeek both `Disallow: /search` in robots.txt and this crawler
 # obeys robots.txt; DuckDuckGo's html/ and lite/ endpoints now return a
 # JavaScript-gated shell with no results to any non-browser client. The
-# market-leader and global-leader classes therefore run in the BROWSER phase
-# (SEARCH below), in a real Chrome, a handful of queries at human pace.
+# market-leader and global-leader classes therefore use a search API (SEARCH
+# below) — and a real Chrome on the server is shown DuckDuckGo's bot check too.
 STATIC = [
 
     # -- galleries that render server-side ------------------------------------
@@ -98,14 +98,12 @@ STATIC = [
      'why': 'Codrops — the technique, with source'},
 ]
 
-# Search, in a real browser, because nothing else can read a SERP any more.
-# Deliberately small: a few queries per run, paced, and only for the classes
-# that cannot come from a gallery — who the market leaders actually are.
-SEARCH = [
-    {'name': 'ddg', 'url': 'https://duckduckgo.com/?q={q}&ia=web',
-     'results': '[data-testid="result-title-a"], article h2 a[href^="http"], h2 a[href^="http"]',
-     'limit': 12},
-]
+# Search goes through refs/websearch.py (OpenRouter's search API, ~$0.007 a
+# query, up to 10 results included): DuckDuckGo shows the server's datacenter IP
+# its bot check, so a browser there got no results. Deliberately small: a few
+# queries per run, only for the classes no gallery can supply — who the market
+# leaders actually are.
+SEARCH = [{'name': 'web', 'limit': 10}]
 
 # --------------------------------------------------------------- BROWSER ----
 # Galleries whose grid is rendered by JavaScript. Selenium opens, scrolls and

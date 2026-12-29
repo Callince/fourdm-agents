@@ -95,6 +95,9 @@ function spawnPy(script, args, out, deadline, onEvent, what) {
       env: {
         ...process.env, PYTHONUNBUFFERED: '1',
         AP_ALLOW_PRIVATE: require('./guard').allowed() ? '1' : '0',
+        // refs/websearch.py bills its searches to the app's OpenRouter key —
+        // handed only to the two scripts that search.
+        ...([BRANDSEARCH, DISCOVER].includes(script) ? { OPENROUTER_API_KEY: String(require('./config').get('openrouter_key') || '').trim() } : {}),
         // A simulated outage has to reach the Python side too, or the harness
         // would sail through one the rest of the app is pausing for.
         AP_SIMULATE_OFFLINE_UNTIL: (() => { const u = require('./online').simulatedUntil(); return u ? String(Math.round(u / 1000)) : ''; })()

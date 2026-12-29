@@ -32,6 +32,7 @@ import netwait   # noqa: E402
 # The pop-up closer, injected after EVERY navigation: a page load discards it.
 POPUPS_JS = open(os.path.join(os.path.dirname(HERE), 'probe', 'popups.js'), encoding='utf-8').read()
 import sources as SRC   # noqa: E402
+import websearch   # noqa: E402
 
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/152.0.0.0 Safari/537.36')
@@ -289,7 +290,7 @@ def run_static(jobs, deadline, out_list, stats):
 
 # ========================================================= Selenium layer ====
 def run_search(b, queries, deadline, out_list, stats):
-    """The market-leader and global-leader classes, in a real browser.
+    """The market-leader and global-leader classes, through refs/websearch.py.
 
     A result that is a REVIEW ARTICLE ("10 best … brands") is not a reference —
     the brands inside it are — so the article is opened and its outbound brand
@@ -301,20 +302,11 @@ def run_search(b, queries, deadline, out_list, stats):
             if time.time() - started > deadline:
                 stats.setdefault('searchSkipped', []).append(q['q'])
                 continue
-            url = src['url'].replace('{q}', quote_plus(q['q']))
+            url = 'search: ' + q['q']
             try:
-                b.goto(url)
-                b.settle(max_wait=5.0)
-                try:
-                    b.js(POPUPS_JS)   # a navigation discards what was injected before it
-                    b.js('window.__wtPopups && window.__wtPopups("load","close")')
-                except Exception:
-                    pass
-                rows = b.js("""
-                  return Array.prototype.slice.call(document.querySelectorAll(arguments[0]), 0, 30)
-                    .map(function(a){ return { href: a.href, text: (a.innerText||'').replace(/\s+/g,' ').trim().slice(0,140) }; })
-                    .filter(function(x){ return /^https?:/.test(x.href); });
-                """, src['results'], default=[]) or []
+                found, cost = websearch.search(q['q'], n=src.get('limit', 10))
+                stats['searchCost'] = stats.get('searchCost', 0) + cost
+                rows = [{'href': r['href'], 'text': r['title']} for r in found]
                 taken, listicles = 0, []
                 for r in rows[:src.get('limit', 12)]:
                     u = clean_url(r.get('href'))
@@ -369,9 +361,9 @@ def run_search(b, queries, deadline, out_list, stats):
                         stats.setdefault('failures', []).append({'source': 'listicle', 'url': lu[:120], 'why': str(e)[:110]})
                 stats.setdefault('perSource', {})[src['name']] = stats.get('perSource', {}).get(src['name'], 0) + taken
                 emit(type='source', source='%s: %s' % (src['name'], q['q'][:50]), found=taken)
-                time.sleep(1.4)         # human pace; a burst earns an anomaly page
             except Exception as e:
                 stats.setdefault('failures', []).append({'source': src['name'], 'url': url[:140], 'why': str(e)[:140]})
+                emit(type='warn', text='%s: %s' % (url[:70], str(e)[:140]))
 
 
 def run_browser(cat_slug, query, deadline, out_list, stats, queries=None):
