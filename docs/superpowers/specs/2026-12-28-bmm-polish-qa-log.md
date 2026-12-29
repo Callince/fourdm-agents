@@ -36,6 +36,17 @@ Keyboard: tabbed through the desktop sidebar and the Overview page. Focus moves 
 
 Steps 1–7 of the plan fixed the number style, the card rule, the folded zero rows and the client views page by page. Their own commits and ledger record those.
 
+## Fixed after the final review
+
+A fresh reviewer read the whole branch. Its two Important findings and two Minor ones that this branch itself introduced were fixed, each with a check that failed first (`scripts/review-fixes-check.mts`):
+
+- **Clients on a data-poor brand saw set-up copy and links into staff pages** ("Start with a measurement brief", "Connect accounts", "Open the brief", "Connect Search Console…"). Every empty state now shows a client only "Nothing to show for this period yet.", except the two the client causes with a filter. Budget pacing with no budget is hidden from clients, and so is the no-plan spend sentence on Funnel fill.
+- **Overview group notes told clients the reason behind a figure the card rule had just hidden.** Clients now read only the group's band; staff never read a reason that a waiting cell already says.
+- **The donut's centre total dropped refunds**, so it could differ from the Spend card. It now counts every row and draws only positive slices.
+- **White text on primary fills fell below AA in dark mode** outside buttons (the 404 link, Code Fixer chat bubbles). One dark-mode rule now darkens every primary fill.
+
+The remaining Minor findings are listed as deferred in the branch's final report.
+
 ## Checked and left alone
 
 - **SEO query lines** are still cut off with an ellipsis at 375 px. That is by design: the line truncates, and the full text is now on hover.
@@ -50,6 +61,6 @@ Steps 1–7 of the plan fixed the number style, the card rule, the folded zero r
 
 ## Data faults for the user (not front-end)
 
-- **Levista's Meta data stops on 27 Nov 2026.** The shared Windsor login returns no Meta rows after that date for ad accounts 1083014034736342 "Levista" and 2267725367461058 "Levista Coffee New Ad Account". Facebook needs reconnecting in Windsor for those accounts. Until then, cards for Meta spend, reach and clicks stop at 27 Nov, and the card rule hides them for clients or shows staff why they are missing.
+- **Levista's Meta data stops on 27 Nov 2026.** The shared Windsor login returns no Meta rows after that date for ad accounts 1083014034736342 "Levista" and 2267725367461058 "Levista Coffee New Ad Account". Facebook needs reconnecting in Windsor for those accounts. Until then, Meta spend, reach and clicks stop at 27 Nov. Periods after that read ₹0 / 0, which is a real value and shows to clients; only a figure that is missing altogether is hidden from clients or shown to staff as a waiting card.
 - **Levista's brief ended on 24 Dec 2026.** The five-minute refresh only runs for brands inside their brief window, so it does nothing for Levista until the end date moves.
 - **Spend facts in the Insight council** still read in the server's long form (₹59,71,220) where cards read ₹59.7 L. Council facts carry no currency code, so the page cannot format them safely. The fix belongs on the server (send the currency with the facts).

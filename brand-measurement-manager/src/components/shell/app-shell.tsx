@@ -14,6 +14,7 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparat
 import { Sheet } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { NewBrandDialog } from "./new-brand";
+import { ClientCtx } from "@/components/ui/states";
 
 export type ShellAuth = {
   user: { name: string; email: string; role: string };
@@ -176,7 +177,7 @@ export function AppShell({ auth, children }: { auth: ShellAuth; children: React.
   // A client sees only the pages meant for them (their data calls are refused anyway: clientMay in server/portal).
   const clientMiss = auth.user.role === "client_user" && !NAV.some((n) => "forClients" in n && (pathname === n.href || pathname.startsWith(n.href + "/")));
   return (
-    <ShellCtx.Provider value={auth}>
+    <ShellCtx.Provider value={auth}><ClientCtx.Provider value={auth.user.role === "client_user"}>
       <div className="flex min-h-dvh">
         <aside className="sticky top-0 hidden h-dvh w-[272px] shrink-0 border-r bg-sidebar lg:block">
           <SidebarBody auth={auth} />
@@ -206,6 +207,6 @@ export function AppShell({ auth, children }: { auth: ShellAuth; children: React.
         </div>
       </div>
       <ErrorWatch admin={auth.user.role === "agency_admin"} />
-    </ShellCtx.Provider>
+    </ClientCtx.Provider></ShellCtx.Provider>
   );
 }

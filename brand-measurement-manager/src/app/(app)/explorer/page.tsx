@@ -163,7 +163,7 @@ function Result({ d, v, sig, sigLoading, sigError, mdef }: { d: LensResult; v: R
           {d.by2 && <Segmented label="Chart" value={v.view} onChange={(x) => v.set({ view: x })} options={[{ key: "heatmap", label: "Heatmap" }, { key: "stacked", label: "Stacked bars" }]} />}
         </CardHeader>
         <CardContent>
-          {metricMissing ? <EmptyState title={`${mdef.label} is not available for this grouping`} body={d.gaps.find((g) => g.includes("GA4")) ?? "The figure could not be worked out for any row: its denominator is zero or the data does not exist at this level."} />
+          {metricMissing ? <EmptyState forClients title={`${mdef.label} is not available for this grouping`} body={d.gaps.find((g) => g.includes("GA4")) ?? "The figure could not be worked out for any row: its denominator is zero or the data does not exist at this level."} />
             : d.by2 ? (
               v.view === "stacked" && !mdef.ratio ? (
                 <Chart spec={{ type: "stacked", x: "label", unit: unitOf(mdef.unit), height: 300,

@@ -144,7 +144,7 @@ function Body({ d, m, onEdit, reload }: { d: Data; m: MeasureState; onEdit: (s: 
               <Button variant="outline" onClick={() => onEdit("add")}><Plus className="size-4" /> Add a segment</Button>
             </div>
           ) : <p className="text-sm text-muted-foreground">An analyst or admin of this brand can set the plan up.</p>} />
-        {d.all_delivery.spend > 0 && <p className="text-center text-sm text-muted-foreground">{show(d.all_delivery.spend, "money", cur, true)} was spent in {periodLabel(d.period)} with no plan to measure it against.</p>}
+        {!client && d.all_delivery.spend > 0 && <p className="text-center text-sm text-muted-foreground">{show(d.all_delivery.spend, "money", cur, true)} was spent in {periodLabel(d.period)} with no plan to measure it against.</p>}
         <HowMeasured method={d.method} gaps={d.gaps} />
       </div>
     );

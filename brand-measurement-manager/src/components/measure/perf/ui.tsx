@@ -34,6 +34,9 @@ export function BasisBadge({ basis, note }: { basis?: Basis; note?: string }) {
   return note ? <Tip content={<span className="block max-w-xs">{note}</span>}><span className="cursor-help">{b}</span></Tip> : b;
 }
 
+/** Budget pacing is shown to a client only when it was worked out; otherwise the card is a staff note pointing at the brief. */
+export const showPacing = (p: { planned: number | null; pct: number | null }, client: boolean) => !client || (p.planned != null && p.pct != null);
+
 export type Missing = { reason: string; action?: { label: string; href?: string; onClick?: () => void } };
 
 /**

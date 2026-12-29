@@ -16,7 +16,7 @@ import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/pe
 import { STAGES } from "@/lib/measure";
 import { cn, ink } from "@/lib/utils";
 import { dayLabel, platformLabel, type CampaignRow, type PerfSummary } from "@/components/measure/perf/shared";
-import { DeltaChip, FoldRows, KpiTile, Method, PlatformChip, Segmented, SortTH, show, useSort } from "@/components/measure/perf/ui";
+import { DeltaChip, FoldRows, KpiTile, Method, PlatformChip, Segmented, SortTH, show, showPacing, useSort } from "@/components/measure/perf/ui";
 import { useIsClient } from "@/components/shell/app-shell";
 import { CampaignDrawer } from "@/components/measure/perf/campaign-drawer";
 
@@ -83,7 +83,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
 
       {/* Campaigns run + pacing */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card>
+        <Card className={cn(!showPacing(d.pacing, client) && "lg:col-span-3")}>
           <CardHeader><CardTitle>Campaigns run</CardTitle><CardDescription>{periodLabel(d.period)}</CardDescription></CardHeader>
           <CardContent>
             <p className="ink font-display text-4xl font-bold tabular" style={ink(ACCENT)}>{C.count}</p>
@@ -96,7 +96,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
               {k.sessions.now != null && <> They brought {show(k.sessions.now, "int")} GA4 sessions ({show(k.engaged_rate.now, "pct")} engaged).</>}</p>
           </CardContent>
         </Card>
-        <Card className="lg:col-span-2">
+        {showPacing(d.pacing, client) && <Card className="lg:col-span-2">
           <CardHeader><CardTitle>Budget pacing</CardTitle><CardDescription>{d.pacing.window ? `Measurement window ${periodLabel(d.pacing.window)}` : "The brief has no measurement window"}</CardDescription></CardHeader>
           <CardContent>
             {d.pacing.planned == null || d.pacing.pct == null ? (
@@ -119,7 +119,7 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
               </>
             )}
           </CardContent>
-        </Card>
+        </Card>}
       </div>
 
       {/* Over time */}
@@ -290,7 +290,7 @@ function CampaignTable({ rows, cur, onOpen }: { rows: CampaignRow[]; cur: string
         </div>
       </CardHeader>
       <CardContent>
-        {!sorted.length ? <EmptyState icon={Search} title="No campaign matches" body="Clear the search or the platform filter." /> : (
+        {!sorted.length ? <EmptyState icon={Search} title="No campaign matches" body="Clear the search or the platform filter." forClients /> : (
           <div className="rounded-xl border">
             <Table>
               <thead className="[&_tr]:border-b"><tr>

@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:brightness-110 dark:bg-[color-mix(in_oklab,var(--primary)_80%,black)]",
+        default: "bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:brightness-110",
         brand: "brand-gradient text-white shadow-md shadow-fuchsia-500/20 hover:brightness-110",
         secondary: "bg-secondary text-secondary-foreground hover:brightness-95 dark:hover:brightness-125",
         outline: "border border-border bg-card hover:bg-muted",

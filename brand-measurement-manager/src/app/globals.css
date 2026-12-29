@@ -58,7 +58,7 @@
   --border: #212136;
   --input: #2a2a42;
   --ring: #a78bfa;
-  --primary: #9466f8; /* text on the dark card passes AA; buttons darken it again (button.tsx) */
+  --primary: #9466f8; /* text on the dark card passes AA; filled surfaces darken it again (.dark .bg-primary below) */
   --primary-foreground: #ffffff;
   --secondary: #1e1638;
   --secondary-foreground: #ddd6fe;
@@ -196,3 +196,9 @@
 .recharts-cartesian-grid line { stroke: var(--grid); }
 .recharts-text { fill: var(--muted-foreground); font-size: 11px; }
 .recharts-tooltip-cursor { fill: color-mix(in oklab, var(--primary) 8%, transparent); }
+
+/* Dark mode: --primary is light enough to read as text on the dark card, so every primary fill (buttons, links styled
+   as buttons, chat bubbles) takes a darker mix behind its white text. Same layer as the bg-primary utility, higher specificity. */
+@layer utilities {
+  .dark .bg-primary { background-color: color-mix(in oklab, var(--primary) 80%, black); }
+}

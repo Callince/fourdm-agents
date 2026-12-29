@@ -32,6 +32,14 @@ type Cell = { kind: "value"; t: Tile } | { kind: "waiting"; label: string; missi
 const HEADLINE = [["perf", "spend", "Spend", IndianRupee], ["funnel", "reach", "People reached", Filter], ["site", "sessions", "Sessions", Route], ["brand", "brand_connect", "Brand connect score", HeartHandshake]] as const;
 const withQ = (href: string, q: string) => `${href}${href.includes("?") ? "&" : "?"}${q}`;
 
+/** The line under an Overview group. A client reads only the band's read: the server's note is often the reason a figure
+ *  is missing, which the card rule keeps from clients. Staff never read a reason a waiting cell already says. */
+export function groupNote(g: { band?: { read?: string | null } | null; note?: string | null }, client: boolean, reasons: string[]): string | null {
+  if (g.band?.read) return g.band.read;
+  if (client || !g.note || reasons.includes(g.note)) return null;
+  return g.note;
+}
+
 /** The whole brand on one screen for the chosen period: every module's headline figures, grouped by the three parts. */
 export function Scorecard() {
   const m = useMeasure();
@@ -128,7 +136,7 @@ export function Scorecard() {
                           ))}
                         </dl>
                       )}
-                      {!g.error && cells.length > 0 && (g.band?.read || g.note) && <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">{g.band?.read || g.note}</p>}
+                      {!g.error && cells.length > 0 && (() => { const note = groupNote(g, client, cells.flatMap((c) => (c.kind === "waiting" ? [c.missing.reason] : []))); return note && <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">{note}</p>; })()}
                     </CardContent>
                   </Card>
                   );

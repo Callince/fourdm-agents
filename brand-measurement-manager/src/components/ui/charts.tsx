@@ -156,9 +156,14 @@ export function Sparkline({ data, color = "var(--c1)", height = 36 }: { data: nu
   );
 }
 
+/** The slices a donut can draw (only positive ones) and its centre total, which counts every row, refunds included,
+ *  so it matches the card that shows the same figure. */
+export function donutParts<T extends { value: number }>(all: T[]) {
+  return { slices: all.filter((d) => d.value > 0), total: all.reduce((s, d) => s + (isFinite(d.value) ? d.value : 0), 0) };
+}
+
 export function Donut({ data: all, unit, height = 220, className }: { data: { label: string; value: number }[]; unit?: string; height?: number; className?: string }) {
-  const data = all.filter((d) => d.value > 0);
-  const total = data.reduce((s, d) => s + d.value, 0);
+  const { slices: data, total } = donutParts(all);
   return (
     <div className={cn("@container", className)}>
     <div className="flex flex-col items-center gap-4 @md:flex-row">

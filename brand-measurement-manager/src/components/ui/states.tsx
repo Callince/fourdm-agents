@@ -24,19 +24,28 @@ export function LoadingBlock({ rows = 3, className }: { rows?: number; className
   );
 }
 
+/** True when a client is signed in; the app shell sets it. Outside the shell nobody is a client. */
+export const ClientCtx = React.createContext(false);
+
+/** An empty state. A client sees only the calm line: empty states carry set-up steps and staff reasons.
+ *  `forClients` keeps the words for an empty state the client caused themselves, such as a filter with no match. */
 export function EmptyState({
   icon: Icon = Inbox,
   title,
   body,
   action,
   className,
+  forClients = false,
 }: {
   icon?: React.ComponentType<{ className?: string }>;
   title: string;
   body?: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
+  forClients?: boolean;
 }) {
+  const client = React.useContext(ClientCtx);
+  if (client && !forClients) return <NothingYet className={className} />;
   return (
     <div className={cn("flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-10 text-center", className)}>
       <div className="grid size-11 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
