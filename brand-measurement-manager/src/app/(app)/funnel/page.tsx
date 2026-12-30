@@ -15,7 +15,8 @@ import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/period";
 import { STAGES, type Measured } from "@/lib/measure";
 import { cn, compact, fmtInt, ink } from "@/lib/utils";
-import { BasisBadge, DeltaChip, KpiTile, PlatformChip, Segmented, WaitingCard, show, type Missing } from "@/components/measure/perf/ui";
+import { BasisBadge, DeltaChip, PlatformChip, Segmented, WaitingCard, show, type Missing } from "@/components/measure/perf/ui";
+import { CardShell, KpiTile } from "@/components/measure/card";
 import { useIsClient } from "@/components/shell/app-shell";
 import { PlanEditor } from "@/components/measure/funnel/plan-editor";
 import type { FunnelDetail, Pace, SegmentDetail, StageDetail } from "@/server/measure/funnel/types";
@@ -57,7 +58,7 @@ function FillBar({ fill, high, plan, color, className }: { fill: number | null; 
 function Radial({ value, high, color }: { value: number | null; high?: number | null; color: string }) {
   const r = 34, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, value ?? 0)), h = Math.max(v, Math.min(1, high ?? 0));
   return (
-    <svg viewBox="0 0 84 84" className="size-20 shrink-0 -rotate-90" role="img" aria-label={`Fill ${pctText(value)}`}>
+    <svg viewBox="0 0 84 84" className="size-16 shrink-0 -rotate-90" role="img" aria-label={`Fill ${pctText(value)}`}>
       <circle cx="42" cy="42" r={r} fill="none" stroke="var(--muted)" strokeWidth="9" />
       {h > v && <circle cx="42" cy="42" r={r} fill="none" stroke={color} strokeOpacity="0.3" strokeWidth="9" strokeDasharray={`${h * c} ${c}`} strokeLinecap="round" />}
       <circle cx="42" cy="42" r={r} fill="none" stroke={color} strokeWidth="9" strokeDasharray={`${v * c} ${c}`} strokeLinecap="round" />
@@ -156,28 +157,21 @@ function Body({ d, m, onEdit, reload }: { d: Data; m: MeasureState; onEdit: (s: 
     <div className="space-y-5">
       {/* headline: four cards sit 2×2 (4 across when wide), others in threes, so none is left alone on a row */}
       <div className={cn("grid grid-cols-1 gap-3 min-[420px]:grid-cols-2", tiles === 4 ? "2xl:grid-cols-4" : "lg:grid-cols-3")}>
-        <KpiTile label={h.scope === "top_of_funnel" ? "Top-of-funnel reach" : "People reached"} value={h.reach.value == null ? null : people(h.reach.value)} delta={est ? undefined : h.reach_delta} icon={Users} color="var(--c2)" basis={h.reach.basis} note={h.reach.note} range={range}
+        <KpiTile opens={{ m, k: "funnel.reach" }} label={h.scope === "top_of_funnel" ? "Top-of-funnel reach" : "People reached"} value={h.reach.value == null ? null : people(h.reach.value)} delta={est ? undefined : h.reach_delta} icon={Users} color="var(--c2)" basis={h.reach.basis} note={h.reach.note} range={range}
           sub={h.to_date && d.to_date_period && d.to_date_period.from !== d.period.from ? <span>flight to date {h.to_date.reach.basis === "estimated" ? "≥\u00a0" : ""}{people(h.to_date.reach.value)}</span> : undefined} />
         {/* No sizes in the plan: one waiting card for staff in place of both (clients see neither). */}
         {h.available == null ? (!client && <WaitingCard label="Available audience · Fill" missing={noSizes} />) : <>
-        <KpiTile label="Available audience" value={people(h.available)} icon={Radar} color="var(--c3)" sub={<span>{h.scope === "top_of_funnel" ? "in the awareness segments" : "widest stage of the plan"}</span>} />
+        <KpiTile opens={{ m, k: "funnel.available" }} label="Available audience" value={people(h.available)} icon={Radar} color="var(--c3)" sub={<span>{h.scope === "top_of_funnel" ? "in the awareness segments" : "widest stage of the plan"}</span>} />
         {h.fill.now == null ? (!client && <WaitingCard label="Fill" missing={{ reason: "Not measured for this period" }} />) : (
-        <div className="glow-card flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-4">
-          <Radial value={h.fill.now} high={fillHigh} color={ACCENT} />
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">Fill <BasisBadge basis={h.reach.basis} note={h.reach.note} /></p>
-            <p className="font-display text-2xl font-bold leading-tight tabular">{pctText(h.fill.now)}</p>
-            <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-              {!est && <DeltaChip d={h.fill} />}{fillHigh != null && h.fill.now != null && fillHigh > h.fill.now && <span className="tabular">up to {pctText(fillHigh)}</span>}
-              {h.to_date?.fill != null && d.to_date_period?.from !== d.period.from && <span>to date {pctText(h.to_date.fill)}</span>}
-            </p>
-          </div>
-        </div>)}
+        <CardShell label="Fill" value={pctText(h.fill.now)} icon={Filter} color={ACCENT} basis={h.reach.basis} note={h.reach.note} delta={est ? undefined : h.fill} opens={{ m, k: "funnel.fill" }} aside={<Radial value={h.fill.now} high={fillHigh} color={ACCENT} />}>
+          {!est && <DeltaChip d={h.fill} />}{fillHigh != null && fillHigh > h.fill.now && <span className="tabular">up to {pctText(fillHigh)}</span>}
+          {h.to_date?.fill != null && d.to_date_period?.from !== d.period.from && <span>to date {pctText(h.to_date.fill)}</span>}
+        </CardShell>)}
         </>}
-        <KpiTile label="Average frequency" value={h.frequency.now == null ? null : `${h.frequency.now.toFixed(1)}x`} delta={est ? undefined : h.frequency} good="none" icon={Repeat} color="var(--c5)" basis={h.reach.basis}
+        <KpiTile opens={{ m, k: "funnel.frequency" }} label="Average frequency" value={h.frequency.now == null ? null : `${h.frequency.now.toFixed(1)}x`} delta={est ? undefined : h.frequency} good="none" icon={Repeat} color="var(--c5)" basis={h.reach.basis}
           range={est ? "at most: reach is a floor" : undefined} />
-        <KpiTile label="Cost per 1,000 reached" value={h.cost_per_1000_reached.now == null ? null : show(h.cost_per_1000_reached.now, "money", cur)} delta={est ? undefined : h.cost_per_1000_reached} good="down" icon={Gauge} color="var(--c7)" basis={h.reach.basis} range={est ? "at most" : undefined} />
-        <KpiTile label="Spend" value={h.spend.now == null ? null : show(h.spend.now, "money", cur, true)} delta={h.spend} good="none" icon={BadgeIndianRupee} color="var(--c1)"
+        <KpiTile opens={{ m, k: "funnel.cpr" }} label="Cost per 1,000 reached" value={h.cost_per_1000_reached.now == null ? null : show(h.cost_per_1000_reached.now, "money", cur)} delta={est ? undefined : h.cost_per_1000_reached} good="down" icon={Gauge} color="var(--c7)" basis={h.reach.basis} range={est ? "at most" : undefined} />
+        <KpiTile opens={{ m, k: "perf.spend" }} was={h.spend.before == null ? null : show(h.spend.before, "money", cur, true)} label="Spend" value={h.spend.now == null ? null : show(h.spend.now, "money", cur, true)} delta={h.spend} good="none" icon={BadgeIndianRupee} color="var(--c1)"
           sub={d.unplanned.share ? <span>{pctText(d.unplanned.share)} outside the plan</span> : undefined} />
       </div>
 

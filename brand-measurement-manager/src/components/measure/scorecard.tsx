@@ -9,7 +9,8 @@ import { ErrorState, LoadingBlock, NothingYet } from "@/components/ui/states";
 import { useApi } from "@/lib/api";
 import { MeasureBar, periodLabel, useMeasure } from "@/lib/period";
 import type { Basis, Delta, Period } from "@/lib/measure";
-import { BasisBadge, DeltaChip, KpiTile, WaitingCard, type Missing } from "@/components/measure/perf/ui";
+import { BasisBadge, DeltaChip, WaitingCard, type Missing } from "@/components/measure/perf/ui";
+import { CardLabel, KpiTile } from "@/components/measure/card";
 import { useIsClient } from "@/components/shell/app-shell";
 import { ago, cardMode, cn, num } from "@/lib/utils";
 
@@ -28,6 +29,8 @@ export const PARTS: Record<1 | 2 | 3, { title: string; sub: string }> = {
 export const val = (t: Tile, currency: string) => num(t.delta.now, t.unit, { currency, short: true, bound: t.key === "reach" && t.basis === "estimated" ? "floor" : undefined });
 
 type Cell = { kind: "value"; t: Tile } | { kind: "waiting"; label: string; missing: Missing };
+/** The comparison period's figure, in the tile's own format. */
+const was = (t: Tile, currency: string) => (t.delta.before == null ? null : num(t.delta.before, t.unit, { currency, short: true }));
 /** The four figures above the parts: group key, tile key, short label, icon. */
 const HEADLINE = [["perf", "spend", "Spend", IndianRupee], ["funnel", "reach", "People reached", Filter], ["site", "sessions", "Sessions", Route], ["brand", "brand_connect", "Brand connect score", HeartHandshake]] as const;
 const withQ = (href: string, q: string) => `${href}${href.includes("?") ? "&" : "?"}${q}`;
@@ -85,7 +88,7 @@ export function Scorecard() {
             {HEADLINE.map(([g, k, label, Icon]) => {
               const t = tileOf(g, k), group = d.groups.find((x) => x.key === g);
               const observed = !t?.basis || t.basis === "observed";
-              return <KpiTile key={k} label={label}
+              return <KpiTile key={k} label={label} opens={{ m, k: `${g}.${k}` }} was={t && was(t, d.campaign.currency)}
                 value={t && t.delta.now != null ? val(t, d.campaign.currency) : null} delta={t && observed ? t.delta : undefined} good={t?.good}
                 icon={Icon} color={group?.accent ?? "var(--c1)"} basis={t?.basis} note={t?.note} />;
             })}
@@ -124,12 +127,12 @@ export function Scorecard() {
                       {g.error ? <p className="px-4 py-4 text-sm text-muted-foreground">Could not be measured for this period: {g.error}</p> : cells.length === 0 ? <p className="px-4 py-4 text-sm text-muted-foreground">{g.note || "Nothing measured for this period."}</p> : (
                         <dl className="-mb-px -mr-px flex flex-wrap">
                           {cells.map((c, ci) => (
-                            <div key={c.kind === "value" ? c.t.key : `wait${ci}`} className={cn("min-w-[9.5rem] flex-1 border-b border-r", basis)}>
+                            <div key={c.kind === "value" ? c.t.key : `wait${ci}`} className={cn("group relative min-w-[9.5rem] flex-1 border-b border-r", c.kind === "value" && "transition hover:bg-muted/50", basis)}>
                               {c.kind === "waiting" ? <WaitingCard dense label={c.label} missing={c.missing} /> : (
                                 <div className="min-w-0 px-4 py-3">
-                                  <dt className="flex items-center gap-1 text-[11px] leading-tight text-muted-foreground"><span className="line-clamp-2" title={c.t.label}>{c.t.label}</span><BasisBadge basis={c.t.basis} note={c.t.note} /></dt>
+                                  <dt><CardLabel label={c.t.label} value={val(c.t, d.campaign.currency)} delta={c.t.delta} good={c.t.good} opens={{ m, k: `${g.key}.${c.t.key}` }} /></dt>
                                   <dd className="mt-1 whitespace-nowrap font-display text-xl font-bold tabular">{val(c.t, d.campaign.currency)}</dd>
-                                  <dd className="mt-0.5 min-h-4">{(c.t.delta.before != null || c.t.delta.change != null) && <DeltaChip d={c.t.delta} good={c.t.good} compactText />}</dd>
+                                  <dd className="mt-0.5 flex min-h-4 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">{c.t.delta.before != null && <><DeltaChip d={c.t.delta} good={c.t.good} compactText /><span className="whitespace-nowrap tabular">from {was(c.t, d.campaign.currency)}</span></>}{c.t.basis && c.t.basis !== "observed" && <span className="relative z-10"><BasisBadge basis={c.t.basis} note={c.t.note} /></span>}</dd>
                                 </div>
                               )}
                             </div>

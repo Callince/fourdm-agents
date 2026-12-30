@@ -13,11 +13,12 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useApi } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/period";
-import { STAGES } from "@/lib/measure";
+import { STAGES, ratio } from "@/lib/measure";
 import { cn, ink } from "@/lib/utils";
-import { dayLabel, platformLabel, type CampaignRow, type PerfSummary } from "@/components/measure/perf/shared";
-import { DeltaChip, FoldRows, KpiTile, Method, PlatformChip, Segmented, SortTH, show, showPacing, useSort } from "@/components/measure/perf/ui";
+import { dayLabel, platformLabel, type CampaignRow, type KpiKey, type MetricUnit, type PerfSummary } from "@/components/measure/perf/shared";
+import { DeltaChip, FoldRows, Method, PlatformChip, Segmented, SortTH, show, showPacing, useSort } from "@/components/measure/perf/ui";
 import { useIsClient } from "@/components/shell/app-shell";
+import { KpiTile } from "@/components/measure/card";
 import { CampaignDrawer } from "@/components/measure/perf/campaign-drawer";
 
 const ACCENT = "var(--m-builder)";
@@ -70,15 +71,20 @@ function Body({ d, m, onOpen }: { d: PerfSummary; m: MeasureState; onOpen: (c: {
     <div className="space-y-5">
       {/* KPI tiles: a missing figure is null, so the card rule applies (hidden for clients, a waiting card for staff) */}
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-        <KpiTile label="Spend" value={k.spend.now == null ? null : show(k.spend.now, "money", cur, true)} delta={k.spend} good="none" icon={BadgeIndianRupee} color="var(--c1)" />
-        <KpiTile label="Reach" value={k.reach.now == null ? null : show(k.reach.now, "int", cur, true)} delta={k.reach.basis === "observed" ? k.reach : undefined} icon={Users} color="var(--c2)" basis={k.reach.basis} note={k.reach.note} range={reachRange}
-          missing={{ reason: "Not reported for these dates" }} />
-        <KpiTile label="Impressions" value={k.impressions.now == null ? null : show(k.impressions.now, "int", cur, true)} delta={k.impressions} icon={Eye} color="var(--c3)" />
-        <KpiTile label="Clicks" value={k.clicks.now == null ? null : show(k.clicks.now, "int", cur, true)} delta={k.clicks} icon={MousePointerClick} color="var(--c4)" />
-        <KpiTile label="CTR" value={k.ctr.now == null ? null : show(k.ctr.now, "pct")} delta={k.ctr} icon={Percent} color="var(--c5)" />
-        <KpiTile label="Conversions" value={k.conversions.now == null ? null : show(k.conversions.now, "int", cur, true)} delta={k.conversions} icon={Target} color="var(--c6)" />
-        <KpiTile label="Cost per conversion" value={k.cpa.now == null ? null : show(k.cpa.now, "money", cur)} delta={k.cpa} good="down" icon={TrendingDown} color="var(--c7)" />
-        <KpiTile label="ROAS" value={k.roas.now == null ? null : show(k.roas.now, "x")} delta={k.roas} icon={TrendingUp} color="var(--c8)" missing={{ reason: "No revenue recorded by the platforms" }} />
+        {([
+          ["spend", "Spend", "money", BadgeIndianRupee, "var(--c1)", { good: "none", spark: d.daily.map((x) => x.spend) }],
+          ["reach", "Reach", "int", Users, "var(--c2)", { basis: k.reach.basis, note: k.reach.note, range: reachRange, missing: { reason: "Not reported for these dates" } }],
+          ["impressions", "Impressions", "int", Eye, "var(--c3)", { spark: d.daily.map((x) => x.impressions) }],
+          ["clicks", "Clicks", "int", MousePointerClick, "var(--c4)", { spark: d.daily.map((x) => x.clicks) }],
+          ["ctr", "CTR", "pct", Percent, "var(--c5)", { spark: d.daily.map((x) => ratio(x.clicks, x.impressions)) }],
+          ["conversions", "Conversions", "int", Target, "var(--c6)", { spark: d.daily.map((x) => x.conversions) }],
+          ["cpa", "Cost per conversion", "money", TrendingDown, "var(--c7)", { good: "down", spark: d.daily.map((x) => ratio(x.spend, x.conversions)) }],
+          ["roas", "ROAS", "x", TrendingUp, "var(--c8)", { missing: { reason: "No revenue recorded by the platforms" } }],
+        ] as [KpiKey, string, MetricUnit, typeof Users, string, Partial<React.ComponentProps<typeof KpiTile>>][]).map(([key, label, unit, icon, color, rest]) => {
+          const v = k[key], short = key !== "cpa";
+          return <KpiTile key={key} label={label} icon={icon} color={color} opens={{ m, k: `perf.${key}` }} value={v.now == null ? null : show(v.now, unit, cur, short)}
+            was={v.before == null ? null : show(v.before, unit, cur, short)} delta={key === "reach" && v.basis !== "observed" ? undefined : v} {...rest} />;
+        })}
       </div>
 
       {/* Campaigns run + pacing */}

@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tip } from "@/components/ui/tooltip";
 import { cn, num } from "@/lib/utils";
 import { WaitingCard } from "@/components/measure/perf/ui";
+import { CardShell, type Opens } from "@/components/measure/card";
 import { useIsClient } from "@/components/shell/app-shell";
 import type { Basis, Delta, Period } from "@/lib/measure";
 import type { Sig, Two } from "./types";
@@ -48,28 +49,21 @@ export function EstBadge({ basis, note }: { basis?: Basis | "third-party"; note?
  * A hero tile: the figure, against the comparison period and against the pre-campaign baseline. `value: null` is a
  * missing figure: hidden from a client, a waiting card with `missing` (the reason) for staff.
  */
-export function Tile({ label, value, two, cmp, base, good = "up", icon: Icon, color, basis, note, range, sub, hasCompare = true, hasBaseline = true, missing }: {
+export function Tile({ label, value, two, cmp, base, good = "up", icon, color, basis, note, range, sub, opens, hasCompare = true, hasBaseline = true, missing }: {
   label: string; value: string | null; missing?: string; two?: Two | null; cmp?: Delta | null; base?: Delta | null; good?: "up" | "down" | "none";
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; color: string; basis?: Basis | "third-party"; note?: string; range?: string; sub?: React.ReactNode;
-  hasCompare?: boolean; hasBaseline?: boolean;
+  hasCompare?: boolean; hasBaseline?: boolean; opens?: Opens;
 }) {
   const c = two?.vs_compare ?? cmp, b = two?.vs_baseline ?? base;
   const client = useIsClient();
   if (value == null) return client ? null : <WaitingCard label={label} missing={{ reason: missing ?? "Not measured for this period" }} />;
   return (
-    <div className="glow-card flex min-w-0 items-start gap-3 rounded-2xl border bg-card p-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)` }}><Icon className="size-5" style={{ color }} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="truncate" title={label}>{label}</span><EstBadge basis={basis} note={note} /></p>
-        <p className="whitespace-nowrap font-display text-2xl font-bold leading-tight tabular">{value}</p>
-        {range && <p className="text-xs text-muted-foreground tabular">{range}</p>}
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-          {hasCompare && c !== undefined && <Change d={c} good={good} label="vs comparison" />}
-          {hasBaseline && b !== undefined && <Change d={b} good={good} label="vs pre-campaign" />}
-        </div>
-        {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
-      </div>
-    </div>
+    <CardShell label={label} value={value} delta={c} good={good} icon={icon} color={color} opens={opens} basis={basis === "third-party" ? "estimated" : basis} note={note}>
+      {range && <span className="w-full tabular">{range}</span>}
+      {hasCompare && c?.change != null && <Change d={c} good={good} label="vs comparison" />}
+      {hasBaseline && b?.change != null && <Change d={b} good={good} label="vs pre-campaign" />}
+      {sub && <span className="w-full">{sub}</span>}
+    </CardShell>
   );
 }
 

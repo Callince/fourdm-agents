@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useCanEdit, useIsClient } from "@/components/shell/app-shell";
+import { useCanEdit } from "@/components/shell/app-shell";
 import { cn, foldZero, num, ink } from "@/lib/utils";
 import type { Basis, Delta } from "@/lib/measure";
 import { PLATFORM_COLOR, SIG_BADGE, platformLabel, type MetricUnit, type SigRow } from "./shared";
@@ -38,34 +38,6 @@ export function BasisBadge({ basis, note }: { basis?: Basis; note?: string }) {
 export const showPacing = (p: { planned: number | null; pct: number | null }, client: boolean) => !client || (p.planned != null && p.pct != null);
 
 export type Missing = { reason: string; action?: { label: string; href?: string; onClick?: () => void } };
-
-/**
- * The headline card every page uses. `value: null` is a missing figure: a client never sees the card; staff see the
- * waiting card with the reason (and the fix, when they may edit).
- */
-export function KpiTile({ label, value, delta, good, icon: Icon, color, sub, basis, note, range, missing }: {
-  label: string; value: string | null; delta?: Delta | null; good?: "up" | "down" | "none"; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; color: string;
-  sub?: React.ReactNode; basis?: Basis; note?: string; range?: string; missing?: Missing;
-}) {
-  const client = useIsClient();
-  if (value == null) return client ? null : <WaitingCard label={label} missing={missing ?? { reason: "Not measured for this period" }} />;
-  return (
-    <div className="glow-card flex min-w-0 items-start gap-3 rounded-2xl border bg-card p-4">
-      {/* On a phone the icon gives way so two cards fit side by side. */}
-      <span className="hidden size-10 shrink-0 place-items-center rounded-xl sm:grid" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)` }}><Icon className="size-5" style={{ color }} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="truncate" title={label}>{label}</span><BasisBadge basis={basis} note={note} /></p>
-        <p className="whitespace-nowrap font-display text-2xl font-bold leading-tight tabular">{value}</p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-          {delta && <DeltaChip d={delta} good={good} />}
-          {delta?.change != null && delta.before != null && <span className="truncate">vs comparison</span>}
-          {range && <span className="whitespace-nowrap tabular">{range}</span>}
-          {sub}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /** Staff only: a figure that cannot be shown yet, why, and the button that fixes it (for those who may edit). */
 export function WaitingCard({ label, missing, dense }: { label: string; missing: Missing; dense?: boolean }) {
@@ -183,17 +155,20 @@ export function GapNote({ gaps, className }: { gaps: string[]; className?: strin
   );
 }
 
-/** A wide panel sliding in from the right (the campaign detail). */
+/** A wide panel sliding in from the right (a campaign, or what is behind a card). */
 export function Drawer({ open, onOpenChange, title, description, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: React.ReactNode; description?: React.ReactNode; children: React.ReactNode }) {
+  // Radix returns focus only to its own Trigger; these drawers have none, so the keyboard goes back to what opened them.
+  const opener = React.useRef<HTMLElement | null>(null);
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
         <D.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
-        <D.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl flex-col border-l bg-background shadow-2xl outline-none">
+        <D.Content onOpenAutoFocus={() => { opener.current = document.activeElement as HTMLElement | null; }} onCloseAutoFocus={(e) => { e.preventDefault(); opener.current?.focus(); }}
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl flex-col border-l bg-background shadow-2xl outline-none">
           <div className="flex items-start justify-between gap-3 border-b p-4 sm:p-5">
             <div className="min-w-0">
               <D.Title className="break-words font-display text-lg font-semibold leading-snug">{title}</D.Title>
-              {description ? <D.Description asChild><div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">{description}</div></D.Description> : <D.Description className="sr-only">Campaign detail</D.Description>}
+              {description ? <D.Description asChild><div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">{description}</div></D.Description> : <D.Description className="sr-only">Details</D.Description>}
             </div>
             <D.Close className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted" aria-label="Close"><X className="size-4" /></D.Close>
           </div>

@@ -17,7 +17,8 @@ import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, periodLabel, useMeasure, type MeasureState } from "@/lib/period";
 import { NARRATIVE_THEMES, STAGES, VERDICTS, themeOf, type VerdictKey } from "@/lib/measure";
 import { cn, ink } from "@/lib/utils";
-import { DeltaChip, KpiTile, PlatformChip, show } from "@/components/measure/perf/ui";
+import { DeltaChip, PlatformChip, show } from "@/components/measure/perf/ui";
+import { KpiTile } from "@/components/measure/card";
 import { platformLabel } from "@/components/measure/perf/shared";
 import type { AttrRow, Cell, ClassifyResult, Creative, MetricRead, NarrativeBoard, ThemeRow } from "@/server/measure/narratives/types";
 
@@ -74,12 +75,12 @@ function Body({ d, m, reload }: { d: Data; m: MeasureState; reload: () => void }
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-        <KpiTile label="Narratives in play" value={String(t.in_play.now ?? 0)} delta={t.in_play} good="none" icon={Layers} color="var(--c2)" sub={<span>{d.classified.distinct} distinct messages</span>} />
-        <KpiTile label="Spend on working narratives" value={t.working_spend_share.now == null ? null : pctText(t.working_spend_share.now, 0)} delta={t.working_spend_share} icon={ThumbsUp} color="var(--c5)"
+        <KpiTile opens={{ m, k: "narratives.in_play" }} label="Narratives in play" value={String(t.in_play.now ?? 0)} delta={t.in_play} good="none" icon={Layers} color="var(--c2)" sub={<span>{d.classified.distinct} distinct messages</span>} />
+        <KpiTile opens={{ m, k: "narratives.working" }} label="Spend on working narratives" value={t.working_spend_share.now == null ? null : pctText(t.working_spend_share.now, 0)} delta={t.working_spend_share} icon={ThumbsUp} color="var(--c5)"
           sub={t.judged_spend_share != null ? <span>{pctText(t.judged_spend_share, 0)} of spend has a verdict</span> : undefined} />
-        <KpiTile label="Best narrative" value={t.best ? t.best.label : "None yet"} icon={Trophy} color="var(--c4)"
+        <KpiTile opens={{ m, k: "narratives.best_lift" }} label="Best narrative" value={t.best ? t.best.label : "None yet"} icon={Trophy} color="var(--c4)"
           sub={t.best?.lead ? <span>{platformLabel(t.best.platform)} · {t.best.lead.label.toLowerCase()} {signed(t.best.lead.delta)} vs the rest</span> : <span>no narrative clearly beats the rest</span>} />
-        <KpiTile label="Most fatigued" value={t.most_fatigued ? t.most_fatigued.label : "None"} icon={Flame} color="var(--c7)"
+        <KpiTile opens={{ m, k: "narratives.fatiguing" }} label="Most fatigued" value={t.most_fatigued ? t.most_fatigued.label : "None"} icon={Flame} color="var(--c7)"
           sub={t.most_fatigued ? <span>weekly CTR {signed(t.most_fatigued.change)} over the period</span> : <span>no narrative is wearing out</span>} />
       </div>
 

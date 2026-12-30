@@ -26,6 +26,7 @@ type Overview = {
 const day = (iso: string | null) => (iso ? new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "not set");
 const objectiveLabel = (k: string) => OBJECTIVES.find((o) => o.key === k)?.label ?? k;
 const ICON = { ad_rows: LineChart, ga4_rows: Database, gsc_rows: Search } as const;
+const READS = { ad_rows: ["/performance", "Campaigns & spend"], ga4_rows: ["/journeys", "Website movement"], gsc_rows: ["/seo", "SEO achievements"] } as const;
 const COLOR = { ad_rows: "var(--c1)", ga4_rows: "var(--c2)", gsc_rows: "var(--c5)" } as const;
 
 function DemoCard({ o, onLoad, onOpen, busy }: { o: Overview; onLoad: () => void; onOpen: () => void; busy: boolean }) {
@@ -133,11 +134,12 @@ export default function OverviewPage() {
                   {o.data.map((d) => {
                     const Icon = ICON[d.table];
                     return (
-                      <Card key={d.table}>
+                      <Card key={d.table} className="group relative transition hover:shadow-md">
                         <CardContent className="p-5">
                           <div className="flex items-center gap-2.5">
                             <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklab, ${COLOR[d.table]} 15%, transparent)` }}><Icon className="size-[18px]" style={{ color: COLOR[d.table] }} /></span>
-                            <p className="text-sm font-semibold">{d.label}</p>
+                            <p className="min-w-0 flex-1 text-sm font-semibold">{d.rows > 0 ? <Link href={`${READS[d.table][0]}${q}`} title={`Open ${READS[d.table][1]}`} className="after:absolute after:inset-0 after:rounded-2xl after:content-['']">{d.label}</Link> : d.label}</p>
+                            {d.rows > 0 && <ArrowRight aria-hidden className="size-4 text-muted-foreground transition group-hover:translate-x-0.5" />}
                           </div>
                           <p className="mt-3 font-display text-2xl font-bold tabular">{fmtInt(d.rows)} <span className="text-sm font-medium text-muted-foreground">rows</span></p>
                           <p className="mt-1 text-xs text-muted-foreground tabular">{d.rows > 0 ? `${day(d.from)} → ${day(d.to)}` : "Nothing stored yet"}</p>

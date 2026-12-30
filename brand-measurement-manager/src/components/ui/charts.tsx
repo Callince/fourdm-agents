@@ -81,7 +81,7 @@ function ChartInner({ spec, className }: { spec: ChartSpec; className?: string }
     <div className={cn("w-full", className)} style={{ height: h }}>
       <ResponsiveContainer width="100%" height="100%">
         {spec.type === "area" ? (
-          <AreaChart data={spec.data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+          <AreaChart data={spec.data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
               {series.map((s, i) => (
                 <linearGradient key={s.key} id={`g-${s.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -99,7 +99,7 @@ function ChartInner({ spec, className }: { spec: ChartSpec; className?: string }
             ))}
           </AreaChart>
         ) : spec.type === "line" ? (
-          <LineChart data={spec.data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+          <LineChart data={spec.data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey={x} {...axis} minTickGap={24} />
             <YAxis {...axis} tickFormatter={f} width={48} />
@@ -120,7 +120,7 @@ function ChartInner({ spec, className }: { spec: ChartSpec; className?: string }
             ))}
           </BarChart>
         ) : (
-          <BarChart data={spec.data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+          <BarChart data={spec.data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey={x} {...axis} minTickGap={8} />
             <YAxis {...axis} tickFormatter={f} width={48} />

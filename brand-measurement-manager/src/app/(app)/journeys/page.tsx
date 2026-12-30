@@ -12,7 +12,8 @@ import { useApi } from "@/lib/api";
 import { NoCampaign } from "@/lib/campaign";
 import { MeasureBar, useMeasure } from "@/lib/period";
 import { fmt, num } from "@/lib/utils";
-import { BasisBadge, DeltaChip, GapNote, KpiTile, Method, PlatformChip, Segmented } from "@/components/measure/perf/ui";
+import { BasisBadge, DeltaChip, GapNote, Method, PlatformChip, Segmented } from "@/components/measure/perf/ui";
+import { KpiTile } from "@/components/measure/card";
 import { FlowSankey, RateCell, ShareBar, SigChip, SiteRead, numText, pctText, secsText, typeLabel } from "@/components/measure/site/ui";
 import type { BehaviourResult, FlowResult, ProfileRow, SiteFunnelResult } from "@/components/measure/site/types";
 
@@ -196,13 +197,13 @@ export default function JourneysPage() {
               <EmptyState icon={Activity} title="No website data for this period" body={b.gaps[0]} />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                <KpiTile label="Sessions" value={b.totals.sessions.now == null ? null : numText(b.totals.sessions.now)} delta={b.totals.sessions} icon={Activity} color={ACCENT} />
+                <KpiTile opens={{ m, k: "site.sessions" }} label="Sessions" value={b.totals.sessions.now == null ? null : numText(b.totals.sessions.now)} was={numText(b.totals.sessions.before)} delta={b.totals.sessions} icon={Activity} color={ACCENT} />
                 {/* GA4's daily users added up: a ceiling on the people, said so in the figure */}
-                <KpiTile label="Users" value={b.totals.users.now == null ? null : num(Math.round(b.totals.users.now), "int", { short: true, bound: "ceiling" })} delta={b.totals.users} icon={Users} color={ACCENT} basis="estimated" note={b.users_note} />
-                <KpiTile label="Engaged sessions" value={b.totals.engaged_rate.now == null ? null : pctText(b.totals.engaged_rate.now)} delta={b.totals.engaged_rate} icon={MousePointerClick} color={ACCENT} />
-                <KpiTile label="Engagement time per session" value={b.totals.engagement_time.now == null ? null : secsText(b.totals.engagement_time.now)} delta={b.totals.engagement_time} icon={Clock} color={ACCENT} />
-                <KpiTile label="Pages per session" value={b.totals.pages_per_session.now == null ? null : fmt(b.totals.pages_per_session.now, 2)} delta={b.totals.pages_per_session} icon={FileStack} color={ACCENT} />
-                <KpiTile label="Key events per session" value={b.totals.key_event_rate.now == null ? null : pctText(b.totals.key_event_rate.now, 2)} delta={b.totals.key_event_rate} icon={Target} color={ACCENT}
+                <KpiTile opens={{ m, k: "site.users" }} label="Users" value={b.totals.users.now == null ? null : num(Math.round(b.totals.users.now), "int", { short: true, bound: "ceiling" })} was={numText(b.totals.users.before)} delta={b.totals.users} icon={Users} color={ACCENT} basis="estimated" note={b.users_note} />
+                <KpiTile opens={{ m, k: "site.engaged" }} label="Engaged sessions" value={b.totals.engaged_rate.now == null ? null : pctText(b.totals.engaged_rate.now)} was={pctText(b.totals.engaged_rate.before)} delta={b.totals.engaged_rate} icon={MousePointerClick} color={ACCENT} />
+                <KpiTile opens={{ m, k: "site.engagement_time" }} label="Engagement time per session" value={b.totals.engagement_time.now == null ? null : secsText(b.totals.engagement_time.now)} was={secsText(b.totals.engagement_time.before)} delta={b.totals.engagement_time} icon={Clock} color={ACCENT} />
+                <KpiTile opens={{ m, k: "site.pps" }} label="Pages per session" value={b.totals.pages_per_session.now == null ? null : fmt(b.totals.pages_per_session.now, 2)} was={fmt(b.totals.pages_per_session.before, 2)} delta={b.totals.pages_per_session} icon={FileStack} color={ACCENT} />
+                <KpiTile opens={{ m, k: "site.key" }} label="Key events per session" value={b.totals.key_event_rate.now == null ? null : pctText(b.totals.key_event_rate.now, 2)} was={pctText(b.totals.key_event_rate.before, 2)} delta={b.totals.key_event_rate} icon={Target} color={ACCENT}
                   sub={b.returning_share.now != null ? <span className="inline-flex items-center gap-1"><Repeat className="size-3" />{pctText(b.returning_share.now)} returning</span> : undefined} />
               </div>
             )}

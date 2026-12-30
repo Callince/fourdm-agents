@@ -63,7 +63,7 @@ function Body({ a, m, reload }: { a: SeoAchievements; m: MeasureState; reload: (
         {nothing ? (
           <EmptyState icon={Trophy} title="Nothing to report for this period yet" body={a.gaps[0] ?? `No organic search data is stored for ${span(a.period)}.`}
             action={<div className="flex flex-wrap justify-center gap-2"><Button asChild variant="outline"><Link href={m.href("/connect")}>Connect accounts</Link></Button><Button variant="outline" onClick={() => setTab("keywords")}>Open Keywords</Button></div>} />
-        ) : <AchievementsTab a={a} onOpenAi={() => setTab("ai")} />}
+        ) : <AchievementsTab a={a} m={m} onOpenAi={() => setTab("ai")} />}
       </TabsContent>
       <TabsContent value="ai"><AiTab a={a} m={m} onChanged={reload} /></TabsContent>
       <TabsContent value="rankings"><RankingsTab a={a} /></TabsContent>
