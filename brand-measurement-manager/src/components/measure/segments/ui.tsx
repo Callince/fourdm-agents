@@ -27,7 +27,8 @@ const pts = (v: number | null | undefined, d = 1) => (v == null || !isFinite(v) 
 export const colourOf = (idx: number) => PALETTE[idx % PALETTE.length];
 
 export function BasisBadge({ basis, note }: { basis: Basis; note?: string }) {
-  return <Badge title={note} variant={basis === "observed" ? "outline" : basis === "estimated" ? "warning" : "danger"}>{basis}</Badge>;
+  if (basis === "observed") return null;
+  return <Badge title={note} variant={basis === "estimated" ? "warning" : "danger"}>{basis}</Badge>;
 }
 
 function Tops({ title, items }: { title: string; items: { label: string; share: number }[] }) {

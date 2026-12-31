@@ -16,7 +16,8 @@ const TONE: Record<string, { colour: string; badge: "success" | "info" | "warnin
 const toneOf = (score: number | null) => TONE[bandOf(score)?.tone ?? "info"];
 
 export function BasisBadge({ basis, note }: { basis: Basis; note?: string }) {
-  return <Badge title={note} variant={basis === "observed" ? "outline" : basis === "estimated" ? "warning" : "danger"}>{basis}</Badge>;
+  if (basis === "observed") return null;
+  return <Badge title={note} variant={basis === "estimated" ? "warning" : "danger"}>{basis}</Badge>;
 }
 
 /** The composite as a half-dial: band colours on the track, the bootstrap interval as a thick arc, the score as a needle. */
